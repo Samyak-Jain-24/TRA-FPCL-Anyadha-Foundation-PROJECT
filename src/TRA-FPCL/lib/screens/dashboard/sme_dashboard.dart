@@ -4,6 +4,8 @@ import '../../../services/sme_service.dart';
 import '../profile/profile_screen.dart';
 import '../chat/chat_screen.dart';
 import '../sme/sme_advisories_screen.dart';
+import '../sme/sme_my_raes_screen.dart';
+import '../sme/onboard_rae_screen.dart';
 import '../../services/advisory_service.dart';
 
 /// SME District Advisor Dashboard
@@ -60,6 +62,11 @@ class _SMEDashboardState extends State<SMEDashboard> {
                   children: [
                     // ── Stat cards grid ────────────────────────────
                     _buildStatCardsGrid(),
+
+                    const SizedBox(height: 20),
+
+                    // ── My RAEs ────────────────────────────────────
+                    _buildMyRaesSection(),
 
                     const SizedBox(height: 20),
 
@@ -297,6 +304,238 @@ class _SMEDashboardState extends State<SMEDashboard> {
             style: TextStyle(
               fontSize: 12,
               color: Colors.grey[600],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // -----------------------------------------------------------------
+  // My RAEs Section
+  // -----------------------------------------------------------------
+
+  Widget _buildMyRaesSection() {
+    return StreamBuilder<List<OnboardedRae>>(
+      stream: _smeService.myRaesStream(_smeUid),
+      builder: (context, snapshot) {
+        final raes = snapshot.data ?? [];
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Row(
+              children: [
+                const Icon(Icons.people_outline, size: 18, color: _purpleDeep),
+                const SizedBox(width: 8),
+                const Text(
+                  'My RAEs',
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                ),
+                const Spacer(),
+                if (raes.isNotEmpty)
+                  GestureDetector(
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                          builder: (_) => const SmeMyRaesScreen()),
+                    ),
+                    child: const Text(
+                      'View All',
+                      style: TextStyle(fontSize: 13, color: _purpleDeep),
+                    ),
+                  ),
+              ],
+            ),
+            const SizedBox(height: 12),
+
+            if (snapshot.connectionState == ConnectionState.waiting)
+              const Center(
+                child: Padding(
+                  padding: EdgeInsets.all(24.0),
+                  child: CircularProgressIndicator(),
+                ),
+              )
+            else if (raes.isEmpty)
+              _buildOnboardCta()
+            else
+              Column(
+                children: [
+                  // Show up to 3 RAEs
+                  ...raes.take(3).map(_buildMyRaeTile),
+                  const SizedBox(height: 10),
+                  // Onboard new button
+                  SizedBox(
+                    width: double.infinity,
+                    child: OutlinedButton.icon(
+                      onPressed: () async {
+                        final profile =
+                            await _smeService.getSmeProfile(_smeUid);
+                        if (!mounted) return;
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) => OnboardRaeScreen(
+                              smeUid: _smeUid,
+                              smeDistrict: profile['district'] ?? '',
+                            ),
+                          ),
+                        );
+                      },
+                      icon: const Icon(Icons.person_add, size: 18),
+                      label: const Text('Onboard New RAE'),
+                      style: OutlinedButton.styleFrom(
+                        foregroundColor: _purpleDeep,
+                        side: const BorderSide(color: _purpleDeep),
+                        shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(10),
+                        ),
+                        padding: const EdgeInsets.symmetric(vertical: 12),
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _buildOnboardCta() {
+    return Container(
+      padding: const EdgeInsets.all(24),
+      width: double.infinity,
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.05),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        children: [
+          Icon(Icons.people_outline, size: 40, color: Colors.grey[300]),
+          const SizedBox(height: 10),
+          Text(
+            'No RAEs onboarded yet',
+            style: TextStyle(fontSize: 14, color: Colors.grey[500]),
+          ),
+          const SizedBox(height: 14),
+          ElevatedButton.icon(
+            onPressed: () async {
+              final profile = await _smeService.getSmeProfile(_smeUid);
+              if (!mounted) return;
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) => OnboardRaeScreen(
+                    smeUid: _smeUid,
+                    smeDistrict: profile['district'] ?? '',
+                  ),
+                ),
+              );
+            },
+            icon: const Icon(Icons.person_add, size: 18),
+            label: const Text('Onboard Your First RAE'),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: _purpleDeep,
+              foregroundColor: Colors.white,
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(10),
+              ),
+              padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildMyRaeTile(OnboardedRae rae) {
+    final isPreRegistered = rae.uid.startsWith('pre_rae_');
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      padding: const EdgeInsets.all(14),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(14),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.04),
+            blurRadius: 8,
+            offset: const Offset(0, 3),
+          ),
+        ],
+      ),
+      child: Row(
+        children: [
+          CircleAvatar(
+            radius: 20,
+            backgroundColor: _purpleDeep.withOpacity(0.1),
+            child: Text(
+              rae.name.isNotEmpty ? rae.name[0].toUpperCase() : 'R',
+              style: const TextStyle(
+                fontSize: 15,
+                fontWeight: FontWeight.bold,
+                color: _purpleDeep,
+              ),
+            ),
+          ),
+          const SizedBox(width: 12),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text(rae.name,
+                    style: const TextStyle(
+                        fontSize: 14, fontWeight: FontWeight.w600)),
+                const SizedBox(height: 2),
+                Row(
+                  children: [
+                    Icon(Icons.phone_outlined,
+                        size: 12, color: Colors.grey[400]),
+                    const SizedBox(width: 4),
+                    Text(rae.phone,
+                        style:
+                            TextStyle(fontSize: 11, color: Colors.grey[500])),
+                    const SizedBox(width: 10),
+                    Icon(Icons.location_on_outlined,
+                        size: 12, color: Colors.grey[400]),
+                    const SizedBox(width: 4),
+                    Expanded(
+                      child: Text(rae.district,
+                          style: TextStyle(
+                              fontSize: 11, color: Colors.grey[500]),
+                          overflow: TextOverflow.ellipsis),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
+            decoration: BoxDecoration(
+              color: isPreRegistered
+                  ? Colors.orange.shade50
+                  : Colors.green.shade50,
+              borderRadius: BorderRadius.circular(6),
+            ),
+            child: Text(
+              isPreRegistered ? 'Pending' : 'Active',
+              style: TextStyle(
+                fontSize: 10,
+                fontWeight: FontWeight.w700,
+                color: isPreRegistered
+                    ? Colors.orange.shade700
+                    : Colors.green.shade700,
+              ),
             ),
           ),
         ],
@@ -1237,6 +1476,18 @@ class _SMEDashboardState extends State<SMEDashboard> {
                 leading: const Icon(Icons.dashboard),
                 title: const Text('Dashboard'),
                 onTap: () => Navigator.pop(ctx),
+              ),
+              ListTile(
+                leading: const Icon(Icons.people_outline),
+                title: const Text('My RAEs'),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                        builder: (_) => const SmeMyRaesScreen()),
+                  );
+                },
               ),
               ListTile(
                 leading: const Icon(Icons.chat_bubble_outline),

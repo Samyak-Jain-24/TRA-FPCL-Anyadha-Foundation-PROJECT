@@ -202,15 +202,38 @@ class AuthService {  // Singleton pattern
       final selectedRole = _selectedRole ?? 'RAE';
 
       if (response == null) {
-        // ── New user: create profile ──────────────────────────────
-        print('📝 Creating new profile with role: $selectedRole');
-        await _supabase.from('profiles').insert({
-          'uid': uid,
-          'phone': phoneNumber ?? '',
-          'role': selectedRole,
-          'created_at': DateTime.now().toIso8601String(),
-        });
-        print('✅ New profile created for UID: $uid with role: $selectedRole');
+        // ── Check for pre-registered profile (onboarded by SME) ───
+        // Match by phone number to link the pre-registered profile
+        Map<String, dynamic>? preRegistered;
+        if (phoneNumber != null && phoneNumber.isNotEmpty) {
+          preRegistered = await _supabase
+              .from('profiles')
+              .select()
+              .eq('phone', phoneNumber)
+              .maybeSingle();
+        }
+
+        if (preRegistered != null) {
+          // Found a pre-registered profile — update its uid to the Firebase uid
+          final oldUid = preRegistered['uid']?.toString() ?? '';
+          print('🔗 Found pre-registered profile ($oldUid). Linking to Firebase UID: $uid');
+          await _supabase.from('profiles').update({
+            'uid': uid,
+            'role': selectedRole,
+            'updated_at': DateTime.now().toIso8601String(),
+          }).eq('uid', oldUid);
+          print('✅ Pre-registered profile linked to Firebase UID: $uid');
+        } else {
+          // ── New user: create profile ──────────────────────────────
+          print('📝 Creating new profile with role: $selectedRole');
+          await _supabase.from('profiles').insert({
+            'uid': uid,
+            'phone': phoneNumber ?? '',
+            'role': selectedRole,
+            'created_at': DateTime.now().toIso8601String(),
+          });
+          print('✅ New profile created for UID: $uid with role: $selectedRole');
+        }
       } else {
         // ── Existing user: update role if it changed ──────────────
         final storedRole = response['role']?.toString() ?? 'RAE';

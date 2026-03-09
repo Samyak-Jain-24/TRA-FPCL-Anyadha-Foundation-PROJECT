@@ -136,6 +136,36 @@ class SmeDistrictPerformance {
   });
 }
 
+/// Model for an onboarded RAE entry
+class OnboardedRae {
+  final String uid;
+  final String name;
+  final String phone;
+  final String district;
+  final String? email;
+  final DateTime createdAt;
+
+  OnboardedRae({
+    required this.uid,
+    required this.name,
+    required this.phone,
+    required this.district,
+    this.email,
+    required this.createdAt,
+  });
+
+  factory OnboardedRae.fromMap(Map<String, dynamic> map) {
+    return OnboardedRae(
+      uid: map['uid']?.toString() ?? '',
+      name: map['name']?.toString() ?? '',
+      phone: map['phone']?.toString() ?? '',
+      district: map['district']?.toString() ?? '',
+      email: map['email']?.toString(),
+      createdAt: DateTime.tryParse(map['created_at']?.toString() ?? '') ?? DateTime.now(),
+    );
+  }
+}
+
 /// Service for all SME (District Advisor) dashboard data
 class SmeService {
   static final SmeService _instance = SmeService._internal();
@@ -442,5 +472,102 @@ class SmeService {
     } catch (e) {
       throw Exception('Failed to update conversation: $e');
     }
+  }
+
+  // -----------------------------------------------------------------------
+  // RAE Onboarding
+  // -----------------------------------------------------------------------
+
+  /// Onboard (pre-register) a new RAE under this SME.
+  /// Creates a profile entry with a generated uid until the RAE signs in.
+  Future<void> onboardRae({
+    required String smeUid,
+    required String name,
+    required String phone,
+    required String district,
+    String? email,
+  }) async {
+    // Check if a profile with this phone already exists
+    final existing = await _supabase
+        .from('profiles')
+        .select('uid')
+        .eq('phone', phone)
+        .maybeSingle();
+
+    if (existing != null) {
+      throw Exception('A user with this phone number already exists.');
+    }
+
+    final uid = 'pre_rae_${DateTime.now().millisecondsSinceEpoch}';
+    await _supabase.from('profiles').insert({
+      'uid': uid,
+      'name': name,
+      'phone': phone,
+      'district': district,
+      'email': email ?? '',
+      'role': 'RAE',
+      'onboarded_by': smeUid,
+      'created_at': DateTime.now().toIso8601String(),
+      'updated_at': DateTime.now().toIso8601String(),
+    });
+  }
+
+  /// Stream of RAEs onboarded by this SME (realtime).
+  Stream<List<OnboardedRae>> myRaesStream(String smeUid) {
+    return _supabase
+        .from('profiles')
+        .stream(primaryKey: ['uid'])
+        .map((rows) {
+          final filtered = rows.where((r) {
+            return r['onboarded_by'] == smeUid && r['role'] == 'RAE';
+          }).toList();
+          filtered.sort((a, b) {
+            final dateA = DateTime.tryParse(a['created_at'] ?? '') ?? DateTime.now();
+            final dateB = DateTime.tryParse(b['created_at'] ?? '') ?? DateTime.now();
+            return dateB.compareTo(dateA);
+          });
+          return filtered.map(OnboardedRae.fromMap).toList();
+        });
+  }
+
+  /// Fetch RAEs onboarded by this SME (one-shot).
+  Future<List<OnboardedRae>> getMyRaes(String smeUid) async {
+    try {
+      final rows = await _supabase
+          .from('profiles')
+          .select()
+          .eq('onboarded_by', smeUid)
+          .eq('role', 'RAE')
+          .order('created_at', ascending: false);
+      return (rows as List).map((r) => OnboardedRae.fromMap(r)).toList();
+    } catch (e) {
+      print('⚠️ SmeService.getMyRaes error: $e');
+      return [];
+    }
+  }
+
+  /// Delete an onboarded RAE profile (only pre-registered ones).
+  Future<void> deleteOnboardedRae(String raeUid) async {
+    if (!raeUid.startsWith('pre_rae_')) {
+      throw Exception('Cannot delete an RAE who has already signed in.');
+    }
+    await _supabase.from('profiles').delete().eq('uid', raeUid);
+  }
+
+  /// Update an onboarded RAE's details.
+  Future<void> updateOnboardedRae({
+    required String raeUid,
+    required String name,
+    required String phone,
+    required String district,
+    String? email,
+  }) async {
+    await _supabase.from('profiles').update({
+      'name': name,
+      'phone': phone,
+      'district': district,
+      'email': email ?? '',
+      'updated_at': DateTime.now().toIso8601String(),
+    }).eq('uid', raeUid);
   }
 }
