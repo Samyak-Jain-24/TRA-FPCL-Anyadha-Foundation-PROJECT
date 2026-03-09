@@ -54,9 +54,6 @@ class FCMSenderService {
   /// Send order dispatch notification to RAE
   static Future<void> sendOrderDispatchNotification({
     required String raeUid,
-    required String orderId, via Cloud Function
-  static Future<void> sendOrderDispatchNotification({
-    required String raeUid,
     required String orderId,
     required String productName,
   }) async {
@@ -83,14 +80,13 @@ class FCMSenderService {
         'productName': productName,
       });
       
-      print('✅ Order dispatch notification sent
+      print('✅ Order dispatch notification sent');
+    } catch (e) {
+      print('❌ Error sending order dispatch notification: $e');
+    }
   }
   
   /// Send advisory request notification to all district SMEs
-  static Future<void> sendAdvisoryRequestNotification({
-    required String raeUid,
-    required String raeName,
-    required String district, via Cloud Function
   static Future<void> sendAdvisoryRequestNotification({
     required String raeUid,
     required String raeName,
@@ -132,13 +128,12 @@ class FCMSenderService {
         'district': district,
       });
       
-      print('✅ Advisory request sent to ${result.data['successCount']} SMEs
-  
+      print('✅ Advisory request sent to ${result.data['successCount']} SMEs');
+    } catch (e) {
+      print('❌ Error sending advisory request: $e');
+    }
+  }
   /// Send notification when SME accepts advisory request
-  static Future<void> sendAdvisoryAcceptedNotification({
-    required String raeUid,
-    required String smeName,
-    required String conversationId, via Cloud Function
   static Future<void> sendAdvisoryAcceptedNotification({
     required String raeUid,
     required String smeName,
@@ -168,4 +163,7 @@ class FCMSenderService {
       
       print('✅ Advisory accepted notification sent to RAE');
     } catch (e) {
-      print('❌ Error sending advisory accepted
+      print('❌ Error sending advisory accepted notification: $e');
+    }
+  }
+}

@@ -70,14 +70,8 @@ class NotificationService {
       android: androidSettings,
     );
 
-    await _localNotifications.initialize(
-      settings,
-      onDidReceiveNotificationResponse: (NotificationResponse response) {
-        // Handle notification tap
-        print('Notification tapped: ${response.payload}');
-        // TODO: Add navigation logic here
-      },
-    );
+    // v21+ API: Call initialize with named parameters
+    await _localNotifications.initialize(settings: settings);
 
     // Create notification channel for Android
     const AndroidNotificationChannel channel = AndroidNotificationChannel(
@@ -122,10 +116,10 @@ class NotificationService {
 
     if (notification != null && android != null) {
       await _localNotifications.show(
-        notification.hashCode,
-        notification.title,
-        notification.body,
-        const NotificationDetails(
+        id: notification.hashCode,
+        title: notification.title ?? '',
+        body: notification.body ?? '',
+        notificationDetails: const NotificationDetails(
           android: AndroidNotificationDetails(
             'high_importance_channel',
             'High Importance Notifications',

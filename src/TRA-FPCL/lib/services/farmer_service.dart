@@ -1,4 +1,30 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'dart:convert';
+
+/// Model for a crop entry (crop type and land area)
+class CropEntry {
+  final String cropType;
+  final double landArea;
+
+  CropEntry({
+    required this.cropType,
+    required this.landArea,
+  });
+
+  factory CropEntry.fromMap(Map<String, dynamic> map) {
+    return CropEntry(
+      cropType: map['crop_type']?.toString() ?? '',
+      landArea: (map['land_area'] as num?)?.toDouble() ?? 0,
+    );
+  }
+
+  Map<String, dynamic> toMap() {
+    return {
+      'crop_type': cropType,
+      'land_area': landArea,
+    };
+  }
+}
 
 /// Model for a registered farmer
 class Farmer {
@@ -7,8 +33,7 @@ class Farmer {
   final String name;
   final String village;
   final String phone;
-  final String cropType;
-  final double landArea;
+  final List<CropEntry> crops;
   final DateTime createdAt;
 
   Farmer({
@@ -17,20 +42,47 @@ class Farmer {
     required this.name,
     required this.village,
     required this.phone,
-    required this.cropType,
-    required this.landArea,
+    required this.crops,
     required this.createdAt,
   });
 
+  // Calculate total land area across all crops
+  double get totalLandArea => crops.fold(0, (sum, crop) => sum + crop.landArea);
+
+  // Get all crop types as a comma-separated string
+  String get cropTypesString => crops.map((c) => c.cropType).join(', ');
+
   factory Farmer.fromMap(Map<String, dynamic> map) {
+    // Parse crops from JSON array
+    List<CropEntry> crops = [];
+    if (map['crops'] != null) {
+      try {
+        final cropsData = map['crops'] is String 
+          ? jsonDecode(map['crops']) 
+          : map['crops'];
+        if (cropsData is List) {
+          crops = cropsData.map((c) => CropEntry.fromMap(c)).toList();
+        }
+      } catch (e) {
+        print('❌ Error parsing crops: $e');
+      }
+    }
+    
+    // Fallback: if crops is empty, check for legacy crop_type/land_area fields
+    if (crops.isEmpty && map['crop_type'] != null) {
+      crops = [CropEntry(
+        cropType: map['crop_type']?.toString() ?? '',
+        landArea: (map['land_area'] as num?)?.toDouble() ?? 0,
+      )];
+    }
+
     return Farmer(
       id: map['id']?.toString() ?? '',
       raeUid: map['rae_uid']?.toString() ?? '',
       name: map['name']?.toString() ?? '',
       village: map['village']?.toString() ?? '',
       phone: map['phone']?.toString() ?? '',
-      cropType: map['crop_type']?.toString() ?? '',
-      landArea: (map['land_area'] as num?)?.toDouble() ?? 0,
+      crops: crops,
       createdAt: DateTime.tryParse(map['created_at']?.toString() ?? '') ?? DateTime.now(),
     );
   }
@@ -46,65 +98,100 @@ class FarmerService {
 
   /// Realtime stream of all farmers for a given RAE
   Stream<List<Farmer>> farmersStream(String raeUid) {
-    return _supabase
-        .from('farmers')
-        .stream(primaryKey: ['id'])
-        .map((rows) {
-          final filtered = rows
-              .where((r) => r['rae_uid'] == raeUid)
-              .map((r) => Farmer.fromMap(r))
-              .toList();
-          filtered.sort((a, b) => b.createdAt.compareTo(a.createdAt));
-          return filtered;
-        });
+    try {
+      print('🔍 FarmerService: Starting stream for RAE: $raeUid');
+      return _supabase
+          .from('farmers')
+          .stream(primaryKey: ['id'])
+          .eq('rae_uid', raeUid)
+          .order('created_at', ascending: false)
+          .map((rows) {
+            print('📊 FarmerService: Received ${rows.length} farmers from stream');
+            return rows.map((r) => Farmer.fromMap(r)).toList();
+          })
+          .handleError((error) {
+            print('❌ FarmerService stream error: $error');
+            return <Farmer>[];
+          });
+    } catch (e) {
+      print('❌ FarmerService: Error creating stream: $e');
+      // Return empty stream on error
+      return Stream.value(<Farmer>[]);
+    }
   }
 
   /// Get all farmers for this RAE (one-shot)
   Future<List<Farmer>> getFarmers(String raeUid) async {
-    final data = await _supabase
-        .from('farmers')
-        .select()
-        .eq('rae_uid', raeUid)
-        .order('created_at', ascending: false);
-    return (data as List).map((r) => Farmer.fromMap(r)).toList();
+    try {
+      print('🔍 FarmerService: Fetching farmers for RAE: $raeUid');
+      final data = await _supabase
+          .from('farmers')
+          .select()
+          .eq('rae_uid', raeUid)
+          .order('created_at', ascending: false);
+      final farmers = (data as List).map((r) => Farmer.fromMap(r)).toList();
+      print('📊 FarmerService: Found ${farmers.length} farmers');
+      return farmers;
+    } catch (e) {
+      print('❌ FarmerService: Error fetching farmers: $e');
+      rethrow;
+    }
   }
 
-  /// Register a new farmer
+  /// Register a new farmer with multiple crops
   Future<void> addFarmer({
     required String raeUid,
     required String name,
     required String village,
     required String phone,
-    required String cropType,
-    required double landArea,
+    required List<CropEntry> crops,
   }) async {
-    await _supabase.from('farmers').insert({
-      'rae_uid': raeUid,
-      'name': name,
-      'village': village,
-      'phone': phone,
-      'crop_type': cropType,
-      'land_area': landArea,
-    });
+    try {
+      print('➕ FarmerService: Adding farmer - Name: $name, RAE: $raeUid, Crops: ${crops.length}');
+      
+      // Convert crops to JSON array
+      final cropsJson = jsonEncode(crops.map((c) => c.toMap()).toList());
+      
+      await _supabase.from('farmers').insert({
+        'rae_uid': raeUid,
+        'name': name,
+        'village': village,
+        'phone': phone,
+        'crops': cropsJson,
+      });
+      print('✅ FarmerService: Farmer added successfully');
+    } catch (e) {
+      print('❌ FarmerService: Error adding farmer: $e');
+      rethrow;
+    }
   }
 
-  /// Update an existing farmer
+  /// Update an existing farmer with multiple crops
   Future<void> updateFarmer({
     required String id,
     required String name,
     required String village,
     required String phone,
-    required String cropType,
-    required double landArea,
+    required List<CropEntry> crops,
   }) async {
-    await _supabase.from('farmers').update({
-      'name': name,
-      'village': village,
-      'phone': phone,
-      'crop_type': cropType,
-      'land_area': landArea,
-      'updated_at': DateTime.now().toIso8601String(),
-    }).eq('id', id);
+    try {
+      print('✏️ FarmerService: Updating farmer ID: $id, Crops: ${crops.length}');
+      
+      // Convert crops to JSON array
+      final cropsJson = jsonEncode(crops.map((c) => c.toMap()).toList());
+      
+      await _supabase.from('farmers').update({
+        'name': name,
+        'village': village,
+        'phone': phone,
+        'crops': cropsJson,
+        'updated_at': DateTime.now().toIso8601String(),
+      }).eq('id', id);
+      print('✅ FarmerService: Farmer updated successfully');
+    } catch (e) {
+      print('❌ FarmerService: Error updating farmer: $e');
+      rethrow;
+    }
   }
 
   /// Delete a farmer

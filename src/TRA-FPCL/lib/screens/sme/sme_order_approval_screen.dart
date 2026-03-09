@@ -41,7 +41,7 @@ class _SmeOrderApprovalScreenState extends State<SmeOrderApprovalScreen> {
 
     try {
       // Get SME profile
-      final profile = await _smeService.getSmeProfile(_firebaseUser!.uid);
+      final profile = await _smeService.getSmeProfile(_firebaseUser.uid);
       _smeDistrict = profile['district'] ?? '';
       _smeName = profile['name'] ?? 'District Advisor';
 

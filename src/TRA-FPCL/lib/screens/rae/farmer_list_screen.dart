@@ -270,11 +270,11 @@ class _FarmerListScreenState extends State<FarmerListScreen> {
               _infoChip(Icons.phone, farmer.phone.isNotEmpty
                   ? farmer.phone
                   : 'No phone'),
-              _infoChip(Icons.grass, farmer.cropType.isNotEmpty
-                  ? farmer.cropType
-                  : 'No crop'),
+              _infoChip(Icons.grass, farmer.cropTypesString.isNotEmpty
+                  ? farmer.cropTypesString
+                  : 'No crops'),
               _infoChip(Icons.landscape,
-                  '${farmer.landArea.toStringAsFixed(1)} acres'),
+                  '${farmer.totalLandArea.toStringAsFixed(1)} acres'),
             ],
           ),
         ],
@@ -327,11 +327,25 @@ class _FarmerListScreenState extends State<FarmerListScreen> {
     final nameCtrl = TextEditingController(text: existing?.name ?? '');
     final villageCtrl = TextEditingController(text: existing?.village ?? '');
     final phoneCtrl = TextEditingController(text: existing?.phone ?? '');
-    final cropCtrl = TextEditingController(text: existing?.cropType ?? '');
-    final landCtrl = TextEditingController(
-        text: existing != null ? existing.landArea.toStringAsFixed(1) : '');
     final formKey = GlobalKey<FormState>();
     bool saving = false;
+
+    // Initialize crop entries - start with existing crops or one empty entry
+    List<Map<String, TextEditingController>> cropEntries = [];
+    if (existing != null && existing.crops.isNotEmpty) {
+      cropEntries = existing.crops.map((crop) {
+        return {
+          'cropType': TextEditingController(text: crop.cropType),
+          'landArea': TextEditingController(text: crop.landArea.toStringAsFixed(1)),
+        };
+      }).toList();
+    } else {
+      // Start with one empty crop entry
+      cropEntries.add({
+        'cropType': TextEditingController(),
+        'landArea': TextEditingController(),
+      });
+    }
 
     showModalBottomSheet(
       context: context,
@@ -403,38 +417,116 @@ class _FarmerListScreenState extends State<FarmerListScreen> {
                         ),
                         keyboardType: TextInputType.phone,
                       ),
-                      const SizedBox(height: 14),
-                      // Crop Type
-                      TextFormField(
-                        controller: cropCtrl,
-                        decoration: const InputDecoration(
-                          labelText: 'Crop Type *',
-                          prefixIcon: Icon(Icons.grass),
-                          hintText: 'e.g. Cotton, Wheat, Paddy',
-                          border: OutlineInputBorder(),
-                        ),
-                        validator: (v) =>
-                            (v == null || v.trim().isEmpty) ? 'Required' : null,
+                      const SizedBox(height: 20),
+                      // Crops Section Header
+                      Row(
+                        mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                        children: [
+                          const Text(
+                            'Crops & Land Area',
+                            style: TextStyle(
+                                fontSize: 16, fontWeight: FontWeight.bold),
+                          ),
+                          TextButton.icon(
+                            onPressed: () {
+                              setSheetState(() {
+                                cropEntries.add({
+                                  'cropType': TextEditingController(),
+                                  'landArea': TextEditingController(),
+                                });
+                              });
+                            },
+                            icon: const Icon(Icons.add_circle_outline, size: 18),
+                            label: const Text('Add Crop'),
+                            style: TextButton.styleFrom(
+                              foregroundColor: _green,
+                            ),
+                          ),
+                        ],
                       ),
-                      const SizedBox(height: 14),
-                      // Land Area
-                      TextFormField(
-                        controller: landCtrl,
-                        decoration: const InputDecoration(
-                          labelText: 'Land Area (acres) *',
-                          prefixIcon: Icon(Icons.landscape),
-                          border: OutlineInputBorder(),
-                        ),
-                        keyboardType: const TextInputType.numberWithOptions(
-                            decimal: true),
-                        validator: (v) {
-                          if (v == null || v.trim().isEmpty) return 'Required';
-                          if (double.tryParse(v) == null) {
-                            return 'Enter a valid number';
-                          }
-                          return null;
-                        },
-                      ),
+                      const SizedBox(height: 12),
+                      // Dynamic Crop Entries
+                      ...cropEntries.asMap().entries.map((entry) {
+                        final index = entry.key;
+                        final controllers = entry.value;
+                        return Container(
+                          margin: const EdgeInsets.only(bottom: 14),
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: _green.withOpacity(0.05),
+                            borderRadius: BorderRadius.circular(12),
+                            border: Border.all(color: _green.withOpacity(0.2)),
+                          ),
+                          child: Column(
+                            children: [
+                              Row(
+                                children: [
+                                  Expanded(
+                                    flex: 2,
+                                    child: TextFormField(
+                                      controller: controllers['cropType'],
+                                      decoration: InputDecoration(
+                                        labelText: 'Crop Type *',
+                                        hintText: 'e.g. Cotton, Wheat',
+                                        filled: true,
+                                        fillColor: Colors.white,
+                                        border: OutlineInputBorder(
+                                          borderRadius: BorderRadius.circular(8),
+                                        ),
+                                        contentPadding: const EdgeInsets.symmetric(
+                                            horizontal: 12, vertical: 12),
+                                      ),
+                                      validator: (v) => (v == null || v.trim().isEmpty)
+                                          ? 'Required'
+                                          : null,
+                                    ),
+                                  ),
+                                  const SizedBox(width: 8),
+                                  Expanded(
+                                    flex: 1,
+                                    child: TextFormField(
+                                      controller: controllers['landArea'],
+                                      decoration: InputDecoration(
+                                        labelText: 'Acres *',
+                                        filled: true,
+                                        fillColor: Colors.white,
+                                        border: OutlineInputBorder(
+                                          borderRadius: BorderRadius.circular(8),
+                                        ),
+                                        contentPadding: const EdgeInsets.symmetric(
+                                            horizontal: 12, vertical: 12),
+                                      ),
+                                      keyboardType: const TextInputType.numberWithOptions(
+                                          decimal: true),
+                                      validator: (v) {
+                                        if (v == null || v.trim().isEmpty) {
+                                          return 'Required';
+                                        }
+                                        if (double.tryParse(v) == null) {
+                                          return 'Invalid';
+                                        }
+                                        return null;
+                                      },
+                                    ),
+                                  ),
+                                  if (cropEntries.length > 1)
+                                    IconButton(
+                                      icon: const Icon(Icons.delete_outline,
+                                          color: Colors.red),
+                                      onPressed: () {
+                                        setSheetState(() {
+                                          controllers['cropType']?.dispose();
+                                          controllers['landArea']?.dispose();
+                                          cropEntries.removeAt(index);
+                                        });
+                                      },
+                                    ),
+                                ],
+                              ),
+                            ],
+                          ),
+                        );
+                      }).toList(),
                       const SizedBox(height: 24),
                       // Submit
                       SizedBox(
@@ -447,15 +539,22 @@ class _FarmerListScreenState extends State<FarmerListScreen> {
                                   if (!formKey.currentState!.validate()) return;
                                   setSheetState(() => saving = true);
                                   try {
+                                    // Convert cropEntries to List<CropEntry>
+                                    final crops = cropEntries.map((entry) {
+                                      return CropEntry(
+                                        cropType: entry['cropType']!.text.trim(),
+                                        landArea: double.parse(
+                                            entry['landArea']!.text.trim()),
+                                      );
+                                    }).toList();
+
                                     if (isEdit) {
                                       await _farmerService.updateFarmer(
                                         id: existing.id,
                                         name: nameCtrl.text.trim(),
                                         village: villageCtrl.text.trim(),
                                         phone: phoneCtrl.text.trim(),
-                                        cropType: cropCtrl.text.trim(),
-                                        landArea:
-                                            double.parse(landCtrl.text.trim()),
+                                        crops: crops,
                                       );
                                     } else {
                                       await _farmerService.addFarmer(
@@ -463,9 +562,7 @@ class _FarmerListScreenState extends State<FarmerListScreen> {
                                         name: nameCtrl.text.trim(),
                                         village: villageCtrl.text.trim(),
                                         phone: phoneCtrl.text.trim(),
-                                        cropType: cropCtrl.text.trim(),
-                                        landArea:
-                                            double.parse(landCtrl.text.trim()),
+                                        crops: crops,
                                       );
                                     }
                                     if (ctx.mounted) Navigator.pop(ctx);

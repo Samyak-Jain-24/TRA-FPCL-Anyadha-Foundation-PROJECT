@@ -394,10 +394,48 @@ class _RAEDashboardState extends State<RAEDashboard> {
 
   Widget _buildMyFarmersSection() {
     final uid = _fbUser?.uid ?? '';
+    print('🏠 RAE Dashboard: Building My Farmers section for UID: $uid');
     return StreamBuilder<List<Farmer>>(
       stream: FarmerService().farmersStream(uid),
       builder: (context, snapshot) {
+        // Show loading state
+        if (snapshot.connectionState == ConnectionState.waiting && !snapshot.hasData) {
+          return Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: const Center(
+              child: CircularProgressIndicator(),
+            ),
+          );
+        }
+
+        // Show error state
+        if (snapshot.hasError) {
+          print('❌ My Farmers StreamBuilder error: ${snapshot.error}');
+          return Container(
+            padding: const EdgeInsets.all(16),
+            decoration: BoxDecoration(
+              color: Colors.red.shade50,
+              borderRadius: BorderRadius.circular(14),
+            ),
+            child: Column(
+              children: [
+                const Icon(Icons.error_outline, color: Colors.red, size: 32),
+                const SizedBox(height: 8),
+                Text('Error loading farmers: ${snapshot.error}',
+                    textAlign: TextAlign.center,
+                    style: const TextStyle(fontSize: 12)),
+              ],
+            ),
+          );
+        }
+
         final farmers = snapshot.data ?? [];
+        print('📊 My Farmers: Displaying ${farmers.length} farmers');
+        
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -449,7 +487,7 @@ class _RAEDashboardState extends State<RAEDashboard> {
                           'Villages'),
                       const SizedBox(width: 12),
                       _farmerStatChip(
-                          farmers.fold<double>(0, (s, f) => s + f.landArea).toStringAsFixed(0),
+                          farmers.fold<double>(0, (s, f) => s + f.totalLandArea).toStringAsFixed(0),
                           'Acres'),
                     ],
                   ),

@@ -732,7 +732,7 @@ class AdminService {
     for (final order in orders) {
       // Extract bulk_po_id from notes
       String groupKey;
-      final notes = order.supplierName != null ? 'supplier' : 'ungrouped';
+      final notes = order.supplierApprovedBy != null ? 'supplier' : 'ungrouped';
       final notesRaw = await _getBulkPoIdFromOrder(order.id);
       groupKey = notesRaw ?? 'SINGLE-${order.id.substring(0, 8)}';
       groups.putIfAbsent(groupKey, () => []).add(order);
@@ -754,13 +754,6 @@ class AdminService {
     } catch (_) {
       return null;
     }
-  }
-
-  Future<void> markDelivered(String orderId) async {
-    await _supabase.from('orders').update({
-      'status': 'delivered',
-      'updated_at': DateTime.now().toIso8601String(),
-    }).eq('id', orderId);
   }
 
   Future<void> notifyRAE({
@@ -1062,8 +1055,8 @@ class AdminService {
           itemCount: 2,
           status: 'confirmed',
           createdAt: DateTime(2026, 1, 18),
-          approvedBy: 'Admin User',
-          approvedAt: DateTime(2026, 1, 18),
+          adminApprovedBy: 'Admin User',
+          adminApprovedAt: DateTime(2026, 1, 18),
         ),
       ];
     }

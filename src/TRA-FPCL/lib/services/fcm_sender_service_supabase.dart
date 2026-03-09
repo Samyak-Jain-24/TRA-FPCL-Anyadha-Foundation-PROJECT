@@ -8,6 +8,7 @@ import 'dart:convert';
 /// No billing required!
 class FCMSenderService {
   static final _supabase = Supabase.instance.client;
+  static const _supabaseUrl = 'https://hwlwxzyrcaxjjlnnokxk.supabase.co';
   
   /// Send chat notification to user via Supabase Edge Function
   static Future<void> sendChatNotification({
@@ -32,7 +33,7 @@ class FCMSenderService {
       
       // Call Supabase Edge Function
       final response = await http.post(
-        Uri.parse('${_supabase.supabaseUrl}/functions/v1/send-fcm-notification'),
+        Uri.parse('$_supabaseUrl/functions/v1/send-fcm-notification'),
         headers: {
           'Authorization': 'Bearer ${_supabase.auth.currentSession?.accessToken}',
           'Content-Type': 'application/json',
@@ -88,7 +89,7 @@ class FCMSenderService {
       // Call Edge Function for each token
       for (final token in tokens) {
         await http.post(
-          Uri.parse('${_supabase.supabaseUrl}/functions/v1/send-fcm-notification'),
+          Uri.parse('$_supabaseUrl/functions/v1/send-fcm-notification'),
           headers: {
             'Authorization': 'Bearer ${_supabase.auth.currentSession?.accessToken}',
             'Content-Type': 'application/json',
@@ -130,7 +131,7 @@ class FCMSenderService {
       if (fcmToken == null || fcmToken.isEmpty) return;
       
       await http.post(
-        Uri.parse('${_supabase.supabaseUrl}/functions/v1/send-fcm-notification'),
+        Uri.parse('$_supabaseUrl/functions/v1/send-fcm-notification'),
         headers: {
           'Authorization': 'Bearer ${_supabase.auth.currentSession?.accessToken}',
           'Content-Type': 'application/json',
@@ -170,7 +171,7 @@ class FCMSenderService {
       if (fcmToken == null || fcmToken.isEmpty) return;
       
       await http.post(
-        Uri.parse('${_supabase.supabaseUrl}/functions/v1/send-fcm-notification'),
+        Uri.parse('$_supabaseUrl/functions/v1/send-fcm-notification'),
         headers: {
           'Authorization': 'Bearer ${_supabase.auth.currentSession?.accessToken}',
           'Content-Type': 'application/json',

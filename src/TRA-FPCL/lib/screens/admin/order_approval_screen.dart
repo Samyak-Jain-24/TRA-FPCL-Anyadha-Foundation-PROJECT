@@ -856,8 +856,8 @@ class _OrderApprovalScreenState extends State<OrderApprovalScreen> {
       // Use rejectOrderWithRefund for automatic refund handling
       final result = await _service.rejectOrderWithRefund(
         order.id, 
+        _adminName,
         reason,
-        rejectedBy: _adminName,
       );
       
       if (mounted) {
