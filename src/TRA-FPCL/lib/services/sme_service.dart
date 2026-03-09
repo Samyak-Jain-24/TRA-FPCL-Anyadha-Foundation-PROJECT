@@ -570,4 +570,80 @@ class SmeService {
       'updated_at': DateTime.now().toIso8601String(),
     }).eq('uid', raeUid);
   }
+
+  // -----------------------------------------------------------------------
+  // Order Approval (SME Stage 1)
+  // -----------------------------------------------------------------------
+
+  /// Get pending orders from RAEs in this SME's district
+  Future<List<dynamic>> getPendingOrdersForDistrict(String smeDistrict) async {
+    try {
+      // Get all RAEs in this district
+      final raeProfiles = await _supabase
+          .from('profiles')
+          .select('uid')
+          .eq('role', 'RAE')
+          .eq('district', smeDistrict);
+
+      if ((raeProfiles as List).isEmpty) return [];
+
+      final raeUids = raeProfiles.map((p) => p['uid'].toString()).toList();
+
+      // Get pending orders from these RAEs
+      final orders = await _supabase
+          .from('orders')
+          .select('''
+            id, rae_uid, status, total_amount, created_at,
+            sme_approved_by, sme_approved_at, 
+            payment_status, payment_completed_at
+          ''')
+          .eq('status', 'pending')
+          .inFilter('rae_uid', raeUids)
+          .order('created_at', ascending: false);
+
+      return orders as List;
+    } catch (e) {
+      print('⚠️ SmeService.getPendingOrdersForDistrict error: $e');
+      return [];
+    }
+  }
+
+  /// Get number of pending orders for approval
+  Future<int> getPendingOrdersCount(String smeDistrict) async {
+    final orders = await getPendingOrdersForDistrict(smeDistrict);
+    return orders.length;
+  }
+
+  /// Approve an order (SME Stage)
+  Future<void> approveOrder(
+    String orderId,
+    String smeUid,
+    String smeName,
+  ) async {
+    try {
+      await _supabase.from('orders').update({
+        'status': 'sme_approved',
+        'sme_uid': smeUid,
+        'sme_approved_by': smeName,
+        'sme_approved_at': DateTime.now().toIso8601String(),
+        'updated_at': DateTime.now().toIso8601String(),
+      }).eq('id', orderId);
+    } catch (e) {
+      throw Exception('Failed to approve order: $e');
+    }
+  }
+
+  /// Reject/Cancel an order
+  Future<void> rejectOrder(String orderId, String reason) async {
+    try {
+      await _supabase.from('orders').update({
+        'status': 'cancelled',
+        'notes': reason,
+        'updated_at': DateTime.now().toIso8601String(),
+      }).eq('id', orderId);
+    } catch (e) {
+      throw Exception('Failed to reject order: $e');
+    }
+  }
 }
+

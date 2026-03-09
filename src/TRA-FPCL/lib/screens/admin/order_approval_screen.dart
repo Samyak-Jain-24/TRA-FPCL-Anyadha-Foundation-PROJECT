@@ -27,13 +27,15 @@ class _OrderApprovalScreenState extends State<OrderApprovalScreen> {
   final _service = AdminService();
   final _adminUser = firebase_auth.FirebaseAuth.instance.currentUser;
 
-  int _selectedTab = 0; // 0=Pending, 1=Approved, 2=Dispatched
+  int _selectedTab = 0; // 0=Payment Completed, 1=Admin Approved, 2=Supplier Approved, 3=Dispatched
 
-  List<OrderSummary> _pending = [];
-  List<OrderSummary> _approved = [];
+  List<OrderSummary> _paymentCompleted = [];
+  List<OrderSummary> _adminApproved = [];
+  List<OrderSummary> _supplierApproved = [];
   List<OrderSummary> _dispatched = [];
-  bool _loadingPending = true;
-  bool _loadingApproved = true;
+  bool _loadingPaymentCompleted = true;
+  bool _loadingAdminApproved = true;
+  bool _loadingSupplierApproved = true;
   bool _loadingDispatched = true;
 
   String get _adminName =>
@@ -46,21 +48,28 @@ class _OrderApprovalScreenState extends State<OrderApprovalScreen> {
   }
 
   Future<void> _loadAll() async {
-    _loadPending();
-    _loadApproved();
+    _loadPaymentCompleted();
+    _loadAdminApproved();
+    _loadSupplierApproved();
     _loadDispatched();
   }
 
-  Future<void> _loadPending() async {
-    setState(() => _loadingPending = true);
-    final orders = await _service.getAllOrders(status: 'pending');
-    if (mounted) setState(() { _pending = orders; _loadingPending = false; });
+  Future<void> _loadPaymentCompleted() async {
+    setState(() => _loadingPaymentCompleted = true);
+    final orders = await _service.getAllOrders(status: 'payment_completed');
+    if (mounted) setState(() { _paymentCompleted = orders; _loadingPaymentCompleted = false; });
   }
 
-  Future<void> _loadApproved() async {
-    setState(() => _loadingApproved = true);
-    final orders = await _service.getAllOrders(status: 'confirmed');
-    if (mounted) setState(() { _approved = orders; _loadingApproved = false; });
+  Future<void> _loadAdminApproved() async {
+    setState(() => _loadingAdminApproved = true);
+    final orders = await _service.getAllOrders(status: 'admin_approved');
+    if (mounted) setState(() { _adminApproved = orders; _loadingAdminApproved = false; });
+  }
+
+  Future<void> _loadSupplierApproved() async {
+    setState(() => _loadingSupplierApproved = true);
+    final orders = await _service.getAllOrders(status: 'supplier_approved');
+    if (mounted) setState(() { _supplierApproved = orders; _loadingSupplierApproved = false; });
   }
 
   Future<void> _loadDispatched() async {
@@ -82,8 +91,9 @@ class _OrderApprovalScreenState extends State<OrderApprovalScreen> {
               child: IndexedStack(
                 index: _selectedTab,
                 children: [
-                  _buildPendingList(),
-                  _buildApprovedList(),
+                  _buildPaymentCompletedList(),
+                  _buildAdminApprovedList(),
+                  _buildSupplierApprovedList(),
                   _buildDispatchedList(),
                 ],
               ),
@@ -91,29 +101,12 @@ class _OrderApprovalScreenState extends State<OrderApprovalScreen> {
           ],
         ),
       ),
-      floatingActionButton: Column(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          if (_selectedTab == 0 && _pending.isNotEmpty)
-            Padding(
-              padding: const EdgeInsets.only(bottom: 12),
-              child: FloatingActionButton.extended(
-                heroTag: 'bulkOrder',
-                backgroundColor: _blue,
-                foregroundColor: Colors.white,
-                icon: const Icon(Icons.playlist_add_check, size: 20),
-                label: const Text('Create Bulk Order'),
-                onPressed: _navigateToBulkOrder,
-              ),
-            ),
-          FloatingActionButton(
-            heroTag: 'refresh',
-            backgroundColor: _green,
-            foregroundColor: Colors.white,
-            onPressed: _loadAll,
-            child: const Icon(Icons.refresh),
-          ),
-        ],
+      floatingActionButton: FloatingActionButton(
+        heroTag: 'refresh',
+        backgroundColor: _green,
+        foregroundColor: Colors.white,
+        onPressed: _loadAll,
+        child: const Icon(Icons.refresh),
       ),
     );
   }
@@ -156,16 +149,14 @@ class _OrderApprovalScreenState extends State<OrderApprovalScreen> {
     return Container(
       color: Colors.white,
       padding: const EdgeInsets.all(8),
-      child: Container(
-        decoration: BoxDecoration(
-          color: const Color(0xFFF3F4F6),
-          borderRadius: BorderRadius.circular(8),
-        ),
+      child: SingleChildScrollView(
+        scrollDirection: Axis.horizontal,
         child: Row(
           children: [
-            _tab(0, 'Pending', _pending.length, _loadingPending),
-            _tab(1, 'Approved', _approved.length, _loadingApproved),
-            _tab(2, 'Dispatched', _dispatched.length, _loadingDispatched),
+            _tab(0, 'Payment Done', _paymentCompleted.length, _loadingPaymentCompleted),
+            _tab(1, 'Admin Approved', _adminApproved.length, _loadingAdminApproved),
+            _tab(2, 'Supplier OK', _supplierApproved.length, _loadingSupplierApproved),
+            _tab(3, 'Dispatched', _dispatched.length, _loadingDispatched),
           ],
         ),
       ),
@@ -174,37 +165,35 @@ class _OrderApprovalScreenState extends State<OrderApprovalScreen> {
 
   Widget _tab(int index, String label, int count, bool loading) {
     final isSelected = _selectedTab == index;
-    return Expanded(
-      child: GestureDetector(
-        onTap: () => setState(() => _selectedTab = index),
-        child: AnimatedContainer(
-          duration: const Duration(milliseconds: 200),
-          margin: const EdgeInsets.all(3),
-          padding: const EdgeInsets.symmetric(vertical: 10),
-          decoration: BoxDecoration(
-            color: isSelected ? Colors.white : Colors.transparent,
-            borderRadius: BorderRadius.circular(6),
-            boxShadow: isSelected
-                ? [
-                    BoxShadow(
-                      color: Colors.black.withOpacity(0.08),
-                      blurRadius: 4,
-                      offset: const Offset(0, 1),
-                    ),
-                  ]
-                : null,
-          ),
-          child: Center(
-            child: Text(
-              loading ? label : '$label ($count)',
-              style: TextStyle(
-                fontWeight:
-                    isSelected ? FontWeight.w600 : FontWeight.normal,
-                color: isSelected
-                    ? const Color(0xFF111827)
-                    : const Color(0xFF6B7280),
-                fontSize: 14,
-              ),
+    return GestureDetector(
+      onTap: () => setState(() => _selectedTab = index),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        margin: const EdgeInsets.symmetric(horizontal: 3),
+        padding: const EdgeInsets.symmetric(vertical: 10, horizontal: 16),
+        decoration: BoxDecoration(
+          color: isSelected ? _blue : const Color(0xFFF3F4F6),
+          borderRadius: BorderRadius.circular(8),
+          boxShadow: isSelected
+              ? [
+                  BoxShadow(
+                    color: _blue.withOpacity(0.3),
+                    blurRadius: 8,
+                    offset: const Offset(0, 2),
+                  ),
+                ]
+              : null,
+        ),
+        child: Center(
+          child: Text(
+            loading ? label : '$label ($count)',
+            style: TextStyle(
+              fontWeight:
+                  isSelected ? FontWeight.w600 : FontWeight.normal,
+              color: isSelected
+                  ? Colors.white
+                  : const Color(0xFF6B7280),
+              fontSize: 13,
             ),
           ),
         ),
@@ -212,28 +201,28 @@ class _OrderApprovalScreenState extends State<OrderApprovalScreen> {
     );
   }
 
-  // ─── Pending List ──────────────────────────────────────────────────────────
+  // ─── Payment Completed List (Pending Admin Approval) ──────────────────────
 
-  Widget _buildPendingList() {
-    if (_loadingPending) {
+  Widget _buildPaymentCompletedList() {
+    if (_loadingPaymentCompleted) {
       return const Center(child: CircularProgressIndicator());
     }
-    if (_pending.isEmpty) {
-      return _emptyState('No pending orders', Icons.check_circle_outline);
+    if (_paymentCompleted.isEmpty) {
+      return _emptyState('No orders pending approval', Icons.check_circle_outline);
     }
     return RefreshIndicator(
-      onRefresh: _loadPending,
+      onRefresh: _loadPaymentCompleted,
       child: ListView.separated(
         padding: const EdgeInsets.all(16),
-        itemCount: _pending.length,
+        itemCount: _paymentCompleted.length,
         separatorBuilder: (_, __) => const SizedBox(height: 12),
         itemBuilder: (context, index) =>
-            _buildPendingCard(_pending[index]),
+            _buildPaymentCompletedCard(_paymentCompleted[index]),
       ),
     );
   }
 
-  Widget _buildPendingCard(OrderSummary order) {
+  Widget _buildPaymentCompletedCard(OrderSummary order) {
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,

@@ -6,6 +6,7 @@ import '../chat/chat_screen.dart';
 import '../sme/sme_advisories_screen.dart';
 import '../sme/sme_my_raes_screen.dart';
 import '../sme/onboard_rae_screen.dart';
+import '../sme/sme_order_approval_screen.dart';
 import '../../services/advisory_service.dart';
 
 /// SME District Advisor Dashboard
@@ -62,6 +63,11 @@ class _SMEDashboardState extends State<SMEDashboard> {
                   children: [
                     // ── Stat cards grid ────────────────────────────
                     _buildStatCardsGrid(),
+
+                    const SizedBox(height: 20),
+
+                    // ── Pending Order Approvals ────────────────────
+                    _buildPendingOrdersSection(),
 
                     const SizedBox(height: 20),
 
@@ -308,6 +314,131 @@ class _SMEDashboardState extends State<SMEDashboard> {
           ),
         ],
       ),
+    );
+  }
+
+  // -----------------------------------------------------------------
+  // Pending Order Approvals Section
+  // -----------------------------------------------------------------
+
+  Widget _buildPendingOrdersSection() {
+    return FutureBuilder<Map<String, dynamic>>(
+      future: _smeService.getSmeProfile(_smeUid),
+      builder: (context, profileSnap) {
+        if (!profileSnap.hasData) {
+          return const SizedBox.shrink();
+        }
+
+        final district = profileSnap.data?['district'] ?? '';
+
+        return FutureBuilder<int>(
+          future: _smeService.getPendingOrdersCount(district),
+          builder: (context, countSnap) {
+            final count = countSnap.data ?? 0;
+
+            if (count == 0) {
+              return const SizedBox.shrink(); // Hide section if no pending orders
+            }
+
+            return Container(
+              decoration: BoxDecoration(
+                gradient: const LinearGradient(
+                  colors: [Color(0xFFFF9800), Color(0xFFF57C00)],
+                  begin: Alignment.topLeft,
+                  end: Alignment.bottomRight,
+                ),
+                borderRadius: BorderRadius.circular(16),
+                boxShadow: [
+                  BoxShadow(
+                    color: Colors.orange.withOpacity(0.3),
+                    blurRadius: 12,
+                    offset: const Offset(0, 4),
+                  ),
+                ],
+              ),
+              child: Material(
+                color: Colors.transparent,
+                child: InkWell(
+                  borderRadius: BorderRadius.circular(16),
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const SmeOrderApprovalScreen(),
+                    ),
+                  ),
+                  child: Padding(
+                    padding: const EdgeInsets.all(20),
+                    child: Row(
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(12),
+                          decoration: BoxDecoration(
+                            color: Colors.white.withOpacity(0.25),
+                            borderRadius: BorderRadius.circular(12),
+                          ),
+                          child: const Icon(
+                            Icons.pending_actions,
+                            color: Colors.white,
+                            size: 28,
+                          ),
+                        ),
+                        const SizedBox(width: 16),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const Text(
+                                'Orders Pending Approval',
+                                style: TextStyle(
+                                  color: Colors.white,
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                '$count order${count > 1 ? "s" : ""} from $district district',
+                                style: const TextStyle(
+                                  color: Colors.white70,
+                                  fontSize: 13,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        Container(
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 14,
+                            vertical: 8,
+                          ),
+                          decoration: BoxDecoration(
+                            color: Colors.white,
+                            borderRadius: BorderRadius.circular(20),
+                          ),
+                          child: Text(
+                            '$count',
+                            style: const TextStyle(
+                              color: Color(0xFFFF9800),
+                              fontSize: 18,
+                              fontWeight: FontWeight.bold,
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        const Icon(
+                          Icons.arrow_forward_ios,
+                          color: Colors.white,
+                          size: 18,
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            );
+          },
+        );
+      },
     );
   }
 

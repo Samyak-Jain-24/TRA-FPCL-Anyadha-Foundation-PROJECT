@@ -28,12 +28,30 @@ class OrderSummary {
   final String district;
   final double totalAmount;
   final int itemCount;
-  final String status;       // pending | confirmed | dispatched | delivered | cancelled
+  final String status;       // pending | sme_approved | payment_completed | admin_approved | supplier_approved | dispatched | delivered | cancelled
   final DateTime createdAt;
-  final String? approvedBy;
-  final DateTime? approvedAt;
+  
+  // SME Approval
+  final String? smeApprovedBy;
+  final DateTime? smeApprovedAt;
+  final String? smeUid;
+  
+  // Payment
+  final String paymentStatus;  // pending | completed | failed
+  final DateTime? paymentCompletedAt;
+  final String? paymentReference;
+  
+  // Admin Approval
+  final String? adminApprovedBy;
+  final DateTime? adminApprovedAt;
+  
+  // Supplier Approval
   final String? supplierUid;
-  final String? supplierName;
+  final String? supplierApprovedBy;
+  final DateTime? supplierApprovedAt;
+  
+  // Dispatch
+  final DateTime? dispatchedAt;
 
   const OrderSummary({
     required this.id,
@@ -46,11 +64,29 @@ class OrderSummary {
     required this.itemCount,
     required this.status,
     required this.createdAt,
-    this.approvedBy,
-    this.approvedAt,
+    this.smeApprovedBy,
+    this.smeApprovedAt,
+    this.smeUid,
+    this.paymentStatus = 'pending',
+    this.paymentCompletedAt,
+    this.paymentReference,
+    this.adminApprovedBy,
+    this.adminApprovedAt,
     this.supplierUid,
-    this.supplierName,
+    this.supplierApprovedBy,
+    this.supplierApprovedAt,
+    this.dispatchedAt,
   });
+  
+  // Helper getters for workflow status
+  bool get isPendingSmeApproval => status == 'pending';
+  bool get isPendingPayment => status == 'sme_approved';
+  bool get isPendingAdminApproval => status == 'payment_completed';
+  bool get isPendingSupplierApproval => status == 'admin_approved';
+  bool get isPendingDispatch => status == 'supplier_approved';
+  bool get isDispatched => status == 'dispatched';
+  bool get isDelivered => status == 'delivered';
+  bool get isCancelled => status == 'cancelled';
 }
 
 class DistrictStat {
@@ -209,9 +245,18 @@ class AdminService {
 
   Future<List<OrderSummary>> getPendingOrders({int limit = 5}) async {
     try {
+      final selectFields = '''
+        id, rae_uid, sme_uid, supplier_uid, status, total_amount, created_at,
+        sme_approved_by, sme_approved_at, 
+        payment_status, payment_completed_at, payment_reference,
+        admin_approved_by, admin_approved_at,
+        supplier_approved_by, supplier_approved_at,
+        dispatched_at
+      ''';
+      
       final rows = await _supabase
           .from('orders')
-          .select('id, rae_uid, status, total_amount, created_at, notes')
+          .select(selectFields)
           .eq('status', 'pending')
           .order('created_at', ascending: false)
           .limit(limit);
@@ -228,16 +273,25 @@ class AdminService {
   Future<List<OrderSummary>> getAllOrders({String? status}) async {
     try {
       List<dynamic> rows;
+      final selectFields = '''
+        id, rae_uid, sme_uid, supplier_uid, status, total_amount, created_at,
+        sme_approved_by, sme_approved_at, 
+        payment_status, payment_completed_at, payment_reference,
+        admin_approved_by, admin_approved_at,
+        supplier_approved_by, supplier_approved_at,
+        dispatched_at
+      ''';
+      
       if (status != null) {
         rows = await _supabase
             .from('orders')
-            .select('id, rae_uid, status, total_amount, created_at, notes')
+            .select(selectFields)
             .eq('status', status)
             .order('created_at', ascending: false);
       } else {
         rows = await _supabase
             .from('orders')
-            .select('id, rae_uid, status, total_amount, created_at, notes')
+            .select(selectFields)
             .order('created_at', ascending: false);
       }
       return _enrichOrders(rows);
@@ -286,29 +340,6 @@ class AdminService {
       final oid = o['id'].toString();
       final raeUid = o['rae_uid']?.toString() ?? '';
       final profile = profiles[raeUid];
-      final notes = o['notes']?.toString() ?? '';
-
-      // Parse notes JSON fields
-      String? approvedBy;
-      DateTime? approvedAt;
-      String? supplierUid;
-      String? supplierName;
-      if (notes.isNotEmpty) {
-        if (notes.contains('"approved_by"')) {
-          final match = RegExp(r'"approved_by":"([^"]+)"').firstMatch(notes);
-          approvedBy = match?.group(1);
-          final dateMatch = RegExp(r'"approved_at":"([^"]+)"').firstMatch(notes);
-          if (dateMatch != null) {
-            approvedAt = DateTime.tryParse(dateMatch.group(1)!);
-          }
-        }
-        if (notes.contains('"supplier_uid"')) {
-          final match = RegExp(r'"supplier_uid":"([^"]*)"').firstMatch(notes);
-          supplierUid = match?.group(1)?.isNotEmpty == true ? match?.group(1) : null;
-          final nameMatch = RegExp(r'"supplier_name":"([^"]*)"').firstMatch(notes);
-          supplierName = nameMatch?.group(1)?.isNotEmpty == true ? nameMatch?.group(1) : null;
-        }
-      }
 
       return OrderSummary(
         id: oid,
@@ -320,12 +351,34 @@ class AdminService {
         totalAmount: (o['total_amount'] as num?)?.toDouble() ?? 0,
         itemCount: itemCounts[oid] ?? 0,
         status: o['status']?.toString() ?? 'pending',
-        createdAt: DateTime.tryParse(o['created_at']?.toString() ?? '') ??
-            DateTime.now(),
-        approvedBy: approvedBy,
-        approvedAt: approvedAt,
-        supplierUid: supplierUid,
-        supplierName: supplierName,
+        createdAt: DateTime.tryParse(o['created_at']?.toString() ?? '') ?? DateTime.now(),
+        // SME Approval fields
+        smeApprovedBy: o['sme_approved_by']?.toString(),
+        smeApprovedAt: o['sme_approved_at'] != null 
+            ? DateTime.tryParse(o['sme_approved_at'].toString()) 
+            : null,
+        smeUid: o['sme_uid']?.toString(),
+        // Payment fields
+        paymentStatus: o['payment_status']?.toString() ?? 'pending',
+        paymentCompletedAt: o['payment_completed_at'] != null 
+            ? DateTime.tryParse(o['payment_completed_at'].toString()) 
+            : null,
+        paymentReference: o['payment_reference']?.toString(),
+        // Admin Approval fields
+        adminApprovedBy: o['admin_approved_by']?.toString(),
+        adminApprovedAt: o['admin_approved_at'] != null 
+            ? DateTime.tryParse(o['admin_approved_at'].toString()) 
+            : null,
+        // Supplier Approval fields
+        supplierUid: o['supplier_uid']?.toString(),
+        supplierApprovedBy: o['supplier_approved_by']?.toString(),
+        supplierApprovedAt: o['supplier_approved_at'] != null 
+            ? DateTime.tryParse(o['supplier_approved_at'].toString()) 
+            : null,
+        // Dispatch fields
+        dispatchedAt: o['dispatched_at'] != null 
+            ? DateTime.tryParse(o['dispatched_at'].toString()) 
+            : null,
       );
     }).toList();
   }
@@ -420,35 +473,110 @@ class AdminService {
     }
   }
 
-  // ─── Approve / Reject ─────────────────────────────────────────────────────
+  // ─── Multi-Stage Approval Methods ────────────────────────────────────────
 
+  /// Stage 1: SME/District Advisor approves order
+  Future<void> approveBySme(
+    String orderId,
+    String smeUid,
+    String smeName,
+  ) async {
+    await _supabase.from('orders').update({
+      'status': 'sme_approved',
+      'sme_uid': smeUid,
+      'sme_approved_by': smeName,
+      'sme_approved_at': DateTime.now().toIso8601String(),
+      'updated_at': DateTime.now().toIso8601String(),
+    }).eq('id', orderId);
+  }
+
+  /// Stage 2: Mark payment as completed
+  Future<void> markPaymentCompleted(
+    String orderId,
+    String paymentReference,
+  ) async {
+    await _supabase.from('orders').update({
+      'status': 'payment_completed',
+      'payment_status': 'completed',
+      'payment_completed_at': DateTime.now().toIso8601String(),
+      'payment_reference': paymentReference,
+      'updated_at': DateTime.now().toIso8601String(),
+    }).eq('id', orderId);
+  }
+
+  /// Stage 3: FPCL Admin approves order
+  Future<void> approveByAdmin(
+    String orderId,
+    String adminName,
+  ) async {
+    await _supabase.from('orders').update({
+      'status': 'admin_approved',
+      'admin_approved_by': adminName,
+      'admin_approved_at': DateTime.now().toIso8601String(),
+      'updated_at': DateTime.now().toIso8601String(),
+    }).eq('id', orderId);
+  }
+
+  /// Stage 4: Supplier approves order (with supplier assignment)
+  Future<void> approveBySupplier(
+    String orderId,
+    String supplierUid,
+    String supplierName,
+  ) async {
+    await _supabase.from('orders').update({
+      'status': 'supplier_approved',
+      'supplier_uid': supplierUid,
+      'supplier_approved_by': supplierName,
+      'supplier_approved_at': DateTime.now().toIso8601String(),
+      'updated_at': DateTime.now().toIso8601String(),
+    }).eq('id', orderId);
+  }
+
+  /// Stage 5: Mark order as dispatched
+  Future<void> markDispatched(
+    String orderId,
+    {String? trackingNumber}
+  ) async {
+    await _supabase.from('orders').update({
+      'status': 'dispatched',
+      'dispatched_at': DateTime.now().toIso8601String(),
+      'updated_at': DateTime.now().toIso8601String(),
+    }).eq('id', orderId);
+  }
+
+  /// Mark order as delivered
+  Future<void> markDelivered(String orderId) async {
+    await _supabase.from('orders').update({
+      'status': 'delivered',
+      'completed_at': DateTime.now().toIso8601String(),
+      'updated_at': DateTime.now().toIso8601String(),
+    }).eq('id', orderId);
+  }
+
+  /// Cancel order at any stage
+  Future<void> cancelOrder(String orderId, String reason) async {
+    await _supabase.from('orders').update({
+      'status': 'cancelled',
+      'notes': reason,
+      'updated_at': DateTime.now().toIso8601String(),
+    }).eq('id', orderId);
+  }
+
+  // ─── Legacy Methods (for backward compatibility) ──────────────────────────
+
+  @Deprecated('Use approveByAdmin instead')
   Future<void> approveOrder(
     String orderId,
     String adminName, {
     String? supplierUid,
     String? supplierName,
   }) async {
-    final notesJson =
-        '{"approved_by":"$adminName","approved_at":"${DateTime.now().toIso8601String()}","supplier_uid":"${supplierUid ?? ''}","supplier_name":"${supplierName ?? ''}"}';
-    final update = <String, dynamic>{
-      'status': 'confirmed',
-      'notes': notesJson,
-      'updated_at': DateTime.now().toIso8601String(),
-    };
-    if (supplierUid != null && supplierUid.isNotEmpty) {
-      update['supplier_uid'] = supplierUid;
-    }
-    await _supabase.from('orders').update(update).eq('id', orderId);
+    await approveByAdmin(orderId, adminName);
   }
 
+  @Deprecated('Use cancelOrder instead')
   Future<void> rejectOrder(String orderId, String reason) async {
-    final notesJson =
-        '{"rejected_reason":"$reason","rejected_at":"${DateTime.now().toIso8601String()}"}';
-    await _supabase.from('orders').update({
-      'status': 'cancelled',
-      'notes': notesJson,
-      'updated_at': DateTime.now().toIso8601String(),
-    }).eq('id', orderId);
+    await cancelOrder(orderId, reason);
   }
 
   /// Approve multiple RAE orders, group them under one bulk PO, and assign a supplier.
