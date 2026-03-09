@@ -170,14 +170,17 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen> {
                                       : Colors.grey,
                                 ),
                                 const SizedBox(width: 10),
-                                Text(
-                                  label,
-                                  style: TextStyle(
-                                    fontSize: 14,
-                                    fontWeight: selected
-                                        ? FontWeight.w600
-                                        : FontWeight.w400,
-                                    color: _roleColor(label),
+                                Flexible(
+                                  child: Text(
+                                    label,
+                                    style: TextStyle(
+                                      fontSize: 14,
+                                      fontWeight: selected
+                                          ? FontWeight.w600
+                                          : FontWeight.w400,
+                                      color: _roleColor(label),
+                                    ),
+                                    overflow: TextOverflow.ellipsis,
                                   ),
                                 ),
                               ],
