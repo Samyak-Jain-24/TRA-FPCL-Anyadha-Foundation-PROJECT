@@ -584,37 +584,6 @@ class _PieData {
   final Color color;
   const _PieData(this.label, this.value, this.color);
 }
-                title,
-                style: const TextStyle(
-                  fontSize: 15,
-                  fontWeight: FontWeight.bold,
-                  color: Color(0xFF111827),
-                ),
-              ),
-            ],
-          ),
-          const SizedBox(height: 16),
-          child,
-        ],
-      ),
-    );
-  }
-
-  // ─── Helpers ──────────────────────────────────────────────────────────────
-
-  String _fmtNumber(int n) {
-    if (n >= 1000) {
-      return '${(n / 1000).toStringAsFixed(1)}k';
-    }
-    return '$n';
-  }
-
-  String _fmtRevenue(double n) {
-    if (n >= 100000) return '₹${(n / 100000).toStringAsFixed(1)}L';
-    if (n >= 1000) return '₹${(n / 1000).toStringAsFixed(0)}k';
-    return '₹${n.toStringAsFixed(0)}';
-  }
-}
 
 class _StatusEntry {
   final String label;
