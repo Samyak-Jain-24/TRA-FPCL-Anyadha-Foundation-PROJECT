@@ -1,5 +1,5 @@
 # TRA FPCL — Project Snapshot
-*Last updated: March 8, 2026 (v7 — RAE Cancelled Orders Tab, Admin Suppliers Screen & Chat Clarification). Hand this file to a new chat to continue work.*
+*Last updated: March 9, 2026 (v8-v10 — Package Updates, Multi-Crop Farmer Support & Admin UI Enhancements). Hand this file to a new chat to continue work.*
 
 ---
 
@@ -477,7 +477,201 @@ flutter build web --target lib/admin_main.dart --output build/admin_web
 
 ---
 
-## 9. Dependencies (`pubspec.yaml`)
+## 9. Recent Updates (March 2026)
+
+### ✅ v8: Package Updates & Build Fixes
+- Updated `firebase_core` to 4.5.0 (from 3.8.1)
+- Updated `firebase_auth` to 6.2.0 (from 5.3.4)
+- Updated `firebase_messaging` to 16.1.2 (from 15.1.5)
+- Updated `flutter_local_notifications` to 21.0.0 (from 18.0.1) — breaking changes handled
+- Updated `desugar_jdk_libs` to 2.1.4 in `android/app/build.gradle.kts`
+- Fixed compilation errors from API changes:
+  * `notification_service.dart`: Updated to v21 API with named parameters (`.initialize(settings:)`, `.show(id:, title:, body:, notificationDetails:)`)
+  * `admin_service.dart`: Removed duplicate `markDelivered()` method (was at line 759 and 585)
+  * Updated field references: `supplierName` → `supplierApprovedBy`, `approvedBy` → `adminApprovedBy`
+  * Fixed `rejectOrderWithRefund()` parameter order: (orderId, adminName, reason)
+  * Fixed corrupted `fcm_sender_service.dart` (unterminated strings, duplicate function declarations)
+  * Added `_supabaseUrl` constant to `fcm_sender_service_supabase.dart` (removed getter)
+
+### ✅ v9: Multi-Crop Farmer Support
+**Problem:** Previous system only allowed one crop type and land area per farmer — insufficient for real agricultural tracking.
+
+**Solution:** Complete overhaul to support multiple crops with individual land areas.
+
+#### Data Model Changes (`lib/services/farmer_service.dart`)
+- **New `CropEntry` class:**
+  ```dart
+  class CropEntry {
+    final String cropType;  // e.g., "Cotton", "Wheat"
+    final double landArea;  // in acres
+    CropEntry({required this.cropType, required this.landArea});
+    // JSON serialization: toMap() / fromMap()
+  }
+  ```
+
+- **Updated `Farmer` class:**
+  * **Removed:** `cropType` (String), `landArea` (double)
+  * **Added:** `crops` (List<CropEntry>)
+  * **New getters:**
+    - `totalLandArea` — sums land area across all crops
+    - `cropTypesString` — comma-separated list (e.g., "Cotton, Wheat, Paddy")
+
+- **Updated service methods:**
+  * `addFarmer()` — now accepts `List<CropEntry> crops`, converts to JSONB
+  * `updateFarmer()` — now accepts `List<CropEntry> crops`
+  * Both methods serialize crops to JSON array for database storage
+
+#### Database Schema (`SETUP_FARMERS_TABLE.sql`)
+- **New column:** `crops JSONB NOT NULL DEFAULT '[]'::jsonb`
+- **Removed:** `crop_type TEXT`, `land_area DECIMAL(10,2)` (old schema)
+- **JSONB format:**
+  ```json
+  [
+    {"cropType": "Cotton", "landArea": 5.0},
+    {"cropType": "Wheat", "landArea": 3.5}
+  ]
+  ```
+- **Migration support:** Automatic conversion from old columns to new JSONB format
+- **New index:** GIN index on `crops` column for efficient JSONB queries
+
+#### UI Changes (`lib/screens/rae/farmer_list_screen.dart`)
+- **Registration Dialog:**
+  * Dynamic list of crop entries with add/remove buttons
+  * Each crop: TextFormField for crop type + land area
+  * Visual styling: colored containers, rounded borders
+  * "+ Add Crop" button to insert new crop row
+  * Remove button (icon) for each crop when >1 crop exists
+  * Form validation for each crop entry
+  * Editing preserves all existing crops
+- **Farmer Display Cards:**
+  * Shows comma-separated crop types
+  * Shows total land area (sum of all crops)
+  * Example: "Cotton, Wheat" → "8.5 acres"
+
+#### Dashboard Updates (`lib/screens/dashboard/rae_dashboard.dart`)
+- Updated farmer statistics calculation to use `f.totalLandArea`
+- Fixed farmer card display to show `f.cropTypesString`
+- Correctly aggregates land across all farmers' crops
+
+#### Migration Process
+1. `SETUP_FARMERS_TABLE.sql` detects if old columns exist
+2. Converts existing `crop_type`/`land_area` data to JSONB array format
+3. Preserves all existing farmer data
+4. Optional: Remove old columns after verification
+
+#### Files Modified
+- `lib/services/farmer_service.dart` — CropEntry class, Farmer model, CRUD methods, stats calculation
+- `lib/screens/rae/farmer_list_screen.dart` — Registration form, search filter, stats display
+- `lib/screens/dashboard/rae_dashboard.dart` — Dashboard stats, farmer card display
+- `SETUP_FARMERS_TABLE.sql` — Database schema, migration script, indexes
+- Documentation: Created `MULTI_CROP_IMPLEMENTATION.md` with usage guide
+
+### ✅ v10: Admin Portal UI Enhancements
+
+#### reCAPTCHA Badge Removal
+**Problem:** Firebase phone auth injected reCAPTCHA badge in bottom-right corner on web, overlapping buttons.
+
+**Solution:**
+- Added CSS in `web/index.html` to hide badge:
+  ```css
+  .grecaptcha-badge {
+    visibility: hidden !important;
+    opacity: 0 !important;
+    display: none !important;
+  }
+  ```
+- Removed `FloatingActionButtonLocation.startFloat` override in `admin_dashboard.dart`
+- FAB now appears in standard bottom-right position
+
+#### Reports Screen Redesign (`lib/screens/admin/reports_screen.dart`)
+**Problem:** Old design had excessive white space, static bar charts, poor visual hierarchy.
+
+**Solution — Complete UI overhaul:**
+
+1. **Interactive Pie Charts** (using `fl_chart` package v0.69.2)
+   - **Order Status Distribution Pie Chart:**
+     * Touch-enabled sections (expand on tap: 55px → 65px radius)
+     * Shows: Delivered (green), In Progress (blue), Pending (orange), Cancelled (red)
+     * Percentage labels when slice >5%
+     * Legend with counts and percentages
+   - **Revenue by District Pie Chart:**
+     * Top 6 districts by revenue
+     * Color-coded segments (6 distinct colors)
+     * Touch interaction with section highlighting
+     * Legend shows district name + revenue + percentage
+
+2. **Better Spacing & Layout**
+   - Reduced bottom padding from 80px to 24px
+   - Compact padding throughout (16px instead of 20px+)
+   - Cleaner card layouts with proper margins
+   - Background: `#F9FAFB` (lighter gray)
+
+3. **Enhanced Visual Design**
+   - **Gradient header:** Blue gradient (2 shades) instead of flat color
+   - **Improved cards:**
+     * Rounded corners: 14px (was 12px)
+     * Better shadows: `blurRadius: 10, offset: (0,3)`
+     * Icon badges with colored backgrounds
+   - **Summary cards:** 2-column row layout (was 2×2 grid), larger numbers (24px)
+
+4. **Replaced Visualizations**
+   - ❌ **Removed:** Static monthly bar chart
+   - ❌ **Removed:** Horizontal progress bars for district stats
+   - ❌ **Removed:** Linear progress status breakdown
+   - ✅ **Added:** Interactive order status pie chart
+   - ✅ **Added:** Interactive district revenue pie chart
+   - ✅ **Added:** Compact monthly trend with horizontal progress bars
+
+5. **Interactive Features**
+   - Touch tracking: `_touchedIndexStatus`, `_touchedIndexDistrict`
+   - `pieTouchData` callbacks update state on tap
+   - Visual feedback: radius increases, sections highlight
+   - Smooth animations with `fl_chart` built-in transitions
+
+#### Files Modified
+- `web/index.html` — CSS to hide reCAPTCHA
+- `lib/screens/admin/admin_dashboard.dart` — FAB positioning fix
+- `lib/screens/admin/reports_screen.dart` — Complete redesign (~450 lines changed)
+- `pubspec.yaml` — Added `fl_chart: ^0.69.0`
+
+#### Color Palette
+- Blue: `#2563EB` (primary)
+- Green: `#16A34A` (delivered, positive)
+- Orange: `#F97316` (pending, warning)
+- Purple: `#A855F7` (neutral)
+- Red: `#EF4444` (cancelled, error)
+- Cyan: `#06B6D4` (accent)
+- Indigo: `#6366F1` (accent)
+
+### Bug Fixes in v8-v10
+- Fixed stream filtering in `FarmerService.farmersStream()` — changed from client-side `.where()` to server-side `.eq()`
+- Added comprehensive error handling and logging throughout FarmerService
+- Fixed all references to old `f.cropType` → `f.cropTypesString`
+- Fixed all references to old `f.landArea` → `f.totalLandArea`
+- Fixed search filter in farmer list to use `cropTypesString`
+- Created `SETUP_FARMERS_TABLE.sql` with realtime enabled
+
+### Remaining Tasks
+- [ ] **Database Migration:** Run `SETUP_FARMERS_TABLE.sql` in Supabase SQL Editor
+- [ ] **Testing:** Multi-crop registration with real data
+- [ ] **Testing:** Interactive pie charts on mobile devices
+- [ ] **Multi-Stage Order Approval:** Complete SME/Supplier approval screens (partially done)
+- [ ] **Performance:** Optimize JSONB queries, add pagination for large farmer lists
+- [ ] **Future:** PDF report export, advanced filtering, historical trends
+
+### Package Updates Summary
+```yaml
+# Updated packages:
+firebase_core: 4.5.0        # was 3.8.1
+firebase_auth: 6.2.0        # was 5.3.4
+firebase_messaging: 16.1.2  # was 15.1.5
+flutter_local_notifications: 21.0.0  # was 18.0.1
+fl_chart: 0.69.0            # NEW - interactive charts
+```
+
+---
+
+## 10. Dependencies (`pubspec.yaml`)
 
 ```yaml
 dependencies:

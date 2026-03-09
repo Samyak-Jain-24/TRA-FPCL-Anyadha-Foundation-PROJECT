@@ -11,6 +11,9 @@ Agricultural platform Flutter application with Firebase authentication, Supabase
 - 💰 GST calculation (18%) for orders
 - 🔔 Real-time notifications
 - 📊 Dashboard with active orders tracking
+- 🌾 Multi-crop farmer registration system
+- 📈 Interactive analytics with pie charts
+- 📊 Real-time farmer statistics
 
 ## Prerequisites
 

@@ -39,7 +39,7 @@ class _FarmerListScreenState extends State<FarmerListScreen> {
                           return f.name.toLowerCase().contains(q) ||
                               f.village.toLowerCase().contains(q) ||
                               f.phone.contains(q) ||
-                              f.cropType.toLowerCase().contains(q);
+                              f.cropTypesString.toLowerCase().contains(q);
                         }).toList();
 
                   if (allFarmers.isEmpty) {
@@ -120,7 +120,7 @@ class _FarmerListScreenState extends State<FarmerListScreen> {
 
   Widget _buildStatsRow(List<Farmer> farmers) {
     final villages = farmers.map((f) => f.village).toSet().length;
-    final totalLand = farmers.fold<double>(0, (s, f) => s + f.landArea);
+    final totalLand = farmers.fold<double>(0, (s, f) => s + f.totalLandArea);
     return Padding(
       padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
       child: Row(

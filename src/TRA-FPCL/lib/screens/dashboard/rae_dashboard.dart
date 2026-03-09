@@ -544,7 +544,7 @@ class _RAEDashboardState extends State<RAEDashboard> {
                                             fontSize: 14,
                                             fontWeight: FontWeight.w600)),
                                     Text(
-                                        '${f.village} · ${f.cropType} · ${f.landArea.toStringAsFixed(1)} acres',
+                                        '${f.village} · ${f.cropTypesString} · ${f.totalLandArea.toStringAsFixed(1)} acres',
                                         style: TextStyle(
                                             fontSize: 11,
                                             color: Colors.grey[500])),

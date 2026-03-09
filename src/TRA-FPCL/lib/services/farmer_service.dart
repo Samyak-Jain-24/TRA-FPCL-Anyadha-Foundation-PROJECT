@@ -203,7 +203,7 @@ class FarmerService {
   Future<Map<String, dynamic>> getFarmerStats(String raeUid) async {
     final farmers = await getFarmers(raeUid);
     final villages = farmers.map((f) => f.village).toSet();
-    final totalLand = farmers.fold<double>(0, (s, f) => s + f.landArea);
+    final totalLand = farmers.fold<double>(0, (s, f) => s + f.totalLandArea);
     return {
       'totalFarmers': farmers.length,
       'villages': villages.length,
