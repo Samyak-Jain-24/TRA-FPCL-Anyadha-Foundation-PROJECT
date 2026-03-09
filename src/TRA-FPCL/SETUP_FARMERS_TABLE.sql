@@ -74,7 +74,17 @@ ALTER TABLE farmers DISABLE ROW LEVEL SECURITY;
 
 -- IMPORTANT: Enable realtime for the farmers table
 -- This makes the stats update automatically when farmers are added
-ALTER PUBLICATION supabase_realtime ADD TABLE IF NOT EXISTS farmers;
+DO $$ 
+BEGIN
+  -- Add table to realtime publication if not already added
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_publication_tables 
+    WHERE pubname = 'supabase_realtime' 
+    AND tablename = 'farmers'
+  ) THEN
+    ALTER PUBLICATION supabase_realtime ADD TABLE farmers;
+  END IF;
+END $$;
 
 -- Verify realtime is enabled
 SELECT schemaname, tablename 
