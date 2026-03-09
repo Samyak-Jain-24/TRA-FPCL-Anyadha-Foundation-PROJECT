@@ -4,6 +4,7 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 import '../../services/admin_service.dart';
+import 'create_bulk_order_screen.dart';
 
 /// Order Approval Screen
 ///
@@ -90,11 +91,29 @@ class _OrderApprovalScreenState extends State<OrderApprovalScreen> {
           ],
         ),
       ),
-      floatingActionButton: FloatingActionButton(
-        backgroundColor: _green,
-        foregroundColor: Colors.white,
-        onPressed: _loadAll,
-        child: const Icon(Icons.refresh),
+      floatingActionButton: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          if (_selectedTab == 0 && _pending.isNotEmpty)
+            Padding(
+              padding: const EdgeInsets.only(bottom: 12),
+              child: FloatingActionButton.extended(
+                heroTag: 'bulkOrder',
+                backgroundColor: _blue,
+                foregroundColor: Colors.white,
+                icon: const Icon(Icons.playlist_add_check, size: 20),
+                label: const Text('Create Bulk Order'),
+                onPressed: _navigateToBulkOrder,
+              ),
+            ),
+          FloatingActionButton(
+            heroTag: 'refresh',
+            backgroundColor: _green,
+            foregroundColor: Colors.white,
+            onPressed: _loadAll,
+            child: const Icon(Icons.refresh),
+          ),
+        ],
       ),
     );
   }
@@ -665,6 +684,14 @@ class _OrderApprovalScreenState extends State<OrderApprovalScreen> {
         );
       }
     }
+  }
+
+  void _navigateToBulkOrder() async {
+    final result = await Navigator.push<bool>(
+      context,
+      MaterialPageRoute(builder: (_) => const CreateBulkOrderScreen()),
+    );
+    if (result == true) _loadAll();
   }
 
   void _showOrderDetails(OrderSummary order) {

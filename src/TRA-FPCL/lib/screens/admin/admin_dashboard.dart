@@ -3,6 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart' as firebase_auth;
 import '../../services/admin_service.dart';
 import '../../services/auth_service.dart';
 import 'order_approval_screen.dart';
+import 'create_bulk_order_screen.dart';
 import 'reports_screen.dart';
 import 'rae_management_screen.dart';
 import 'suppliers_screen.dart';
@@ -289,6 +290,24 @@ class _AdminDashboardState extends State<AdminDashboard> {
                   ),
                 ),
               ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          Row(
+            children: [
+              Expanded(
+                child: _actionTile(
+                  icon: Icons.playlist_add_check,
+                  label: 'Create Bulk Order',
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                        builder: (_) => const CreateBulkOrderScreen()),
+                  ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              const Expanded(child: SizedBox()),
             ],
           ),
         ],
@@ -697,6 +716,19 @@ class _AdminDashboardState extends State<AdminDashboard> {
                   context,
                   MaterialPageRoute(
                       builder: (_) => const OrderApprovalScreen()),
+                );
+              },
+            ),
+            ListTile(
+              leading:
+                  const Icon(Icons.playlist_add_check, color: _blue),
+              title: const Text('Create Bulk Order'),
+              onTap: () {
+                Navigator.pop(context);
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                      builder: (_) => const CreateBulkOrderScreen()),
                 );
               },
             ),

@@ -451,6 +451,65 @@ class AdminService {
     }).eq('id', orderId);
   }
 
+  /// Approve multiple RAE orders, group them under one bulk PO, and assign a supplier.
+  Future<String> approveAndAssignBulkOrder({
+    required List<String> orderIds,
+    required String adminName,
+    required String supplierUid,
+    required String supplierName,
+  }) async {
+    final bulkPoId =
+        'BULK-PO-${DateTime.now().year}-${DateTime.now().millisecondsSinceEpoch.toString().substring(7)}';
+    final now = DateTime.now().toIso8601String();
+
+    for (final orderId in orderIds) {
+      final notesJson =
+          '{"approved_by":"$adminName","approved_at":"$now",'
+          '"supplier_uid":"$supplierUid","supplier_name":"$supplierName",'
+          '"bulk_po_id":"$bulkPoId"}';
+      await _supabase.from('orders').update({
+        'status': 'confirmed',
+        'supplier_uid': supplierUid,
+        'notes': notesJson,
+        'updated_at': now,
+      }).eq('id', orderId);
+    }
+
+    return bulkPoId;
+  }
+
+  /// Get all confirmed orders grouped by bulk PO id.
+  Future<Map<String, List<OrderSummary>>> getBulkOrderGroups() async {
+    final orders = await getAllOrders(status: 'confirmed');
+    final Map<String, List<OrderSummary>> groups = {};
+
+    for (final order in orders) {
+      // Extract bulk_po_id from notes
+      String groupKey;
+      final notes = order.supplierName != null ? 'supplier' : 'ungrouped';
+      final notesRaw = await _getBulkPoIdFromOrder(order.id);
+      groupKey = notesRaw ?? 'SINGLE-${order.id.substring(0, 8)}';
+      groups.putIfAbsent(groupKey, () => []).add(order);
+    }
+
+    return groups;
+  }
+
+  Future<String?> _getBulkPoIdFromOrder(String orderId) async {
+    try {
+      final row = await _supabase
+          .from('orders')
+          .select('notes')
+          .eq('id', orderId)
+          .maybeSingle();
+      final notes = row?['notes']?.toString() ?? '';
+      final match = RegExp(r'"bulk_po_id":"([^"]+)"').firstMatch(notes);
+      return match?.group(1);
+    } catch (_) {
+      return null;
+    }
+  }
+
   Future<void> markDelivered(String orderId) async {
     await _supabase.from('orders').update({
       'status': 'delivered',
