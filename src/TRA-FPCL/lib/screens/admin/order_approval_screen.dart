@@ -398,9 +398,9 @@ class _OrderApprovalScreenState extends State<OrderApprovalScreen> {
                     style: const TextStyle(
                         fontSize: 12, color: Color(0xFF6B7280)),
                   ),
-                  if (order.supplierName != null)
+                  if (order.supplierApprovedBy != null)
                     Text(
-                      'Supplier: ${order.supplierName}',
+                      'Supplier: ${order.supplierApprovedBy}',
                       style: const TextStyle(
                           fontSize: 12, color: Color(0xFF6B7280)),
                     ),
@@ -441,28 +441,28 @@ class _OrderApprovalScreenState extends State<OrderApprovalScreen> {
     );
   }
 
-  // ─── Approved List ─────────────────────────────────────────────────────────
+  // ─── Admin Approved List ──────────────────────────────────────────────────
 
-  Widget _buildApprovedList() {
-    if (_loadingApproved) {
+  Widget _buildAdminApprovedList() {
+    if (_loadingAdminApproved) {
       return const Center(child: CircularProgressIndicator());
     }
-    if (_approved.isEmpty) {
-      return _emptyState('No approved orders yet', Icons.description_outlined);
+    if (_adminApproved.isEmpty) {
+      return _emptyState('No admin approved orders yet', Icons.check_circle_outline);
     }
     return RefreshIndicator(
-      onRefresh: _loadApproved,
+      onRefresh: _loadAdminApproved,
       child: ListView.separated(
         padding: const EdgeInsets.all(16),
-        itemCount: _approved.length,
+        itemCount: _adminApproved.length,
         separatorBuilder: (_, __) => const SizedBox(height: 12),
         itemBuilder: (context, index) =>
-            _buildApprovedCard(_approved[index]),
+            _buildAdminApprovedCard(_adminApproved[index]),
       ),
     );
   }
 
-  Widget _buildApprovedCard(OrderSummary order) {
+  Widget _buildAdminApprovedCard(OrderSummary order) {
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
@@ -536,12 +536,12 @@ class _OrderApprovalScreenState extends State<OrderApprovalScreen> {
                 ),
                 const SizedBox(height: 2),
                 Text(
-                  'Approved by: ${order.approvedBy ?? 'Admin User'}',
+                  'Approved by: ${order.adminApprovedBy ?? 'Admin User'}',
                   style: const TextStyle(
                       fontSize: 12, color: Color(0xFF374151)),
                 ),
                 Text(
-                  'Date: ${_fmtDate(order.approvedAt ?? order.createdAt)}',
+                  'Date: ${_fmtDate(order.adminApprovedAt ?? order.createdAt)}',
                   style: const TextStyle(
                       fontSize: 12, color: Color(0xFF374151)),
                 ),
@@ -554,9 +554,9 @@ class _OrderApprovalScreenState extends State<OrderApprovalScreen> {
             child: SizedBox(
               width: double.infinity,
               child: OutlinedButton.icon(
-                onPressed: () => _showGeneratePO(order),
-                icon: const Icon(Icons.description_outlined, size: 18),
-                label: const Text('Generate PO'),
+                onPressed: () => _showOrderDetails(order),
+                icon: const Icon(Icons.remove_red_eye_outlined, size: 18),
+                label: const Text('View Details'),
                 style: OutlinedButton.styleFrom(
                   foregroundColor: const Color(0xFF374151),
                   padding: const EdgeInsets.symmetric(vertical: 12),
@@ -565,6 +565,160 @@ class _OrderApprovalScreenState extends State<OrderApprovalScreen> {
                       borderRadius: BorderRadius.circular(8)),
                 ),
               ),
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // ─── Supplier Approved List ───────────────────────────────────────────────
+
+  Widget _buildSupplierApprovedList() {
+    if (_loadingSupplierApproved) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    if (_supplierApproved.isEmpty) {
+      return _emptyState('No supplier approved orders yet', Icons.local_shipping_outlined);
+    }
+    return RefreshIndicator(
+      onRefresh: _loadSupplierApproved,
+      child: ListView.separated(
+        padding: const EdgeInsets.all(16),
+        itemCount: _supplierApproved.length,
+        separatorBuilder: (_, __) => const SizedBox(height: 12),
+        itemBuilder: (context, index) =>
+            _buildSupplierApprovedCard(_supplierApproved[index]),
+      ),
+    );
+  }
+
+  Widget _buildSupplierApprovedCard(OrderSummary order) {
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(10),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.05),
+            blurRadius: 6,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 14, 16, 4),
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        order.displayId,
+                        style: const TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.bold,
+                          color: Color(0xFF111827),
+                        ),
+                      ),
+                      Text(
+                        '${order.raeName} (${order.raeCode})',
+                        style: const TextStyle(
+                            fontSize: 13, color: Color(0xFF374151)),
+                      ),
+                      Text(
+                        order.district,
+                        style: const TextStyle(
+                            fontSize: 12, color: Color(0xFF6B7280)),
+                      ),
+                      if (order.supplierApprovedBy != null)
+                        Text(
+                          'Supplier: ${order.supplierApprovedBy}',
+                          style: const TextStyle(
+                              fontSize: 12, color: Color(0xFF6B7280)),
+                        ),
+                    ],
+                  ),
+                ),
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                  decoration: BoxDecoration(
+                    color: const Color(0xFFF0FDF4),
+                    borderRadius: BorderRadius.circular(20),
+                    border: Border.all(color: const Color(0xFFBBF7D0)),
+                  ),
+                  child: const Text(
+                    'Ready',
+                    style: TextStyle(
+                        color: Color(0xFF16A34A),
+                        fontSize: 11,
+                        fontWeight: FontWeight.w600),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
+            child: RichText(
+              text: TextSpan(
+                style: const TextStyle(fontSize: 13),
+                children: [
+                  const TextSpan(
+                      text: 'Total: ',
+                      style: TextStyle(color: Color(0xFF374151))),
+                  TextSpan(
+                    text: '₹${order.totalAmount.toStringAsFixed(0)}',
+                    style: const TextStyle(
+                      color: _green,
+                      fontWeight: FontWeight.bold,
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+          const Divider(height: 1, color: Color(0xFFF3F4F6)),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
+            child: Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: () => _showOrderDetails(order),
+                    icon: const Icon(Icons.remove_red_eye_outlined, size: 18),
+                    label: const Text('View Details'),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: const Color(0xFF374151),
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      side: const BorderSide(color: Color(0xFFD1D5DB)),
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8)),
+                    ),
+                  ),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  flex: 2,
+                  child: ElevatedButton.icon(
+                    onPressed: () => _showGeneratePO(order),
+                    icon: const Icon(Icons.description_outlined, size: 18),
+                    label: const Text('Generate PO'),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: _blue,
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8)),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
         ],
@@ -598,11 +752,11 @@ class _OrderApprovalScreenState extends State<OrderApprovalScreen> {
     if (confirmed != true) return;
 
     try {
-      await _service.approveOrder(order.id, _adminName);
+      await _service.approveByAdmin(order.id, _adminName);
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('${order.displayId} approved'),
+            content: Text('${order.displayId} approved by Admin'),
             backgroundColor: _green,
           ),
         );
@@ -620,6 +774,7 @@ class _OrderApprovalScreenState extends State<OrderApprovalScreen> {
 
   void _handleReject(OrderSummary order) async {
     final reasonCtrl = TextEditingController();
+    
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (_) => AlertDialog(
@@ -629,11 +784,38 @@ class _OrderApprovalScreenState extends State<OrderApprovalScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text('Reject ${order.displayId} from ${order.raeName}?'),
+            if (order.paymentStatus == 'completed') ...[
+              const SizedBox(height: 8),
+              Container(
+                padding: const EdgeInsets.all(8),
+                decoration: BoxDecoration(
+                  color: const Color(0xFFFFF7ED),
+                  borderRadius: BorderRadius.circular(8),
+                  border: Border.all(color: const Color(0xFFFED7AA)),
+                ),
+                child: const Row(
+                  children: [
+                    Icon(Icons.warning_amber_rounded, 
+                         color: Color(0xFFF97316), size: 20),
+                    SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'Payment was completed. Refund will be automatically initiated.',
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: Color(0xFF9A3412),
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ],
             const SizedBox(height: 12),
             TextField(
               controller: reasonCtrl,
               decoration: const InputDecoration(
-                labelText: 'Reason (optional)',
+                labelText: 'Reason (required)',
                 border: OutlineInputBorder(),
                 contentPadding:
                     EdgeInsets.symmetric(horizontal: 12, vertical: 10),
@@ -657,13 +839,40 @@ class _OrderApprovalScreenState extends State<OrderApprovalScreen> {
     );
     if (confirmed != true) return;
 
-    try {
-      await _service.rejectOrder(order.id, reasonCtrl.text.trim());
+    final reason = reasonCtrl.text.trim();
+    if (reason.isEmpty) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('${order.displayId} rejected')),
+          const SnackBar(
+            content: Text('Please provide a rejection reason'),
+            backgroundColor: Colors.red,
+          ),
         );
-        _loadPending();
+      }
+      return;
+    }
+
+    try {
+      // Use rejectOrderWithRefund for automatic refund handling
+      final result = await _service.rejectOrderWithRefund(
+        order.id, 
+        reason,
+        rejectedBy: _adminName,
+      );
+      
+      if (mounted) {
+        String message = '${order.displayId} rejected';
+        if (result['needsRefund'] == true) {
+          message += '\nRefund initiated: ${result['refundReference']}';
+        }
+        
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(message),
+            duration: const Duration(seconds: 4),
+          ),
+        );
+        _loadAll();
       }
     } catch (e) {
       if (mounted) {
@@ -828,10 +1037,10 @@ class _OrderApprovalScreenState extends State<OrderApprovalScreen> {
               _detailRow('Date:', _fmtDate(DateTime.now())),
               _detailRow('RAE:', '${order.raeName} (${order.raeCode})'),
               _detailRow('District:', order.district),
-              if (order.supplierName != null)
-                _detailRow('Supplier:', order.supplierName!),
-              if (order.approvedBy != null)
-                _detailRow('Approved by:', order.approvedBy!),
+              if (order.supplierApprovedBy != null)
+                _detailRow('Supplier:', order.supplierApprovedBy!),
+              if (order.adminApprovedBy != null)
+                _detailRow('Approved by:', order.adminApprovedBy!),
               const SizedBox(height: 12),
               const Text('Line Items',
                   style: TextStyle(
@@ -1031,14 +1240,14 @@ class _OrderApprovalScreenState extends State<OrderApprovalScreen> {
                           style:
                               pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 11)),
                       pw.SizedBox(height: 4),
-                      pw.Text(order.supplierName ?? 'Assigned Supplier',
+                      pw.Text(order.supplierApprovedBy ?? 'Assigned Supplier',
                           style: const pw.TextStyle(fontSize: 11)),
-                      if (order.approvedBy != null) ...[
+                      if (order.adminApprovedBy != null) ...[
                         pw.SizedBox(height: 4),
                         pw.Text('Approved By:',
                             style: pw.TextStyle(
                                 fontWeight: pw.FontWeight.bold, fontSize: 10)),
-                        pw.Text(order.approvedBy!,
+                        pw.Text(order.adminApprovedBy!,
                             style: const pw.TextStyle(
                                 fontSize: 10, color: PdfColors.grey700)),
                       ],

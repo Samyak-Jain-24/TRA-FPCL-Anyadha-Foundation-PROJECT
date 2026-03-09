@@ -8,14 +8,22 @@
 ALTER TABLE orders
   ADD COLUMN IF NOT EXISTS sme_approved_by TEXT,
   ADD COLUMN IF NOT EXISTS sme_approved_at TIMESTAMP WITH TIME ZONE,
-  ADD COLUMN IF NOT EXISTS payment_status TEXT DEFAULT 'pending' CHECK (payment_status IN ('pending', 'completed', 'failed')),
+  ADD COLUMN IF NOT EXISTS payment_status TEXT DEFAULT 'pending' CHECK (payment_status IN ('pending', 'completed', 'failed', 'refunded')),
   ADD COLUMN IF NOT EXISTS payment_completed_at TIMESTAMP WITH TIME ZONE,
   ADD COLUMN IF NOT EXISTS payment_reference TEXT,
   ADD COLUMN IF NOT EXISTS admin_approved_by TEXT,
   ADD COLUMN IF NOT EXISTS admin_approved_at TIMESTAMP WITH TIME ZONE,
   ADD COLUMN IF NOT EXISTS supplier_approved_by TEXT,
   ADD COLUMN IF NOT EXISTS supplier_approved_at TIMESTAMP WITH TIME ZONE,
-  ADD COLUMN IF NOT EXISTS dispatched_at TIMESTAMP WITH TIME ZONE;
+  ADD COLUMN IF NOT EXISTS dispatched_at TIMESTAMP WITH TIME ZONE,
+  ADD COLUMN IF NOT EXISTS refund_status TEXT CHECK (refund_status IN ('none', 'pending', 'completed', 'failed')),
+  ADD COLUMN IF NOT EXISTS refund_initiated_at TIMESTAMP WITH TIME ZONE,
+  ADD COLUMN IF NOT EXISTS refund_completed_at TIMESTAMP WITH TIME ZONE,
+  ADD COLUMN IF NOT EXISTS refund_reference TEXT,
+  ADD COLUMN IF NOT EXISTS refund_reason TEXT,
+  ADD COLUMN IF NOT EXISTS cancelled_by TEXT,
+  ADD COLUMN IF NOT EXISTS cancelled_at TIMESTAMP WITH TIME ZONE,
+  ADD COLUMN IF NOT EXISTS cancellation_reason TEXT;
 
 -- 2. Update status check constraint to include new statuses
 -- Drop old constraint
@@ -54,7 +62,7 @@ CREATE INDEX IF NOT EXISTS idx_orders_supplier_uid ON orders(supplier_uid);
 -- 5. Add comments for documentation
 COMMENT ON COLUMN orders.sme_approved_by IS 'SME/District Advisor who approved the order';
 COMMENT ON COLUMN orders.sme_approved_at IS 'Timestamp when SME approved';
-COMMENT ON COLUMN orders.payment_status IS 'Payment status: pending/completed/failed';
+COMMENT ON COLUMN orders.payment_status IS 'Payment status: pending/completed/failed/refunded';
 COMMENT ON COLUMN orders.payment_completed_at IS 'Timestamp when payment was completed';
 COMMENT ON COLUMN orders.payment_reference IS 'Payment transaction reference ID';
 COMMENT ON COLUMN orders.admin_approved_by IS 'FPCL Admin who approved the order';
@@ -62,6 +70,14 @@ COMMENT ON COLUMN orders.admin_approved_at IS 'Timestamp when Admin approved';
 COMMENT ON COLUMN orders.supplier_approved_by IS 'Supplier who approved the order';
 COMMENT ON COLUMN orders.supplier_approved_at IS 'Timestamp when Supplier approved';
 COMMENT ON COLUMN orders.dispatched_at IS 'Timestamp when order was dispatched';
+COMMENT ON COLUMN orders.refund_status IS 'Refund status: none/pending/completed/failed';
+COMMENT ON COLUMN orders.refund_initiated_at IS 'Timestamp when refund was initiated';
+COMMENT ON COLUMN orders.refund_completed_at IS 'Timestamp when refund was completed';
+COMMENT ON COLUMN orders.refund_reference IS 'Refund transaction reference ID';
+COMMENT ON COLUMN orders.refund_reason IS 'Reason for refund (admin rejection, etc.)';
+COMMENT ON COLUMN orders.cancelled_by IS 'User who cancelled the order';
+COMMENT ON COLUMN orders.cancelled_at IS 'Timestamp when order was cancelled';
+COMMENT ON COLUMN orders.cancellation_reason IS 'Reason for order cancellation';
 
 -- 6. Create view for order workflow tracking
 CREATE OR REPLACE VIEW order_workflow_status AS

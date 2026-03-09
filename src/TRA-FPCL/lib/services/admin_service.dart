@@ -52,6 +52,16 @@ class OrderSummary {
   
   // Dispatch
   final DateTime? dispatchedAt;
+  
+  // Refund tracking
+  final String refundStatus;  // none | pending | completed | failed
+  final DateTime? refundInitiatedAt;
+  final DateTime? refundCompletedAt;
+  final String? refundReference;
+  final String? refundReason;
+  final String? cancelledBy;
+  final DateTime? cancelledAt;
+  final String? cancellationReason;
 
   const OrderSummary({
     required this.id,
@@ -76,6 +86,14 @@ class OrderSummary {
     this.supplierApprovedBy,
     this.supplierApprovedAt,
     this.dispatchedAt,
+    this.refundStatus = 'none',
+    this.refundInitiatedAt,
+    this.refundCompletedAt,
+    this.refundReference,
+    this.refundReason,
+    this.cancelledBy,
+    this.cancelledAt,
+    this.cancellationReason,
   });
   
   // Helper getters for workflow status
@@ -251,7 +269,9 @@ class AdminService {
         payment_status, payment_completed_at, payment_reference,
         admin_approved_by, admin_approved_at,
         supplier_approved_by, supplier_approved_at,
-        dispatched_at
+        dispatched_at,
+        refund_status, refund_initiated_at, refund_completed_at, refund_reference, refund_reason,
+        cancelled_by, cancelled_at, cancellation_reason
       ''';
       
       final rows = await _supabase
@@ -279,7 +299,9 @@ class AdminService {
         payment_status, payment_completed_at, payment_reference,
         admin_approved_by, admin_approved_at,
         supplier_approved_by, supplier_approved_at,
-        dispatched_at
+        dispatched_at,
+        refund_status, refund_initiated_at, refund_completed_at, refund_reference, refund_reason,
+        cancelled_by, cancelled_at, cancellation_reason
       ''';
       
       if (status != null) {
@@ -379,6 +401,21 @@ class AdminService {
         dispatchedAt: o['dispatched_at'] != null 
             ? DateTime.tryParse(o['dispatched_at'].toString()) 
             : null,
+        // Refund fields
+        refundStatus: o['refund_status']?.toString() ?? 'none',
+        refundInitiatedAt: o['refund_initiated_at'] != null 
+            ? DateTime.tryParse(o['refund_initiated_at'].toString()) 
+            : null,
+        refundCompletedAt: o['refund_completed_at'] != null 
+            ? DateTime.tryParse(o['refund_completed_at'].toString()) 
+            : null,
+        refundReference: o['refund_reference']?.toString(),
+        refundReason: o['refund_reason']?.toString(),
+        cancelledBy: o['cancelled_by']?.toString(),
+        cancelledAt: o['cancelled_at'] != null 
+            ? DateTime.tryParse(o['cancelled_at'].toString()) 
+            : null,
+        cancellationReason: o['cancellation_reason']?.toString(),
       );
     }).toList();
   }
@@ -554,12 +591,93 @@ class AdminService {
   }
 
   /// Cancel order at any stage
-  Future<void> cancelOrder(String orderId, String reason) async {
-    await _supabase.from('orders').update({
+  /// Automatically initiates refund if payment was completed
+  Future<Map<String, dynamic>> cancelOrder(
+    String orderId, 
+    String reason,
+    {String? cancelledBy}
+  ) async {
+    // First, get the order to check payment status
+    final orderRow = await _supabase
+        .from('orders')
+        .select('payment_status, payment_reference, total_amount, status')
+        .eq('id', orderId)
+        .maybeSingle();
+
+    if (orderRow == null) {
+      throw Exception('Order not found');
+    }
+
+    final paymentStatus = orderRow['payment_status']?.toString() ?? 'pending';
+    final needsRefund = paymentStatus == 'completed';
+    final refundReference = needsRefund 
+        ? 'REF-${DateTime.now().millisecondsSinceEpoch}'
+        : null;
+
+    // Update order status
+    final updateData = <String, dynamic>{
       'status': 'cancelled',
-      'notes': reason,
+      'cancellation_reason': reason,
+      'cancelled_by': cancelledBy,
+      'cancelled_at': DateTime.now().toIso8601String(),
+      'updated_at': DateTime.now().toIso8601String(),
+    };
+
+    // If payment was completed, initiate refund
+    if (needsRefund) {
+      updateData['refund_status'] = 'pending';
+      updateData['refund_initiated_at'] = DateTime.now().toIso8601String();
+      updateData['refund_reason'] = 'Order cancelled: $reason';
+      updateData['refund_reference'] = refundReference;
+      updateData['payment_status'] = 'refunded';
+    }
+
+    await _supabase.from('orders').update(updateData).eq('id', orderId);
+
+    return {
+      'success': true,
+      'needsRefund': needsRefund,
+      'refundReference': refundReference,
+      'amount': orderRow['total_amount'],
+    };
+  }
+
+  /// Complete a refund (called after payment gateway confirmation)
+  Future<void> markRefundCompleted(
+    String orderId,
+    String refundReference,
+  ) async {
+    await _supabase.from('orders').update({
+      'refund_status': 'completed',
+      'refund_completed_at': DateTime.now().toIso8601String(),
+      'refund_reference': refundReference,
       'updated_at': DateTime.now().toIso8601String(),
     }).eq('id', orderId);
+  }
+
+  /// Mark refund as failed
+  Future<void> markRefundFailed(
+    String orderId,
+    String reason,
+  ) async {
+    await _supabase.from('orders').update({
+      'refund_status': 'failed',
+      'refund_reason': reason,
+      'updated_at': DateTime.now().toIso8601String(),
+    }).eq('id', orderId);
+  }
+
+  /// Specifically for admin rejection after payment - explicit refund handling
+  Future<Map<String, dynamic>> rejectOrderWithRefund(
+    String orderId,
+    String adminName,
+    String rejectionReason,
+  ) async {
+    return await cancelOrder(
+      orderId, 
+      'Rejected by Admin: $rejectionReason',
+      cancelledBy: adminName,
+    );
   }
 
   // ─── Legacy Methods (for backward compatibility) ──────────────────────────
