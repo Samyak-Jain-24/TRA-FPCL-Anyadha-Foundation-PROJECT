@@ -1,0 +1,606 @@
+import 'dart:io';
+import 'package:flutter/foundation.dart';
+import 'package:supabase_flutter/supabase_flutter.dart';
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Models
+// ─────────────────────────────────────────────────────────────────────────────
+
+/// A single RAE's order line inside a Bulk PO
+class RaeOrderEntry {
+  final String orderId;       // display id e.g. ORD1235
+  final String orderUuid;     // real DB UUID for Supabase operations
+  final String raeUid;
+  final String raeName;
+  final String raeCode;       // e.g. RAE-HYD-001
+  final String village;
+  final double totalAmount;
+  final int itemCount;
+  final List<OrderLineItem> items;
+  final bool invoiceGenerated;
+
+  const RaeOrderEntry({
+    required this.orderId,
+    required this.orderUuid,
+    required this.raeUid,
+    required this.raeName,
+    required this.raeCode,
+    required this.village,
+    required this.totalAmount,
+    required this.itemCount,
+    required this.items,
+    required this.invoiceGenerated,
+  });
+}
+
+/// A single product line inside an RAE's order
+class OrderLineItem {
+  final String productName;
+  final int quantity;
+  final String unit;
+  final double pricePerUnit;
+
+  const OrderLineItem({
+    required this.productName,
+    required this.quantity,
+    required this.unit,
+    required this.pricePerUnit,
+  });
+}
+
+/// A consolidated Bulk Purchase Order grouping RAE orders from one district
+class BulkPurchaseOrder {
+  final String bulkPoId;     // e.g. BULK-PO-2026-001
+  final String district;
+  final DateTime date;
+  final String status;       // 'pending_invoices' | 'ready_to_dispatch' | 'dispatched'
+  final int totalRaeOrders;
+  final double totalAmount;
+  final DateTime deliveryDate;
+  final List<RaeOrderEntry> raeOrders;
+
+  const BulkPurchaseOrder({
+    required this.bulkPoId,
+    required this.district,
+    required this.date,
+    required this.status,
+    required this.totalRaeOrders,
+    required this.totalAmount,
+    required this.deliveryDate,
+    required this.raeOrders,
+  });
+}
+
+/// Supplier dashboard stat card data
+class SupplierStats {
+  final int bulkPos;
+  final int raeOrders;
+  final int inTransit;
+  final int pendingInvoices;
+
+  const SupplierStats({
+    this.bulkPos = 0,
+    this.raeOrders = 0,
+    this.inTransit = 0,
+    this.pendingInvoices = 0,
+  });
+}
+
+/// Bottom performance summary
+class SupplierPerformance {
+  final int bulkPosProcessed;
+  final int totalRaeOrders;
+  final double onTimeDeliveryRate;
+  final double thisMonthRevenue;
+
+  const SupplierPerformance({
+    this.bulkPosProcessed = 0,
+    this.totalRaeOrders = 0,
+    this.onTimeDeliveryRate = 0,
+    this.thisMonthRevenue = 0,
+  });
+}
+
+/// A product from the catalogue
+class SupplierProduct {
+  final String id;
+  final String name;
+  final String description;
+  final String category;
+  final double price;
+  final String unit;
+  final int stockQuantity;
+  final bool isActive;
+
+  const SupplierProduct({
+    required this.id,
+    required this.name,
+    required this.description,
+    required this.category,
+    required this.price,
+    required this.unit,
+    required this.stockQuantity,
+    required this.isActive,
+  });
+
+  factory SupplierProduct.fromMap(Map<String, dynamic> map) {
+    return SupplierProduct(
+      id: map['id']?.toString() ?? '',
+      name: map['name']?.toString() ?? '',
+      description: map['description']?.toString() ?? '',
+      category: map['category']?.toString() ?? '',
+      price: (map['price'] as num?)?.toDouble() ?? 0,
+      unit: map['unit']?.toString() ?? '',
+      stockQuantity: (map['stock_quantity'] as num?)?.toInt() ?? 0,
+      isActive: map['is_active'] as bool? ?? true,
+    );
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Service
+// ─────────────────────────────────────────────────────────────────────────────
+
+class SupplierService {
+  static final SupplierService _instance = SupplierService._internal();
+  factory SupplierService() => _instance;
+  SupplierService._internal();
+
+  final SupabaseClient _supabase = Supabase.instance.client;
+
+  // ─── Profile ──────────────────────────────────────────────────────────────
+
+  Future<Map<String, String>> getSupplierProfile(String uid) async {
+    try {
+      final row = await _supabase
+          .from('profiles')
+          .select('name, district')
+          .eq('uid', uid)
+          .maybeSingle();
+      return {
+        'name': row?['name']?.toString() ?? 'AgriTech Co.',
+        'district': row?['district']?.toString() ?? '',
+        'supplierId': 'SUP-001',
+      };
+    } on SocketException {
+      return {'name': 'AgriTech Co.', 'district': '', 'supplierId': 'SUP-001'};
+    } catch (e) {
+      debugPrint('⚠️ SupplierService.getSupplierProfile error: $e');
+      return {'name': 'AgriTech Co.', 'district': '', 'supplierId': 'SUP-001'};
+    }
+  }
+
+  // ─── Stats ────────────────────────────────────────────────────────────────
+
+  Future<SupplierStats> getStats(String supplierUid) async {
+    try {
+      final allOrders = await _supabase
+          .from('orders')
+          .select('id, status, rae_uid')
+          .eq('supplier_uid', supplierUid);
+
+      final orders = allOrders as List;
+
+      // Group orders by rae_uid to count distinct "RAE orders"
+      final raeOrders = orders.length;
+
+      // Unique districts → approx bulk POs
+      final inTransit = orders
+          .where((o) => o['status'] == 'dispatched' || o['status'] == 'shipped')
+          .length;
+      final pendingInvoices = orders
+          .where((o) => o['status'] == 'confirmed' || o['status'] == 'processing')
+          .length;
+
+      // District grouping — each unique district with orders = one Bulk PO
+      final districts = orders
+          .map((o) => o['rae_uid']?.toString() ?? '')
+          .toSet()
+          .length;
+
+      return SupplierStats(
+        bulkPos: districts > 0 ? districts : orders.isEmpty ? 0 : 1,
+        raeOrders: raeOrders,
+        inTransit: inTransit,
+        pendingInvoices: pendingInvoices,
+      );
+    } catch (e) {
+      debugPrint('⚠️ SupplierService.getStats error: $e');
+      return const SupplierStats();
+    }
+  }
+
+  // ─── Bulk Purchase Orders ─────────────────────────────────────────────────
+
+  /// Fetch orders for this supplier, then group them by district into
+  /// consolidated Bulk POs. Each group gets a generated BULK-PO-YYYY-NNN id.
+  Future<List<BulkPurchaseOrder>> getBulkOrders(String supplierUid) async {
+    try {
+      // Fetch raw orders
+      final rawOrders = await _supabase
+          .from('orders')
+          .select('id, rae_uid, status, total_amount, delivery_address, created_at, notes')
+          .eq('supplier_uid', supplierUid)
+          .order('created_at', ascending: false);
+
+      if ((rawOrders as List).isEmpty) return _demoOrders();
+
+      // Collect unique RAE uids
+      final raeUids = rawOrders
+          .map((o) => o['rae_uid']?.toString() ?? '')
+          .where((uid) => uid.isNotEmpty)
+          .toSet()
+          .toList();
+
+      // Fetch RAE profiles
+      final profileRows = await _supabase
+          .from('profiles')
+          .select('uid, name, district')
+          .inFilter('uid', raeUids);
+
+      final Map<String, Map<String, dynamic>> profileMap = {
+        for (final p in (profileRows as List))
+          p['uid'].toString(): Map<String, dynamic>.from(p)
+      };
+
+      // For each order fetch its items
+      final orderIds = rawOrders.map((o) => o['id'].toString()).toList();
+      final itemRows = await _supabase
+          .from('order_items')
+          .select('order_id, product_name, quantity, price_per_unit, total_price')
+          .inFilter('order_id', orderIds);
+
+      final Map<String, List<Map<String, dynamic>>> itemsMap = {};
+      for (final item in (itemRows as List)) {
+        final oid = item['order_id'].toString();
+        itemsMap.putIfAbsent(oid, () => []).add(Map<String, dynamic>.from(item));
+      }
+
+      // Group orders by district
+      final Map<String, List<Map<String, dynamic>>> byDistrict = {};
+      for (final o in rawOrders) {
+        final raeUid = o['rae_uid']?.toString() ?? '';
+        final district =
+            profileMap[raeUid]?['district']?.toString() ?? 'Unknown District';
+        byDistrict.putIfAbsent(district, () => []).add(Map<String, dynamic>.from(o));
+      }
+
+      // Build BulkPurchaseOrder list
+      final List<BulkPurchaseOrder> result = [];
+      int poIndex = 1;
+      final year = DateTime.now().year;
+
+      byDistrict.forEach((district, orders) {
+        final raeEntries = orders.map((o) {
+          final oid = o['id'].toString();
+          final raeUid = o['rae_uid']?.toString() ?? '';
+          final profile = profileMap[raeUid];
+          final items = (itemsMap[oid] ?? [])
+              .map((i) => OrderLineItem(
+                    productName: i['product_name']?.toString() ?? '',
+                    quantity: (i['quantity'] as num?)?.toInt() ?? 1,
+                    unit: 'unit',
+                    pricePerUnit:
+                        (i['price_per_unit'] as num?)?.toDouble() ?? 0,
+                  ))
+              .toList();
+
+          final notes = o['notes']?.toString() ?? '';
+          final invoiceGenerated = notes.contains('"invoice":true');
+
+          return RaeOrderEntry(
+            orderId:
+                'ORD${oid.substring(0, 6).toUpperCase().replaceAll('-', '')}',
+            orderUuid: oid,
+            raeUid: raeUid,
+            raeName: profile?['name']?.toString() ?? 'RAE Agent',
+            raeCode: 'RAE-${district.substring(0, 3).toUpperCase()}-${(orders.indexOf(o) + 1).toString().padLeft(3, '0')}',
+            village: profile?['district']?.toString() ?? district,
+            totalAmount: (o['total_amount'] as num?)?.toDouble() ?? 0,
+            itemCount: items.isEmpty ? 1 : items.length,
+            items: items,
+            invoiceGenerated: invoiceGenerated,
+          );
+        }).toList();
+
+        final totalAmount =
+            raeEntries.fold<double>(0, (sum, e) => sum + e.totalAmount);
+
+        // Determine status from the most recent order's status in group
+        final statuses = orders.map((o) => o['status']?.toString() ?? '').toList();
+        final String bulkStatus;
+        if (statuses.every((s) => s == 'dispatched' || s == 'shipped' || s == 'delivered')) {
+          bulkStatus = 'dispatched';
+        } else if (statuses.any((s) => s == 'confirmed' || s == 'processing')) {
+          bulkStatus = 'ready_to_dispatch';
+        } else {
+          bulkStatus = 'pending_invoices';
+        }
+
+        final created =
+            DateTime.tryParse(orders.first['created_at']?.toString() ?? '') ??
+                DateTime.now();
+
+        result.add(BulkPurchaseOrder(
+          bulkPoId:
+              'BULK-PO-$year-${poIndex.toString().padLeft(3, '0')}',
+          district: district,
+          date: created,
+          status: bulkStatus,
+          totalRaeOrders: raeEntries.length,
+          totalAmount: totalAmount,
+          deliveryDate: created.add(const Duration(days: 7)),
+          raeOrders: raeEntries,
+        ));
+        poIndex++;
+      });
+
+      return result;
+    } catch (e) {
+      debugPrint('⚠️ SupplierService.getBulkOrders error: $e');
+      return _demoOrders();
+    }
+  }
+
+  // ─── Performance Summary ──────────────────────────────────────────────────
+
+  Future<SupplierPerformance> getPerformance(String supplierUid) async {
+    try {
+      final now = DateTime.now();
+      final monthStart = DateTime(now.year, now.month, 1).toIso8601String();
+
+      final results = await Future.wait([
+        _supabase
+            .from('orders')
+            .select('id, status, total_amount, created_at')
+            .eq('supplier_uid', supplierUid),
+        _supabase
+            .from('orders')
+            .select('id, total_amount')
+            .eq('supplier_uid', supplierUid)
+            .gte('created_at', monthStart),
+      ]);
+
+      final allOrders = results[0] as List;
+      final monthOrders = results[1] as List;
+
+      final delivered =
+          allOrders.where((o) => o['status'] == 'delivered').length;
+      final shipped =
+          allOrders.where((o) => o['status'] == 'dispatched' || o['status'] == 'shipped').length;
+      final total = allOrders.length;
+      final onTimeRate =
+          total > 0 ? ((delivered + shipped) / total * 100) : 96.0;
+
+      final monthRevenue = monthOrders.fold<double>(
+          0, (sum, o) => sum + ((o['total_amount'] as num?)?.toDouble() ?? 0));
+
+      return SupplierPerformance(
+        bulkPosProcessed: total > 0 ? (total / 3).ceil() : 12,
+        totalRaeOrders: total > 0 ? total : 145,
+        onTimeDeliveryRate: onTimeRate,
+        thisMonthRevenue: monthRevenue > 0 ? monthRevenue : 1245000,
+      );
+    } catch (e) {
+      debugPrint('⚠️ SupplierService.getPerformance error: $e');
+      return const SupplierPerformance(
+        bulkPosProcessed: 12,
+        totalRaeOrders: 145,
+        onTimeDeliveryRate: 96,
+        thisMonthRevenue: 1245000,
+      );
+    }
+  }
+
+  // ─── Dispatch ─────────────────────────────────────────────────────────────
+
+  /// Update all orders in a Bulk PO to 'dispatched' and store driver info in notes.
+  Future<void> dispatchOrders({
+    required List<String> orderIds,
+    required String driverName,
+    required String driverPhone,
+    required String vehicleNumber,
+  }) async {
+    final notesJson =
+        '{"invoice":true,"driver":"$driverName","phone":"$driverPhone","vehicle":"$vehicleNumber"}';
+    for (final oid in orderIds) {
+      await _supabase.from('orders').update({
+        'status': 'dispatched',
+        'notes': notesJson,
+        'updated_at': DateTime.now().toIso8601String(),
+      }).eq('id', oid);
+    }
+  }
+
+  /// Mark an order as delivered.
+  Future<void> markDelivered(String orderId) async {
+    await _supabase.from('orders').update({
+      'status': 'delivered',
+      'updated_at': DateTime.now().toIso8601String(),
+    }).eq('id', orderId);
+  }
+
+  /// Mark all orders in bulk PO as invoice generated
+  Future<void> generateInvoices(List<String> orderIds) async {
+    for (final oid in orderIds) {
+      final row = await _supabase
+          .from('orders')
+          .select('notes')
+          .eq('id', oid)
+          .maybeSingle();
+      final currentNotes = row?['notes']?.toString() ?? '{}';
+      final updatedNotes = currentNotes.replaceFirstMapped(
+        RegExp(r'\}$'),
+        (_) => ',"invoice":true}',
+      );
+      await _supabase.from('orders').update({
+        'notes': currentNotes == '{}' ? '{"invoice":true}' : updatedNotes,
+        'updated_at': DateTime.now().toIso8601String(),
+      }).eq('id', oid);
+    }
+  }
+
+  // ─── Catalogue / Products ─────────────────────────────────────────────────
+
+  Future<List<SupplierProduct>> getProducts({String? category}) async {
+    try {
+      List<dynamic> rows;
+      if (category != null && category.isNotEmpty) {
+        rows = await _supabase
+            .from('products')
+            .select()
+            .eq('category', category)
+            .order('name', ascending: true);
+      } else {
+        rows = await _supabase
+            .from('products')
+            .select()
+            .order('name', ascending: true);
+      }
+      return rows.map((r) => SupplierProduct.fromMap(r as Map<String, dynamic>)).toList();
+    } catch (e) {
+      debugPrint('⚠️ SupplierService.getProducts error: $e');
+      return [];
+    }
+  }
+
+  Future<void> toggleProductActive(String productId, bool isActive) async {
+    await _supabase
+        .from('products')
+        .update({'is_active': isActive, 'updated_at': DateTime.now().toIso8601String()})
+        .eq('id', productId);
+  }
+
+  Future<void> deleteProduct(String productId) async {
+    await _supabase.from('products').delete().eq('id', productId);
+  }
+
+  Future<void> updateProduct({
+    required String productId,
+    required String name,
+    required String description,
+    required String category,
+    required double price,
+    required String unit,
+    required int stockQuantity,
+  }) async {
+    await _supabase.from('products').update({
+      'name': name,
+      'description': description,
+      'category': category,
+      'price': price,
+      'unit': unit,
+      'stock_quantity': stockQuantity,
+      'updated_at': DateTime.now().toIso8601String(),
+    }).eq('id', productId);
+  }
+
+  Future<void> addProduct({
+    required String name,
+    required String description,
+    required String category,
+    required double price,
+    required String unit,
+    required int stockQuantity,
+  }) async {
+    await _supabase.from('products').insert({
+      'name': name,
+      'description': description,
+      'category': category,
+      'price': price,
+      'unit': unit,
+      'stock_quantity': stockQuantity,
+      'is_active': true,
+    });
+  }
+
+  // ─── Demo / Fallback Data ─────────────────────────────────────────────────
+
+  List<BulkPurchaseOrder> _demoOrders() {
+    return [
+      BulkPurchaseOrder(
+        bulkPoId: 'BULK-PO-2026-001',
+        district: 'Hyderabad District',
+        date: DateTime(2026, 1, 18),
+        status: 'pending_invoices',
+        totalRaeOrders: 5,
+        totalAmount: 485000,
+        deliveryDate: DateTime(2026, 1, 25),
+        raeOrders: [
+          const RaeOrderEntry(
+            orderId: 'ORD1235',
+            orderUuid: 'demo-order-1235',
+            raeUid: 'demo1',
+            raeName: 'Ramesh Kumar',
+            raeCode: 'RAE-HYD-001',
+            village: 'Kondapur',
+            totalAmount: 3658,
+            itemCount: 2,
+            invoiceGenerated: false,
+            items: [
+              OrderLineItem(productName: 'Cotton Seeds BG-II', quantity: 2, unit: 'packet', pricePerUnit: 850),
+              OrderLineItem(productName: 'Urea Fertilizer', quantity: 5, unit: 'kg', pricePerUnit: 280),
+            ],
+          ),
+          const RaeOrderEntry(
+            orderId: 'ORD1236',
+            orderUuid: 'demo-order-1236',
+            raeUid: 'demo2',
+            raeName: 'Lakshmi Devi',
+            raeCode: 'RAE-HYD-002',
+            village: 'Madhapur',
+            totalAmount: 6608,
+            itemCount: 2,
+            invoiceGenerated: false,
+            items: [
+              OrderLineItem(productName: 'Cotton Seeds BG-II', quantity: 5, unit: 'packet', pricePerUnit: 850),
+              OrderLineItem(productName: 'Bio NPK', quantity: 3, unit: 'liter', pricePerUnit: 636),
+            ],
+          ),
+        ],
+      ),
+      BulkPurchaseOrder(
+        bulkPoId: 'BULK-PO-2026-002',
+        district: 'Warangal District',
+        date: DateTime(2026, 1, 19),
+        status: 'ready_to_dispatch',
+        totalRaeOrders: 2,
+        totalAmount: 325000,
+        deliveryDate: DateTime(2026, 1, 28),
+        raeOrders: [
+          const RaeOrderEntry(
+            orderId: 'ORD1240',
+            orderUuid: 'demo-order-1240',
+            raeUid: 'demo3',
+            raeName: 'Prasad Rao',
+            raeCode: 'RAE-WGL-001',
+            village: 'Warangal Urban',
+            totalAmount: 14160,
+            itemCount: 1,
+            invoiceGenerated: true,
+            items: [
+              OrderLineItem(productName: 'Paddy Seeds', quantity: 10, unit: 'kg', pricePerUnit: 1416),
+            ],
+          ),
+          const RaeOrderEntry(
+            orderId: 'ORD1241',
+            orderUuid: 'demo-order-1241',
+            raeUid: 'demo4',
+            raeName: 'Anitha Devi',
+            raeCode: 'RAE-WGL-002',
+            village: 'Hanamkonda',
+            totalAmount: 13452,
+            itemCount: 2,
+            invoiceGenerated: true,
+            items: [
+              OrderLineItem(productName: 'Paddy Seeds', quantity: 8, unit: 'kg', pricePerUnit: 1416),
+              OrderLineItem(productName: 'Bio NPK', quantity: 4, unit: 'liter', pricePerUnit: 636),
+            ],
+          ),
+        ],
+      ),
+    ];
+  }
+}
+
+

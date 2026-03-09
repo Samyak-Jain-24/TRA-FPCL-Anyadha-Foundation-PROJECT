@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "1018015733879",
+    "project_id": "tra-fpcl-33738",
+    "storage_bucket": "tra-fpcl-33738.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:1018015733879:android:d6145feb32c88ff2b34e72",
+        "android_client_info": {
+          "package_name": "com.example.tra_fpcl_app"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyDVfjzrebexTY2iiLlh5KtMER38QulVqoA"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
