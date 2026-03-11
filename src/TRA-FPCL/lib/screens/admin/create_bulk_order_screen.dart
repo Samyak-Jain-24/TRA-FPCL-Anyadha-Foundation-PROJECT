@@ -10,7 +10,7 @@ import '../../services/admin_service.dart';
 ///   3. Choose a supplier from the list
 ///   4. Confirm and create a bulk purchase order
 class CreateBulkOrderScreen extends StatefulWidget {
-  const CreateBulkOrderScreen({super.key});
+  const CreateBulkOrderScreen({super.key  });
 
   @override
   State<CreateBulkOrderScreen> createState() => _CreateBulkOrderScreenState();
