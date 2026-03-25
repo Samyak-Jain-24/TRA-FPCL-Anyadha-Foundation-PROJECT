@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart' as firebase_auth;
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../services/fcm_sender_service.dart';
 
 /// Real-time Chat Screen between SME and RAE
 ///
@@ -124,6 +125,32 @@ class _ChatScreenState extends State<ChatScreen> {
         // Increment unread count for the recipient (if sender is SME, RAE hasn't read it yet)
         'unread_count': _senderRole == 'SME' ? 1 : 0,
       }).eq('id', widget.conversationId);
+
+      // Send push notification to the other participant.
+      try {
+        String? receiverUid;
+        if (uid == widget.raeUid) {
+          final convo = await _supabase
+              .from('conversations')
+              .select('sme_uid')
+              .eq('id', widget.conversationId)
+              .maybeSingle();
+          receiverUid = convo?['sme_uid']?.toString();
+        } else {
+          receiverUid = widget.raeUid;
+        }
+
+        if (receiverUid != null && receiverUid.isNotEmpty) {
+          await FCMSenderService.sendChatNotification(
+            receiverUid: receiverUid,
+            senderName: _senderName,
+            message: text,
+            conversationId: widget.conversationId,
+          );
+        }
+      } catch (notifyErr) {
+        debugPrint('⚠️ Chat push notification failed: $notifyErr');
+      }
 
       _messageController.clear();
       

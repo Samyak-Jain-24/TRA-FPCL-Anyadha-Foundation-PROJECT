@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart' as firebase_auth;
+import '../../services/auth_service.dart';
+import '../../services/fcm_sender_service.dart';
 import '../../../services/sme_service.dart';
 import '../profile/profile_screen.dart';
 import '../chat/chat_screen.dart';
@@ -1048,6 +1050,19 @@ class _SMEDashboardState extends State<SMEDashboard> {
         smeUid: _smeUid,
       );
 
+      // Best effort: notify the RAE that SME has accepted.
+      try {
+        final smeProfile = await _smeService.getSmeProfile(_smeUid);
+        final smeName = smeProfile['name'] ?? 'District Advisor';
+        await FCMSenderService.sendAdvisoryAcceptedNotification(
+          raeUid: request.raeUid,
+          smeName: smeName,
+          conversationId: request.id,
+        );
+      } catch (notifyErr) {
+        debugPrint('⚠️ Advisory accepted notification failed: $notifyErr');
+      }
+
       if (!mounted) return;
 
       // Show success and navigate to chat
@@ -1688,7 +1703,7 @@ class _SMEDashboardState extends State<SMEDashboard> {
                     ),
                   );
                   if (confirmed == true && context.mounted) {
-                    await firebase_auth.FirebaseAuth.instance.signOut();
+                    await AuthService().signOut();
                   }
                 },
               ),

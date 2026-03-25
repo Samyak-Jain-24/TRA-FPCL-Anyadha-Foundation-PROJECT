@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart' as firebase_auth;
 import '../../services/supplier_service.dart';
 import '../../services/auth_service.dart';
+import '../../services/fcm_sender_service.dart';
 import '../supplier/catalogue_management_screen.dart';
 import '../profile/profile_screen.dart';
 
@@ -1072,6 +1073,24 @@ class _SupplierDashboardState extends State<SupplierDashboard> {
                                   driverPhone: driverPhoneCtrl.text.trim(),
                                   vehicleNumber: vehicleNoCtrl.text.trim(),
                                 );
+
+                                // Best effort: notify each RAE about dispatch.
+                                for (final raeOrder in po.raeOrders) {
+                                  try {
+                                    final productName = raeOrder.items.isNotEmpty
+                                        ? raeOrder.items.first.productName
+                                        : 'your order';
+                                    await FCMSenderService.sendOrderDispatchNotification(
+                                      raeUid: raeOrder.raeUid,
+                                      orderId: raeOrder.orderId,
+                                      productName: productName,
+                                    );
+                                  } catch (notifyErr) {
+                                    debugPrint(
+                                        '⚠️ Dispatch notification failed for ${raeOrder.orderUuid}: $notifyErr');
+                                  }
+                                }
+
                                 if (ctx.mounted) {
                                   Navigator.pop(ctx);
                                   setState(() {});

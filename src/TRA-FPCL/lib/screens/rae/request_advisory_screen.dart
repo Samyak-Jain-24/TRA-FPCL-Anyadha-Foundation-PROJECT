@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../services/fcm_sender_service.dart';
 
 /// Screen for RAE to request advisory help from district SMEs
 class RequestAdvisoryScreen extends StatefulWidget {
@@ -80,7 +81,9 @@ class _RequestAdvisoryScreenState extends State<RequestAdvisoryScreen> {
       }
 
       // Create pending conversation
-      await Supabase.instance.client.from('conversations').insert({
+      final createdConversation = await Supabase.instance.client
+          .from('conversations')
+          .insert({
         'rae_uid': user.uid,
         'sme_uid': null, // Will be assigned when SME accepts
         'rae_name': raeName,
@@ -91,7 +94,26 @@ class _RequestAdvisoryScreenState extends State<RequestAdvisoryScreen> {
         'last_message_at': DateTime.now().toIso8601String(),
         'unread_count': 0,
         'is_resolved': false,
-      });
+      })
+          .select('id')
+          .single();
+
+      final conversationId = createdConversation['id']?.toString() ?? '';
+
+      // Best effort: notify district SMEs that a new advisory request is available.
+      if (conversationId.isNotEmpty) {
+        try {
+          await FCMSenderService.sendAdvisoryRequestNotification(
+            raeUid: user.uid,
+            raeName: raeName,
+            district: raeDistrict,
+            topic: _topicController.text.trim(),
+            conversationId: conversationId,
+          );
+        } catch (notifyErr) {
+          debugPrint('⚠️ Advisory request notification failed: $notifyErr');
+        }
+      }
 
       if (!mounted) return;
 

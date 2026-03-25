@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:firebase_auth/firebase_auth.dart' as firebase_auth;
 import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'notification_service.dart';
 
 class AuthService {  // Singleton pattern
   static final AuthService _instance = AuthService._internal();
@@ -190,6 +191,10 @@ class AuthService {  // Singleton pattern
   /// - If it exists AND the user selected a different role at login: update it.
   ///   This allows role switching during development / multi-role accounts.
   Future<void> _ensureProfileExists(String uid, String? phoneNumber) async {
+    final selectedRole = _selectedRole ?? 'RAE';
+    final normalizedPhone = (phoneNumber ?? '').trim();
+    final now = DateTime.now().toIso8601String();
+
     try {
       print('📊 Checking profile for UID: $uid');
 
@@ -198,40 +203,54 @@ class AuthService {  // Singleton pattern
           .select()
           .eq('uid', uid)
           .maybeSingle();
-
-      final selectedRole = _selectedRole ?? 'RAE';
+      Map<String, dynamic>? preRegistered;
 
       if (response == null) {
         // ── Check for pre-registered profile (onboarded by SME) ───
         // Match by phone number to link the pre-registered profile
-        Map<String, dynamic>? preRegistered;
-        if (phoneNumber != null && phoneNumber.isNotEmpty) {
+        if (normalizedPhone.isNotEmpty) {
           preRegistered = await _supabase
               .from('profiles')
               .select()
-              .eq('phone', phoneNumber)
+              .eq('phone', normalizedPhone)
               .maybeSingle();
         }
 
         if (preRegistered != null) {
           // Found a pre-registered profile — update its uid to the Firebase uid
           final oldUid = preRegistered['uid']?.toString() ?? '';
-          print('🔗 Found pre-registered profile ($oldUid). Linking to Firebase UID: $uid');
-          await _supabase.from('profiles').update({
-            'uid': uid,
-            'role': selectedRole,
-            'updated_at': DateTime.now().toIso8601String(),
-          }).eq('uid', oldUid);
-          print('✅ Pre-registered profile linked to Firebase UID: $uid');
+          if (oldUid.isNotEmpty && oldUid != uid) {
+            print('🔗 Found pre-registered profile ($oldUid). Linking to Firebase UID: $uid');
+            try {
+              await _supabase.from('profiles').update({
+                'uid': uid,
+                'phone': normalizedPhone,
+                'role': selectedRole,
+                'updated_at': now,
+              }).eq('uid', oldUid);
+              print('✅ Pre-registered profile linked to Firebase UID: $uid');
+            } catch (linkErr) {
+              // Fallback to UID upsert if linking by UID update fails.
+              print('⚠️ Pre-registered UID link failed, falling back to upsert: $linkErr');
+              await _supabase.from('profiles').upsert({
+                'uid': uid,
+                'phone': normalizedPhone,
+                'role': selectedRole,
+                'created_at': now,
+                'updated_at': now,
+              }, onConflict: 'uid');
+            }
+          }
         } else {
           // ── New user: create profile ──────────────────────────────
           print('📝 Creating new profile with role: $selectedRole');
-          await _supabase.from('profiles').insert({
+          await _supabase.from('profiles').upsert({
             'uid': uid,
-            'phone': phoneNumber ?? '',
+            'phone': normalizedPhone,
             'role': selectedRole,
-            'created_at': DateTime.now().toIso8601String(),
-          });
+            'created_at': now,
+            'updated_at': now,
+          }, onConflict: 'uid');
           print('✅ New profile created for UID: $uid with role: $selectedRole');
         }
       } else {
@@ -241,7 +260,7 @@ class AuthService {  // Singleton pattern
           print('🔄 Role changed: $storedRole → $selectedRole. Updating profile…');
           await _supabase.from('profiles').update({
             'role': selectedRole,
-            'updated_at': DateTime.now().toIso8601String(),
+            'updated_at': now,
           }).eq('uid', uid);
           print('✅ Profile role updated to: $selectedRole');
         } else {
@@ -249,24 +268,36 @@ class AuthService {  // Singleton pattern
         }
       }
 
-      // ── Always cache the role locally so routing survives Supabase failures
-      await cacheRole(selectedRole);
+      // Final upsert guarantees profile row exists for this Firebase UID.
+      await _supabase.from('profiles').upsert({
+        'uid': uid,
+        'phone': normalizedPhone,
+        'role': selectedRole,
+        'created_at': now,
+        'updated_at': now,
+      }, onConflict: 'uid');
 
-      // Always clear the in-memory role selection after use
-      _selectedRole = null;
+      final verify = await _supabase
+          .from('profiles')
+          .select('uid, role')
+          .eq('uid', uid)
+          .maybeSingle();
+      if (verify == null) {
+        throw Exception('Profile sync verification failed for UID: $uid');
+      }
+
+      // ── Always cache the role locally so routing survives Supabase failures
+      await cacheRole(verify['role']?.toString() ?? selectedRole);
+      print('✅ Profile sync verified for UID: $uid');
     } on SocketException catch (e) {
-      print('⚠️ Network error syncing profile: $e');
-      // Still cache whatever role we intended to use
-      if (_selectedRole != null) await cacheRole(_selectedRole!);
-      _selectedRole = null;
-      print('💡 Role cached locally. Supabase will sync on next login.');
-      // Don't throw — Firebase auth succeeded, let the user in
+      print('❌ Network error syncing profile: $e');
+      rethrow;
     } catch (e) {
-      print('⚠️ Error ensuring profile exists: $e');
-      // Still cache whatever role we intended to use
-      if (_selectedRole != null) await cacheRole(_selectedRole!);
+      print('❌ Error ensuring profile exists: $e');
+      rethrow;
+    } finally {
+      // Always clear the in-memory role selection after use.
       _selectedRole = null;
-      print('💡 Firebase authentication successful. Profile sync will retry later.');
     }
   }
 
@@ -318,6 +349,12 @@ class AuthService {  // Singleton pattern
   /// Sign out from both Firebase and Supabase and clear local cache
   Future<void> signOut() async {
     try {
+      // Best effort cleanup for shared devices.
+      try {
+        await NotificationService().clearToken();
+      } catch (e) {
+        print('⚠️ Could not clear FCM token on sign-out: $e');
+      }
       await clearCachedRole();
       await _firebaseAuth.signOut();
       await _supabase.auth.signOut();
