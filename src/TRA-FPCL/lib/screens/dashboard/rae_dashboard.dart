@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:firebase_auth/firebase_auth.dart' as firebase_auth;
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../catalog/product_catalog_screen.dart';
@@ -67,6 +68,8 @@ class _RAEDashboardState extends State<RAEDashboard> {
                     child: Column(
                       children: [
                         _buildActionsGrid(context),
+                        const SizedBox(height: 20),
+                        _buildDispatchedOtpSection(),
                         const SizedBox(height: 20),
                         _buildMyFarmersSection(),
                         const SizedBox(height: 20),
@@ -807,6 +810,164 @@ class _RAEDashboardState extends State<RAEDashboard> {
     if (diff.inDays < 7) return '${diff.inDays}d ago';
     
     return '${date.day}/${date.month}/${date.year}';
+  }
+
+  // ── Dispatched Orders OTP Section ────────────────────────────────────────
+
+  Widget _buildDispatchedOtpSection() {
+    final uid = _fbUser?.uid ?? '';
+    return StreamBuilder<List<Map<String, dynamic>>>(
+      stream: _supabase.from('orders').stream(primaryKey: ['id']),
+      builder: (context, snapshot) {
+        final all = snapshot.data ?? [];
+        // Only show dispatched orders for this RAE that still have a delivery_otp
+        final dispatched = all
+            .where((o) =>
+                o['rae_uid'] == uid &&
+                o['status'] == 'dispatched' &&
+                o['delivery_otp'] != null &&
+                o['delivery_otp'].toString().isNotEmpty)
+            .toList();
+
+        if (dispatched.isEmpty) return const SizedBox.shrink();
+
+        return Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Row(
+              children: [
+                Icon(Icons.local_shipping_outlined,
+                    size: 18, color: Color(0xFFE65100)),
+                SizedBox(width: 8),
+                Text(
+                  'Share OTP with Delivery Partner',
+                  style: TextStyle(
+                      fontSize: 17,
+                      fontWeight: FontWeight.bold),
+                ),
+              ],
+            ),
+            const SizedBox(height: 10),
+            ...dispatched.map((order) => _otpCard(order)),
+          ],
+        );
+      },
+    );
+  }
+
+  Widget _otpCard(Map<String, dynamic> order) {
+    final orderId = order['id']?.toString() ?? '';
+    final displayId = orderId.length >= 6
+        ? 'ORD${orderId.substring(0, 6).toUpperCase().replaceAll('-', '')}'
+        : 'ORDER';
+    final otp = order['delivery_otp']?.toString() ?? '';
+    final amount = (order['total_amount'] as num?)?.toDouble() ?? 0;
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          colors: [Color(0xFFE65100), Color(0xFFF57C00)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(14),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFFE65100).withOpacity(0.3),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              const Icon(Icons.local_shipping_outlined,
+                  color: Colors.white, size: 20),
+              const SizedBox(width: 8),
+              Text(
+                '$displayId — In Transit',
+                style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600),
+              ),
+              const Spacer(),
+              Text(
+                '₹${amount >= 1000 ? '${(amount / 1000).toStringAsFixed(1)}K' : amount.toStringAsFixed(0)}',
+                style: const TextStyle(
+                    color: Colors.white70, fontSize: 13),
+              ),
+            ],
+          ),
+          const SizedBox(height: 14),
+          const Text(
+            'Share this OTP with your delivery partner:',
+            style: TextStyle(color: Colors.white70, fontSize: 12),
+          ),
+          const SizedBox(height: 8),
+          // OTP display
+          Container(
+            width: double.infinity,
+            padding: const EdgeInsets.symmetric(
+                vertical: 14, horizontal: 16),
+            decoration: BoxDecoration(
+              color: Colors.white.withOpacity(0.15),
+              borderRadius: BorderRadius.circular(10),
+              border: Border.all(color: Colors.white30),
+            ),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(
+                  otp,
+                  style: const TextStyle(
+                    color: Colors.white,
+                    fontSize: 36,
+                    fontWeight: FontWeight.bold,
+                    letterSpacing: 10,
+                    fontFeatures: [
+                      FontFeature.tabularFigures(),
+                    ],
+                  ),
+                ),
+                const SizedBox(width: 12),
+                GestureDetector(
+                  onTap: () {
+                    Clipboard.setData(ClipboardData(text: otp));
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      const SnackBar(
+                        content: Text('OTP copied to clipboard'),
+                        duration: Duration(seconds: 2),
+                      ),
+                    );
+                  },
+                  child: Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: Colors.white.withOpacity(0.2),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: const Icon(Icons.copy,
+                        color: Colors.white, size: 18),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          const SizedBox(height: 8),
+          const Text(
+            'The delivery partner must enter this OTP to confirm delivery',
+            textAlign: TextAlign.center,
+            style: TextStyle(color: Colors.white60, fontSize: 11),
+          ),
+        ],
+      ),
+    );
   }
 
   // ── Recent Alerts ─────────────────────────────────────────────────────

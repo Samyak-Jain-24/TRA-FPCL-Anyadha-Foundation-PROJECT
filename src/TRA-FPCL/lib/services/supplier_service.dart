@@ -1,4 +1,5 @@
 import 'dart:io';
+import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -394,7 +395,8 @@ class SupplierService {
 
   // ─── Dispatch ─────────────────────────────────────────────────────────────
 
-  /// Update all orders in a Bulk PO to 'dispatched' and store driver info in notes.
+  /// Update all orders in a Bulk PO to 'dispatched', store driver info in notes,
+  /// and generate a unique 6-digit delivery OTP per order for RAE confirmation.
   Future<void> dispatchOrders({
     required List<String> orderIds,
     required String driverName,
@@ -403,11 +405,15 @@ class SupplierService {
   }) async {
     final notesJson =
         '{"invoice":true,"driver":"$driverName","phone":"$driverPhone","vehicle":"$vehicleNumber"}';
+    final now = DateTime.now().toIso8601String();
     for (final oid in orderIds) {
+      final otp = (Random.secure().nextInt(900000) + 100000).toString();
       await _supabase.from('orders').update({
         'status': 'dispatched',
         'notes': notesJson,
-        'updated_at': DateTime.now().toIso8601String(),
+        'delivery_otp': otp,
+        'delivery_otp_generated_at': now,
+        'updated_at': now,
       }).eq('id', oid);
     }
   }

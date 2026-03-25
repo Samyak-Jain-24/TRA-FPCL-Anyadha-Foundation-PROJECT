@@ -27,10 +27,12 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen> {
     'RAE (Rural Agripreneur Executive)': 'RAE',
     'SME / District Advisor': 'SME',
     'Input Supplier': 'SUPPLIER',
+    'Delivery Partner': 'DELIVERY_PARTNER',
   };
 
   static Color _roleColor(String label) {
     if (label.startsWith('RAE')) return const Color(0xFF2E7D32);
+    if (label.startsWith('Delivery')) return const Color(0xFFE65100); // deep orange
     return const Color(0xFF6A1B9A);
   }
 

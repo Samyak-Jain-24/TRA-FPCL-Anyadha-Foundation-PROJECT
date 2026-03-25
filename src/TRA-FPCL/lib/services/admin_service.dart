@@ -1,3 +1,4 @@
+import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -569,16 +570,25 @@ class AdminService {
     }).eq('id', orderId);
   }
 
-  /// Stage 5: Mark order as dispatched
+  /// Stage 5: Mark order as dispatched (generates a delivery OTP for the RAE)
   Future<void> markDispatched(
     String orderId,
     {String? trackingNumber}
   ) async {
+    final otp = _generateDeliveryOtp();
     await _supabase.from('orders').update({
       'status': 'dispatched',
       'dispatched_at': DateTime.now().toIso8601String(),
+      'delivery_otp': otp,
+      'delivery_otp_generated_at': DateTime.now().toIso8601String(),
       'updated_at': DateTime.now().toIso8601String(),
     }).eq('id', orderId);
+  }
+
+  /// Generates a 6-digit random delivery OTP string.
+  String _generateDeliveryOtp() {
+    final rng = Random.secure();
+    return (rng.nextInt(900000) + 100000).toString();
   }
 
   /// Mark order as delivered

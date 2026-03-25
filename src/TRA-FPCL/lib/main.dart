@@ -13,6 +13,7 @@ import 'screens/auth/phone_login_screen.dart';
 import 'screens/dashboard/rae_dashboard.dart';
 import 'screens/dashboard/sme_dashboard.dart';
 import 'screens/dashboard/supplier_dashboard.dart';
+import 'screens/dashboard/delivery_partner_dashboard.dart';
 
 /// Background message handler (must be top-level function)
 @pragma('vm:entry-point')
@@ -242,6 +243,8 @@ class DashboardRouter extends StatelessWidget {
           case 'SUPPLIER':
             // SupplierDashboard has its own full-bleed Scaffold (indigo header + FAB).
             return const SupplierDashboard();
+          case 'DELIVERY_PARTNER':
+            return const DeliveryPartnerDashboard();
           default:
             return const RAEDashboard();
         }
