@@ -10,6 +10,10 @@
         android:label="tra_fpcl_app"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
+
+        <meta-data
+            android:name="com.google.android.geo.API_KEY"
+            android:value="AIzaSyA8l855qTUCGxLuz0gAbQ3TO8hojr1VmbI" />
         
         <!-- FCM: Default notification channel -->
         <meta-data
