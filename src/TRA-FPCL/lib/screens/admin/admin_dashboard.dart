@@ -7,6 +7,7 @@ import 'create_bulk_order_screen.dart';
 import 'reports_screen.dart';
 import 'rae_management_screen.dart';
 import 'suppliers_screen.dart';
+import 'delivery_partners_screen.dart';
 import '../profile/profile_screen.dart';
 
 /// FPCL Admin Dashboard — Web Portal
@@ -304,7 +305,17 @@ class _AdminDashboardState extends State<AdminDashboard> {
                 ),
               ),
               const SizedBox(width: 10),
-              const Expanded(child: SizedBox()),
+              Expanded(
+                child: _actionTile(
+                  icon: Icons.local_shipping_outlined,
+                  label: 'Delivery Partners',
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                        builder: (_) => const DeliveryPartnersScreen()),
+                  ),
+                ),
+              ),
             ],
           ),
         ],
@@ -750,6 +761,18 @@ class _AdminDashboardState extends State<AdminDashboard> {
                   context,
                   MaterialPageRoute(
                       builder: (_) => const RaeManagementScreen()),
+                );
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.local_shipping_outlined),
+              title: const Text('Delivery Partners'),
+              onTap: () {
+                Navigator.pop(context);
+                Navigator.push(
+                  context,
+                  MaterialPageRoute(
+                      builder: (_) => const DeliveryPartnersScreen()),
                 );
               },
             ),

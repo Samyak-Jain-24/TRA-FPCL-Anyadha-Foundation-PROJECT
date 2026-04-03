@@ -174,6 +174,44 @@ class RaeInfo {
   });
 }
 
+class DeliveryPartnerWorkload {
+  final String uid;
+  final String name;
+  final String district;
+  final String phone;
+  final int pendingDeliveries;
+  final int deliveredToday;
+  final int totalDelivered;
+
+  const DeliveryPartnerWorkload({
+    required this.uid,
+    required this.name,
+    required this.district,
+    required this.phone,
+    required this.pendingDeliveries,
+    required this.deliveredToday,
+    required this.totalDelivered,
+  });
+}
+
+class DeliveryPartnerAssignedOrder {
+  final String id;
+  final String displayId;
+  final String raeName;
+  final String district;
+  final double totalAmount;
+  final DateTime? dispatchedAt;
+
+  const DeliveryPartnerAssignedOrder({
+    required this.id,
+    required this.displayId,
+    required this.raeName,
+    required this.district,
+    required this.totalAmount,
+    this.dispatchedAt,
+  });
+}
+
 // ─────────────────────────────────────────────────────────────────────────────
 // Service
 // ─────────────────────────────────────────────────────────────────────────────
@@ -488,6 +526,146 @@ class AdminService {
         {'uid': 'demo-sup-2', 'name': 'GreenField Agro Co.', 'district': 'Warangal'},
         {'uid': 'demo-sup-3', 'name': 'Krishi Input Hub', 'district': 'Khammam'},
       ];
+    }
+  }
+
+  // ─── Delivery Partners ───────────────────────────────────────────────────
+
+  Future<List<DeliveryPartnerWorkload>> getDeliveryPartnerWorkloads({
+    String searchQuery = '',
+  }) async {
+    try {
+      final profiles = await _supabase
+          .from('profiles')
+          .select('uid, name, district, phone')
+          .eq('role', 'DELIVERY_PARTNER')
+          .order('name', ascending: true);
+
+      final partnerRows = profiles as List;
+      if (partnerRows.isEmpty) return _demoDeliveryPartners();
+
+      final partnerUids = partnerRows
+          .map((p) => p['uid']?.toString() ?? '')
+          .where((u) => u.isNotEmpty)
+          .toList();
+
+      final orders = await _supabase
+          .from('orders')
+          .select('delivery_partner_uid, status, updated_at')
+          .inFilter('delivery_partner_uid', partnerUids);
+
+      final todayStart =
+          DateTime(DateTime.now().year, DateTime.now().month, DateTime.now().day);
+
+      final Map<String, Map<String, int>> stats = {
+        for (final uid in partnerUids)
+          uid: {
+            'pending': 0,
+            'today': 0,
+            'totalDelivered': 0,
+          }
+      };
+
+      for (final row in (orders as List)) {
+        final uid = row['delivery_partner_uid']?.toString() ?? '';
+        if (uid.isEmpty || !stats.containsKey(uid)) continue;
+
+        final status = row['status']?.toString() ?? '';
+        if (status == 'dispatched') {
+          stats[uid]!['pending'] = (stats[uid]!['pending'] ?? 0) + 1;
+        }
+        if (status == 'delivered') {
+          stats[uid]!['totalDelivered'] =
+              (stats[uid]!['totalDelivered'] ?? 0) + 1;
+          final updatedAt = DateTime.tryParse(row['updated_at']?.toString() ?? '');
+          if (updatedAt != null &&
+              !updatedAt.toLocal().isBefore(todayStart)) {
+            stats[uid]!['today'] = (stats[uid]!['today'] ?? 0) + 1;
+          }
+        }
+      }
+
+      var result = partnerRows.map((p) {
+        final uid = p['uid']?.toString() ?? '';
+        final s = stats[uid] ?? const {'pending': 0, 'today': 0, 'totalDelivered': 0};
+        return DeliveryPartnerWorkload(
+          uid: uid,
+          name: p['name']?.toString() ?? 'Delivery Partner',
+          district: p['district']?.toString() ?? 'Unknown',
+          phone: p['phone']?.toString() ?? '',
+          pendingDeliveries: s['pending'] ?? 0,
+          deliveredToday: s['today'] ?? 0,
+          totalDelivered: s['totalDelivered'] ?? 0,
+        );
+      }).toList();
+
+      if (searchQuery.isNotEmpty) {
+        final q = searchQuery.toLowerCase();
+        result = result
+            .where((p) =>
+                p.name.toLowerCase().contains(q) ||
+                p.district.toLowerCase().contains(q) ||
+                p.phone.toLowerCase().contains(q))
+            .toList();
+      }
+
+      return result.isNotEmpty ? result : _demoDeliveryPartners();
+    } catch (e) {
+      debugPrint('⚠️ AdminService.getDeliveryPartnerWorkloads error: $e');
+      return _demoDeliveryPartners();
+    }
+  }
+
+  Future<List<DeliveryPartnerAssignedOrder>> getAssignedDispatchedOrders(
+    String deliveryPartnerUid, {
+    int limit = 50,
+  }) async {
+    try {
+      final rows = await _supabase
+          .from('orders')
+          .select('id, rae_uid, total_amount, dispatched_at')
+          .eq('delivery_partner_uid', deliveryPartnerUid)
+          .eq('status', 'dispatched')
+          .order('dispatched_at', ascending: false)
+          .limit(limit);
+
+      final raw = rows as List;
+      if (raw.isEmpty) return [];
+
+      final raeUids = raw
+          .map((o) => o['rae_uid']?.toString() ?? '')
+          .where((u) => u.isNotEmpty)
+          .toSet()
+          .toList();
+
+      final profiles = await _supabase
+          .from('profiles')
+          .select('uid, name, district')
+          .inFilter('uid', raeUids);
+
+      final uidToProfile = {
+        for (final p in (profiles as List))
+          p['uid']?.toString() ?? '': p as Map<String, dynamic>
+      };
+
+      return raw.map((o) {
+        final id = o['id']?.toString() ?? '';
+        final raeUid = o['rae_uid']?.toString() ?? '';
+        final profile = uidToProfile[raeUid];
+        return DeliveryPartnerAssignedOrder(
+          id: id,
+          displayId: id.isNotEmpty
+              ? 'ORD${id.substring(0, 6).toUpperCase().replaceAll('-', '')}'
+              : 'ORD-UNKNOWN',
+          raeName: profile?['name']?.toString() ?? 'RAE Agent',
+          district: profile?['district']?.toString() ?? 'Unknown',
+          totalAmount: (o['total_amount'] as num?)?.toDouble() ?? 0,
+          dispatchedAt: DateTime.tryParse(o['dispatched_at']?.toString() ?? ''),
+        );
+      }).toList();
+    } catch (e) {
+      debugPrint('⚠️ AdminService.getAssignedDispatchedOrders error: $e');
+      return [];
     }
   }
 
@@ -1048,6 +1226,27 @@ class AdminService {
           deliveredOrders: 15,
           totalRevenue: 52000,
           lastOrderDate: null,
+        ),
+      ];
+
+  List<DeliveryPartnerWorkload> _demoDeliveryPartners() => const [
+        DeliveryPartnerWorkload(
+          uid: 'demo-dp-1',
+          name: 'Ravi Kumar',
+          district: 'Hyderabad',
+          phone: '+919876543210',
+          pendingDeliveries: 3,
+          deliveredToday: 2,
+          totalDelivered: 41,
+        ),
+        DeliveryPartnerWorkload(
+          uid: 'demo-dp-2',
+          name: 'Suresh Naik',
+          district: 'Warangal',
+          phone: '+919845612345',
+          pendingDeliveries: 2,
+          deliveredToday: 1,
+          totalDelivered: 28,
         ),
       ];
 
