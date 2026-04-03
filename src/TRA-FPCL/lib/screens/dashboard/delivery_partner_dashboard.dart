@@ -4,6 +4,7 @@ import 'package:flutter/services.dart';
 import 'package:firebase_auth/firebase_auth.dart' as firebase_auth;
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../services/delivery_service.dart';
+import '../../services/location_service.dart';
 import '../../services/auth_service.dart';
 import '../profile/profile_screen.dart';
 
@@ -31,6 +32,7 @@ class _DeliveryPartnerDashboardState extends State<DeliveryPartnerDashboard>
   static const _greenConfirmed = Color(0xFF16A34A);
 
   final _service = DeliveryService();
+  final _locationService = LocationService();
   final _supabase = Supabase.instance.client;
   final _fbUser = firebase_auth.FirebaseAuth.instance.currentUser;
 
@@ -38,6 +40,8 @@ class _DeliveryPartnerDashboardState extends State<DeliveryPartnerDashboard>
   bool _isLoading = true;
   List<Map<String, dynamic>> _pending = [];
   List<Map<String, dynamic>> _completed = [];
+  final Map<String, String> _activeTripSessionsByOrder = {};
+  final Set<String> _startingTrips = {};
   DeliveryStats _stats = const DeliveryStats(pendingDeliveries: 0, confirmedToday: 0);
 
   @override
@@ -71,16 +75,41 @@ class _DeliveryPartnerDashboardState extends State<DeliveryPartnerDashboard>
         _service.getStats(),
       ]);
       if (mounted) {
+        final pending = results[0] as List<Map<String, dynamic>>;
+        final completed = results[1] as List<Map<String, dynamic>>;
+        final stats = results[2] as DeliveryStats;
+
+        final activeSessions = <String, String>{};
+        for (final order in pending) {
+          final orderId = order['id']?.toString() ?? '';
+          final trackingStatus = order['tracking_status']?.toString() ?? '';
+          final sessionId = order['tracking_session_id']?.toString() ?? '';
+          if (orderId.isNotEmpty &&
+              sessionId.isNotEmpty &&
+              trackingStatus == 'in_transit') {
+            activeSessions[orderId] = sessionId;
+          }
+        }
+
         setState(() {
-          _pending = results[0] as List<Map<String, dynamic>>;
-          _completed = results[1] as List<Map<String, dynamic>>;
-          _stats = results[2] as DeliveryStats;
+          _pending = pending;
+          _completed = completed;
+          _stats = stats;
+          _activeTripSessionsByOrder
+            ..clear()
+            ..addAll(activeSessions);
           _isLoading = false;
         });
       }
     } catch (_) {
       if (mounted) setState(() => _isLoading = false);
     }
+  }
+
+  @override
+  void dispose() {
+    _locationService.dispose();
+    super.dispose();
   }
 
   // ─────────────────────────────────────────────────────────────────────────
@@ -357,6 +386,11 @@ class _DeliveryPartnerDashboardState extends State<DeliveryPartnerDashboard>
     final displayId = 'ORD${orderId.substring(0, 6).toUpperCase().replaceAll('-', '')}';
     final raeName = order['rae_name']?.toString() ?? 'RAE';
     final district = order['rae_district']?.toString() ?? '';
+    final orderStatus = order['status']?.toString() ?? '';
+    final trackingStatus = order['tracking_status']?.toString() ?? '';
+    final hasStartedTrip = _activeTripSessionsByOrder.containsKey(orderId) ||
+        trackingStatus == 'in_transit';
+    final isStartingTrip = _startingTrips.contains(orderId);
     final amount = (order['total_amount'] as num?)?.toDouble() ?? 0;
     final dispatchedAt = DateTime.tryParse(
         order['dispatched_at']?.toString() ?? '');
@@ -455,14 +489,39 @@ class _DeliveryPartnerDashboardState extends State<DeliveryPartnerDashboard>
             ),
             const SizedBox(height: 12),
 
-            // Confirm button
+            // Start/confirm button
             SizedBox(
               width: double.infinity,
               child: ElevatedButton.icon(
-                onPressed: () =>
-                    _showOtpConfirmDialog(context, order),
-                icon: const Icon(Icons.lock_open_outlined, size: 18),
-                label: const Text('Enter OTP & Confirm Delivery'),
+                onPressed: isStartingTrip
+                    ? null
+                    : () {
+                        if (orderStatus == 'dispatched' && !hasStartedTrip) {
+                          _handleStartTrip(order);
+                        } else {
+                          _showOtpConfirmDialog(context, order);
+                        }
+                      },
+                icon: isStartingTrip
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
+                      )
+                    : Icon(
+                        (orderStatus == 'dispatched' && !hasStartedTrip)
+                            ? Icons.play_arrow_rounded
+                            : Icons.lock_open_outlined,
+                        size: 18,
+                      ),
+                label: Text(
+                  (orderStatus == 'dispatched' && !hasStartedTrip)
+                      ? 'Start Trip'
+                      : 'Enter OTP to Deliver',
+                ),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: _amber,
                   foregroundColor: Colors.white,
@@ -478,6 +537,69 @@ class _DeliveryPartnerDashboardState extends State<DeliveryPartnerDashboard>
         ),
       ),
     );
+  }
+
+  Future<void> _handleStartTrip(Map<String, dynamic> order) async {
+    final orderId = order['id']?.toString() ?? '';
+    final partnerId = _fbUser?.uid ?? '';
+
+    if (orderId.isEmpty || partnerId.isEmpty) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Unable to start trip. Missing order/partner context.'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+      return;
+    }
+
+    if (_startingTrips.contains(orderId)) return;
+
+    setState(() => _startingTrips.add(orderId));
+
+    try {
+      var sessionId = order['tracking_session_id']?.toString() ?? '';
+      if (sessionId.isEmpty) {
+        sessionId = await _locationService.ensureSessionForOrder(
+          orderId: orderId,
+          deliveryPartnerId: partnerId,
+        );
+      }
+
+      final started = await _locationService.startTrip(sessionId);
+      if (!started) {
+        throw Exception('Location permission denied or location services are off.');
+      }
+
+      if (!mounted) return;
+      setState(() {
+        _activeTripSessionsByOrder[orderId] = sessionId;
+        order['tracking_session_id'] = sessionId;
+        order['tracking_status'] = 'in_transit';
+      });
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Trip started. Live tracking is now active.'),
+          backgroundColor: Color(0xFF16A34A),
+        ),
+      );
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Failed to start trip: $e'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    } finally {
+      if (mounted) {
+        setState(() => _startingTrips.remove(orderId));
+      }
+    }
   }
 
   // ─────────────────────────────────────────────────────────────────────────
@@ -646,6 +768,19 @@ class _DeliveryPartnerDashboardState extends State<DeliveryPartnerDashboard>
               if (!ctx.mounted) return;
 
               if (result.success) {
+                final tripSessionId = _activeTripSessionsByOrder[orderId] ??
+                    order['tracking_session_id']?.toString();
+                if (tripSessionId != null && tripSessionId.isNotEmpty) {
+                  await _locationService.stopTrip(tripSessionId);
+                  if (mounted) {
+                    setState(() {
+                      _activeTripSessionsByOrder.remove(orderId);
+                    });
+                  }
+                }
+
+                if (!ctx.mounted || !mounted) return;
+
                 Navigator.pop(ctx);
                 _showSuccessDialog(displayId);
                 await _loadData();

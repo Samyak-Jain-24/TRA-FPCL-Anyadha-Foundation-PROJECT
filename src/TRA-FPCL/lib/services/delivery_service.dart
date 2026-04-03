@@ -49,10 +49,48 @@ class DeliveryService {
           .eq('delivery_partner_uid', partnerUid)
           .order('dispatched_at', ascending: true);
 
+      final orderRows = (rows as List)
+          .map((row) => Map<String, dynamic>.from(row))
+          .toList();
+
+      final orderIds = orderRows
+          .map((row) => row['id']?.toString() ?? '')
+          .where((id) => id.isNotEmpty)
+          .toList();
+
+      final Map<String, Map<String, dynamic>> latestTrackingByOrder = {};
+      if (orderIds.isNotEmpty) {
+        try {
+          final trackingRows = await _supabase
+              .from('delivery_tracking_sessions')
+              .select('id, order_id, status, last_lat, last_lng, last_updated_at')
+              .inFilter('order_id', orderIds)
+              .order('last_updated_at', ascending: false);
+
+          for (final row in (trackingRows as List)) {
+            final tracking = Map<String, dynamic>.from(row);
+            final orderId = tracking['order_id']?.toString() ?? '';
+            if (orderId.isEmpty) continue;
+            latestTrackingByOrder.putIfAbsent(orderId, () => tracking);
+          }
+        } catch (_) {
+          // Keep delivery flow operational when migration isn't applied yet.
+        }
+      }
+
       // Enrich with RAE profile for display
       final enriched = <Map<String, dynamic>>[];
-      for (final row in (rows as List)) {
-        final map = Map<String, dynamic>.from(row);
+      for (final map in orderRows) {
+        final orderId = map['id']?.toString() ?? '';
+        final tracking = latestTrackingByOrder[orderId];
+        if (tracking != null) {
+          map['tracking_session_id'] = tracking['id'];
+          map['tracking_status'] = tracking['status'];
+          map['tracking_last_lat'] = tracking['last_lat'];
+          map['tracking_last_lng'] = tracking['last_lng'];
+          map['tracking_last_updated_at'] = tracking['last_updated_at'];
+        }
+
         try {
           final profile = await _supabase
               .from('profiles')
