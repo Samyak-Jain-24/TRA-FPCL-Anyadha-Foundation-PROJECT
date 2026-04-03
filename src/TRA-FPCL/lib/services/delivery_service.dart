@@ -1,4 +1,5 @@
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:firebase_auth/firebase_auth.dart' as firebase_auth;
 import 'dart:math';
 
 /// Service for the Delivery Partner role.
@@ -15,6 +16,9 @@ class DeliveryService {
   factory DeliveryService() => _instance;
 
   final _supabase = Supabase.instance.client;
+  static const Duration _otpValidityWindow = Duration(hours: 24);
+
+  String? get _currentUid => firebase_auth.FirebaseAuth.instance.currentUser?.uid;
 
   // ─────────────────────────────────────────────────────────────────────────
   // OTP Generation (called by supplier when dispatching)
@@ -34,11 +38,15 @@ class DeliveryService {
   /// Returns all orders with status = 'dispatched',
   /// enriched with RAE profile info (name, district).
   Future<List<Map<String, dynamic>>> getPendingDeliveries() async {
+    final partnerUid = _currentUid;
+    if (partnerUid == null || partnerUid.isEmpty) return [];
+
     try {
       final rows = await _supabase
           .from('orders')
           .select()
           .eq('status', 'dispatched')
+          .eq('delivery_partner_uid', partnerUid)
           .order('dispatched_at', ascending: true);
 
       // Enrich with RAE profile for display
@@ -68,11 +76,15 @@ class DeliveryService {
 
   /// Returns recently delivered orders (status = 'delivered'), up to [limit].
   Future<List<Map<String, dynamic>>> getRecentDeliveries({int limit = 10}) async {
+    final partnerUid = _currentUid;
+    if (partnerUid == null || partnerUid.isEmpty) return [];
+
     try {
       final rows = await _supabase
           .from('orders')
           .select()
           .eq('status', 'delivered')
+          .eq('delivery_partner_uid', partnerUid)
           .order('updated_at', ascending: false)
           .limit(limit);
 
@@ -113,11 +125,16 @@ class DeliveryService {
     required String orderId,
     required String enteredOtp,
   }) async {
+    final partnerUid = _currentUid;
+    if (partnerUid == null || partnerUid.isEmpty) {
+      return DeliveryConfirmResult.failure('No signed-in delivery partner found.');
+    }
+
     try {
       // Fetch the order to get the stored OTP
       final order = await _supabase
           .from('orders')
-          .select('delivery_otp, status')
+          .select('delivery_otp, delivery_otp_generated_at, delivery_partner_uid, status')
           .eq('id', orderId)
           .maybeSingle();
 
@@ -135,10 +152,35 @@ class DeliveryService {
             'This order is not in dispatched state (current: $status).');
       }
 
+      final assignedPartnerUid = order['delivery_partner_uid']?.toString() ?? '';
+      if (assignedPartnerUid.isEmpty) {
+        return DeliveryConfirmResult.failure(
+            'No delivery partner assigned to this order. Contact supplier/admin.');
+      }
+      if (assignedPartnerUid != partnerUid) {
+        return DeliveryConfirmResult.failure(
+            'This order is assigned to a different delivery partner.');
+      }
+
       final storedOtp = order['delivery_otp']?.toString() ?? '';
       if (storedOtp.isEmpty) {
         return DeliveryConfirmResult.failure(
             'No delivery OTP found for this order. Contact admin.');
+      }
+
+      final generatedAtStr = order['delivery_otp_generated_at']?.toString();
+      final generatedAt = generatedAtStr == null
+          ? null
+          : DateTime.tryParse(generatedAtStr)?.toUtc();
+      if (generatedAt == null) {
+        return DeliveryConfirmResult.failure(
+            'Delivery OTP metadata is missing. Ask supplier/admin to redispatch.');
+      }
+
+      final nowUtc = DateTime.now().toUtc();
+      if (nowUtc.difference(generatedAt) > _otpValidityWindow) {
+        return DeliveryConfirmResult.failure(
+            'OTP expired. Ask supplier/admin to generate a new dispatch OTP.');
       }
 
       if (enteredOtp.trim() != storedOtp) {
@@ -149,6 +191,8 @@ class DeliveryService {
       // OTP matches — mark as delivered and clear OTP
       await _supabase.from('orders').update({
         'status': 'delivered',
+        'completed_at': DateTime.now().toIso8601String(),
+        'updated_at': DateTime.now().toIso8601String(),
         'delivery_otp': null,
         'delivery_otp_generated_at': null,
       }).eq('id', orderId);
@@ -165,11 +209,17 @@ class DeliveryService {
   // ─────────────────────────────────────────────────────────────────────────
 
   Future<DeliveryStats> getStats() async {
+    final partnerUid = _currentUid;
+    if (partnerUid == null || partnerUid.isEmpty) {
+      return const DeliveryStats(pendingDeliveries: 0, confirmedToday: 0);
+    }
+
     try {
       final dispatched = await _supabase
           .from('orders')
           .select('id')
-          .eq('status', 'dispatched');
+          .eq('status', 'dispatched')
+          .eq('delivery_partner_uid', partnerUid);
 
       // Count delivered today
       final todayStart = DateTime.now().copyWith(
@@ -178,6 +228,7 @@ class DeliveryService {
           .from('orders')
           .select('id')
           .eq('status', 'delivered')
+          .eq('delivery_partner_uid', partnerUid)
           .gte('updated_at', todayStart.toIso8601String());
 
       return DeliveryStats(

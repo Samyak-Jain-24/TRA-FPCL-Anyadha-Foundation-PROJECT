@@ -5,7 +5,7 @@ Agricultural platform Flutter application with Firebase authentication, Supabase
 ## Features
 
 - 📱 Phone number authentication with OTP verification (Firebase)
-- 👥 Role-based access control (RAE, SME, ADMIN, SUPPLIER)
+- 👥 Role-based access control (RAE, SME, ADMIN, SUPPLIER, DELIVERY_PARTNER)
 - 🛒 Product catalog with shopping cart functionality
 - 📦 Order management with real-time updates
 - 💰 GST calculation (18%) for orders

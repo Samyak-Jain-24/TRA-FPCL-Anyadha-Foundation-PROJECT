@@ -39,6 +39,7 @@ class _OTPVerificationScreenState extends State<OTPVerificationScreen> {
       'SME': 'SME / District Advisor',
       'ADMIN': 'FPCL Admin',
       'SUPPLIER': 'Input Supplier',
+      'DELIVERY_PARTNER': 'Delivery Partner',
     };
     return map[widget.selectedRole] ?? widget.selectedRole;
   }

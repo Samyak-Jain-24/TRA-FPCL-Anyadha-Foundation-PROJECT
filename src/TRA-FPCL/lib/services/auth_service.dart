@@ -194,6 +194,7 @@ class AuthService {  // Singleton pattern
     final selectedRole = _selectedRole ?? 'RAE';
     final normalizedPhone = (phoneNumber ?? '').trim();
     final now = DateTime.now().toIso8601String();
+    String roleToPersist = selectedRole;
 
     try {
       print('📊 Checking profile for UID: $uid');
@@ -217,6 +218,11 @@ class AuthService {  // Singleton pattern
         }
 
         if (preRegistered != null) {
+          final preRegisteredRole = preRegistered['role']?.toString().trim();
+          roleToPersist = (preRegisteredRole != null && preRegisteredRole.isNotEmpty)
+              ? preRegisteredRole
+              : selectedRole;
+
           // Found a pre-registered profile — update its uid to the Firebase uid
           final oldUid = preRegistered['uid']?.toString() ?? '';
           if (oldUid.isNotEmpty && oldUid != uid) {
@@ -225,7 +231,7 @@ class AuthService {  // Singleton pattern
               await _supabase.from('profiles').update({
                 'uid': uid,
                 'phone': normalizedPhone,
-                'role': selectedRole,
+                'role': roleToPersist,
                 'updated_at': now,
               }).eq('uid', oldUid);
               print('✅ Pre-registered profile linked to Firebase UID: $uid');
@@ -235,7 +241,7 @@ class AuthService {  // Singleton pattern
               await _supabase.from('profiles').upsert({
                 'uid': uid,
                 'phone': normalizedPhone,
-                'role': selectedRole,
+                'role': roleToPersist,
                 'created_at': now,
                 'updated_at': now,
               }, onConflict: 'uid');
@@ -243,36 +249,30 @@ class AuthService {  // Singleton pattern
           }
         } else {
           // ── New user: create profile ──────────────────────────────
+          roleToPersist = selectedRole;
           print('📝 Creating new profile with role: $selectedRole');
           await _supabase.from('profiles').upsert({
             'uid': uid,
             'phone': normalizedPhone,
-            'role': selectedRole,
+            'role': roleToPersist,
             'created_at': now,
             'updated_at': now,
           }, onConflict: 'uid');
           print('✅ New profile created for UID: $uid with role: $selectedRole');
         }
       } else {
-        // ── Existing user: update role if it changed ──────────────
-        final storedRole = response['role']?.toString() ?? 'RAE';
-        if (_selectedRole != null && _selectedRole != storedRole) {
-          print('🔄 Role changed: $storedRole → $selectedRole. Updating profile…');
-          await _supabase.from('profiles').update({
-            'role': selectedRole,
-            'updated_at': now,
-          }).eq('uid', uid);
-          print('✅ Profile role updated to: $selectedRole');
-        } else {
-          print('ℹ️ Profile exists with role: $storedRole (no change)');
-        }
+        // ── Existing user: preserve stored role ────────────────────
+        final storedRole = response['role']?.toString().trim();
+        roleToPersist =
+            (storedRole != null && storedRole.isNotEmpty) ? storedRole : selectedRole;
+        print('ℹ️ Profile exists with role: $roleToPersist (preserved)');
       }
 
       // Final upsert guarantees profile row exists for this Firebase UID.
       await _supabase.from('profiles').upsert({
         'uid': uid,
         'phone': normalizedPhone,
-        'role': selectedRole,
+        'role': roleToPersist,
         'created_at': now,
         'updated_at': now,
       }, onConflict: 'uid');
@@ -287,7 +287,7 @@ class AuthService {  // Singleton pattern
       }
 
       // ── Always cache the role locally so routing survives Supabase failures
-      await cacheRole(verify['role']?.toString() ?? selectedRole);
+      await cacheRole(verify['role']?.toString() ?? roleToPersist);
       print('✅ Profile sync verified for UID: $uid');
     } on SocketException catch (e) {
       print('❌ Network error syncing profile: $e');

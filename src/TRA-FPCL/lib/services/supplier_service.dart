@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'dart:math';
+import 'dart:convert';
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -134,6 +135,30 @@ class SupplierProduct {
       unit: map['unit']?.toString() ?? '',
       stockQuantity: (map['stock_quantity'] as num?)?.toInt() ?? 0,
       isActive: map['is_active'] as bool? ?? true,
+    );
+  }
+}
+
+/// Delivery partner profile (for assignment during dispatch)
+class DeliveryPartnerOption {
+  final String uid;
+  final String name;
+  final String phone;
+  final String district;
+
+  const DeliveryPartnerOption({
+    required this.uid,
+    required this.name,
+    required this.phone,
+    required this.district,
+  });
+
+  factory DeliveryPartnerOption.fromMap(Map<String, dynamic> map) {
+    return DeliveryPartnerOption(
+      uid: map['uid']?.toString() ?? '',
+      name: map['name']?.toString() ?? 'Delivery Partner',
+      phone: map['phone']?.toString() ?? '',
+      district: map['district']?.toString() ?? '',
     );
   }
 }
@@ -393,23 +418,51 @@ class SupplierService {
     }
   }
 
+  // ─── Delivery Partners ───────────────────────────────────────────────────
+
+  Future<List<DeliveryPartnerOption>> getDeliveryPartners() async {
+    try {
+      final rows = await _supabase
+          .from('profiles')
+          .select('uid, name, phone, district')
+          .eq('role', 'DELIVERY_PARTNER')
+          .order('name', ascending: true);
+
+      return (rows as List)
+          .map((r) => DeliveryPartnerOption.fromMap(r as Map<String, dynamic>))
+          .where((p) => p.uid.isNotEmpty)
+          .toList();
+    } catch (e) {
+      debugPrint('⚠️ SupplierService.getDeliveryPartners error: $e');
+      return [];
+    }
+  }
+
   // ─── Dispatch ─────────────────────────────────────────────────────────────
 
   /// Update all orders in a Bulk PO to 'dispatched', store driver info in notes,
   /// and generate a unique 6-digit delivery OTP per order for RAE confirmation.
   Future<void> dispatchOrders({
     required List<String> orderIds,
+    required String deliveryPartnerUid,
+    required String deliveryPartnerName,
     required String driverName,
     required String driverPhone,
     required String vehicleNumber,
   }) async {
-    final notesJson =
-        '{"invoice":true,"driver":"$driverName","phone":"$driverPhone","vehicle":"$vehicleNumber"}';
+    final notesJson = jsonEncode({
+      'invoice': true,
+      'driver': driverName,
+      'phone': driverPhone,
+      'vehicle': vehicleNumber,
+      'delivery_partner': deliveryPartnerName,
+    });
     final now = DateTime.now().toIso8601String();
     for (final oid in orderIds) {
       final otp = (Random.secure().nextInt(900000) + 100000).toString();
       await _supabase.from('orders').update({
         'status': 'dispatched',
+        'delivery_partner_uid': deliveryPartnerUid,
         'notes': notesJson,
         'delivery_otp': otp,
         'delivery_otp_generated_at': now,

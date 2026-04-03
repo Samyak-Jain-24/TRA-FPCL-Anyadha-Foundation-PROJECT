@@ -909,11 +909,25 @@ class _SupplierDashboardState extends State<SupplierDashboard> {
     }
   }
 
-  void _showDispatchDialog(BuildContext context, BulkPurchaseOrder po) {
+  Future<void> _showDispatchDialog(BuildContext context, BulkPurchaseOrder po) async {
+    final partners = await _service.getDeliveryPartners();
+    if (!mounted) return;
+
+    if (partners.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('No Delivery Partner accounts found. Create one first.'),
+          backgroundColor: Colors.red,
+        ),
+      );
+      return;
+    }
+
     final driverNameCtrl = TextEditingController();
     final driverPhoneCtrl = TextEditingController();
     final vehicleNoCtrl = TextEditingController();
     final formKey = GlobalKey<FormState>();
+    String? selectedPartnerUid;
     bool isLoading = false;
 
     showDialog(
@@ -931,6 +945,52 @@ class _SupplierDashboardState extends State<SupplierDashboard> {
                 crossAxisAlignment: CrossAxisAlignment.start,
                 mainAxisSize: MainAxisSize.min,
                 children: [
+                  DropdownButtonFormField<String>(
+                    value: selectedPartnerUid,
+                    decoration: InputDecoration(
+                      labelText: 'Assign Delivery Partner *',
+                      prefixIcon: const Icon(Icons.person_search_outlined),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(10),
+                      ),
+                    ),
+                    items: partners
+                        .map(
+                          (p) => DropdownMenuItem<String>(
+                            value: p.uid,
+                            child: Text(
+                              p.phone.isNotEmpty
+                                  ? '${p.name} (${p.phone})'
+                                  : p.name,
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ),
+                        )
+                        .toList(),
+                    onChanged: (value) {
+                      setS(() {
+                        selectedPartnerUid = value;
+                        final partner = partners.firstWhere(
+                          (p) => p.uid == value,
+                          orElse: () => const DeliveryPartnerOption(
+                            uid: '',
+                            name: '',
+                            phone: '',
+                            district: '',
+                          ),
+                        );
+                        if (partner.name.isNotEmpty) {
+                          driverNameCtrl.text = partner.name;
+                        }
+                        if (partner.phone.isNotEmpty) {
+                          driverPhoneCtrl.text = partner.phone;
+                        }
+                      });
+                    },
+                    validator: (value) =>
+                        (value == null || value.isEmpty) ? 'Required' : null,
+                  ),
+                  const SizedBox(height: 12),
                   Row(
                     children: [
                       const Icon(Icons.local_shipping_outlined,
@@ -1065,10 +1125,16 @@ class _SupplierDashboardState extends State<SupplierDashboard> {
                               if (!formKey.currentState!.validate()) return;
                               setS(() => isLoading = true);
                               try {
+                                final partner = partners.firstWhere(
+                                  (p) => p.uid == selectedPartnerUid,
+                                );
+
                                 await _service.dispatchOrders(
                                   orderIds: po.raeOrders
                                       .map((e) => e.orderUuid)
                                       .toList(),
+                                  deliveryPartnerUid: partner.uid,
+                                  deliveryPartnerName: partner.name,
                                   driverName: driverNameCtrl.text.trim(),
                                   driverPhone: driverPhoneCtrl.text.trim(),
                                   vehicleNumber: vehicleNoCtrl.text.trim(),
