@@ -551,20 +551,39 @@ class _OrderApprovalScreenState extends State<OrderApprovalScreen> {
           const Divider(height: 1, color: Color(0xFFF3F4F6)),
           Padding(
             padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
-            child: SizedBox(
-              width: double.infinity,
-              child: OutlinedButton.icon(
-                onPressed: () => _showOrderDetails(order),
-                icon: const Icon(Icons.remove_red_eye_outlined, size: 18),
-                label: const Text('View Details'),
-                style: OutlinedButton.styleFrom(
-                  foregroundColor: const Color(0xFF374151),
-                  padding: const EdgeInsets.symmetric(vertical: 12),
-                  side: const BorderSide(color: Color(0xFFD1D5DB)),
-                  shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(8)),
+            child: Row(
+              children: [
+                Expanded(
+                  child: OutlinedButton.icon(
+                    onPressed: () => _showOrderDetails(order),
+                    icon: const Icon(Icons.remove_red_eye_outlined, size: 18),
+                    label: const Text('View Details'),
+                    style: OutlinedButton.styleFrom(
+                      foregroundColor: const Color(0xFF374151),
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      side: const BorderSide(color: Color(0xFFD1D5DB)),
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8)),
+                    ),
+                  ),
                 ),
-              ),
+                const SizedBox(width: 8),
+                Expanded(
+                  flex: 2,
+                  child: ElevatedButton.icon(
+                    onPressed: () => _showAssignSupplierDialog(order),
+                    icon: const Icon(Icons.swap_horiz, size: 18),
+                    label: const Text('Assign / Reassign Supplier'),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: _blue,
+                      foregroundColor: Colors.white,
+                      padding: const EdgeInsets.symmetric(vertical: 12),
+                      shape: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(8)),
+                    ),
+                  ),
+                ),
+              ],
             ),
           ),
         ],
@@ -1142,6 +1161,142 @@ class _OrderApprovalScreenState extends State<OrderApprovalScreen> {
             ],
           ),
         ),
+      ),
+    );
+  }
+
+  Future<void> _showAssignSupplierDialog(OrderSummary order) async {
+    final suppliers = await _service.getSuppliers();
+
+    if (suppliers.isEmpty) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('No supplier accounts found. Create supplier profile first.'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+      return;
+    }
+
+    String? selectedUid = order.supplierUid;
+    bool assigning = false;
+
+    await showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) {
+          return AlertDialog(
+            title: Text('Assign Supplier for ${order.displayId}'),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                Text('${order.raeName} • ${order.district}'),
+                const SizedBox(height: 10),
+                DropdownButtonFormField<String>(
+                  value: suppliers.any((s) => s['uid'] == selectedUid)
+                      ? selectedUid
+                      : null,
+                  decoration: const InputDecoration(
+                    labelText: 'Supplier',
+                    border: OutlineInputBorder(),
+                  ),
+                  items: suppliers
+                      .map((s) => DropdownMenuItem<String>(
+                            value: s['uid'],
+                            child: Text(
+                              '${s['name'] ?? 'Supplier'}${(s['district'] ?? '').toString().isNotEmpty ? ' (${s['district']})' : ''}',
+                              overflow: TextOverflow.ellipsis,
+                            ),
+                          ))
+                      .toList(),
+                  onChanged: assigning
+                      ? null
+                      : (value) {
+                          setDialogState(() => selectedUid = value);
+                        },
+                ),
+                const SizedBox(height: 8),
+                const Text(
+                  'Use this when supplier reports stock unavailability and order must be redirected.',
+                  style: TextStyle(fontSize: 12, color: Color(0xFF6B7280)),
+                ),
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: assigning ? null : () => Navigator.pop(ctx),
+                child: const Text('Cancel'),
+              ),
+              ElevatedButton(
+                onPressed: assigning
+                    ? null
+                    : () async {
+                        if (selectedUid == null || selectedUid!.isEmpty) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: Text('Please select a supplier.'),
+                              backgroundColor: Colors.red,
+                            ),
+                          );
+                          return;
+                        }
+
+                        final selectedSupplier = suppliers.firstWhere(
+                          (s) => s['uid'] == selectedUid,
+                        );
+                        final supplierName =
+                            selectedSupplier['name'] ?? 'Supplier';
+
+                        setDialogState(() => assigning = true);
+                        try {
+                          await _service.approveBySupplier(
+                            order.id,
+                            selectedUid!,
+                            supplierName,
+                          );
+
+                          if (!mounted) return;
+                          Navigator.pop(ctx);
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(
+                                  '${order.displayId} assigned to $supplierName'),
+                              backgroundColor: _green,
+                            ),
+                          );
+                          _loadAll();
+                        } catch (e) {
+                          if (!mounted) return;
+                          setDialogState(() => assigning = false);
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text('Failed to assign supplier: $e'),
+                              backgroundColor: Colors.red,
+                            ),
+                          );
+                        }
+                      },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: _blue,
+                  foregroundColor: Colors.white,
+                ),
+                child: assigning
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
+                      )
+                    : const Text('Assign Supplier'),
+              ),
+            ],
+          );
+        },
       ),
     );
   }

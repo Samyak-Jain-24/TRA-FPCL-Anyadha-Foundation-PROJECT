@@ -509,6 +509,16 @@ class _SupplierDashboardState extends State<SupplierDashboard> {
                       color: _indigo,
                       onTap: () => _handleGenerateInvoices(po),
                     ),
+                  if (po.status == 'pending_invoices' ||
+                      po.status == 'ready_to_dispatch') ...[
+                    const SizedBox(height: 8),
+                    _actionButton(
+                      icon: Icons.warning_amber_rounded,
+                      label: 'Report Stock Unavailable to Admin',
+                      color: const Color(0xFFD97706),
+                      onTap: () => _showStockUnavailableDialog(context, po),
+                    ),
+                  ],
                   if (po.status == 'ready_to_dispatch')
                     _actionButton(
                       icon: Icons.local_shipping_outlined,
@@ -518,10 +528,10 @@ class _SupplierDashboardState extends State<SupplierDashboard> {
                     ),
                   if (po.status == 'dispatched')
                     _actionButton(
-                      icon: Icons.check_circle_outline,
-                      label: 'Mark as Delivered',
-                      color: _greenAccent,
-                      onTap: () => _handleMarkDelivered(po),
+                      icon: Icons.lock_clock_outlined,
+                      label: 'Await OTP Delivery Confirmation',
+                      color: const Color(0xFF0EA5E9),
+                      onTap: () => _showOtpDeliveryInfo(context),
                     ),
                   const SizedBox(height: 8),
                   _actionButton(
@@ -907,6 +917,131 @@ class _SupplierDashboardState extends State<SupplierDashboard> {
         );
       }
     }
+  }
+
+  void _showOtpDeliveryInfo(BuildContext context) {
+    showDialog(
+      context: context,
+      builder: (_) => AlertDialog(
+        title: const Text('Delivery Confirmation via OTP'),
+        content: const Text(
+          'This order is already dispatched with a delivery OTP. '
+          'Final delivery confirmation must be completed by the Delivery Partner '
+          'using OTP shared by the RAE in the Delivery Partner portal.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context),
+            child: const Text('OK'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _showStockUnavailableDialog(
+      BuildContext context, BulkPurchaseOrder po) async {
+    final reasonCtrl = TextEditingController();
+    bool isSubmitting = false;
+
+    await showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) => AlertDialog(
+          title: const Text('Report Stock Unavailable'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'Notify FPCL Admin to reassign ${po.raeOrders.length} order(s) from ${po.bulkPoId} to another supplier.',
+              ),
+              const SizedBox(height: 12),
+              TextField(
+                controller: reasonCtrl,
+                maxLines: 3,
+                decoration: const InputDecoration(
+                  labelText: 'Reason (required)',
+                  border: OutlineInputBorder(),
+                  hintText:
+                      'Example: NPK fertilizer stock depleted. New lot arrives next week.',
+                ),
+              ),
+            ],
+          ),
+          actions: [
+            TextButton(
+              onPressed: isSubmitting ? null : () => Navigator.pop(ctx),
+              child: const Text('Cancel'),
+            ),
+            ElevatedButton(
+              onPressed: isSubmitting
+                  ? null
+                  : () async {
+                      final reason = reasonCtrl.text.trim();
+                      if (reason.isEmpty) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text('Please enter the stock unavailability reason.'),
+                            backgroundColor: Colors.red,
+                          ),
+                        );
+                        return;
+                      }
+
+                      setDialogState(() => isSubmitting = true);
+                      try {
+                        final profile = await _service.getSupplierProfile(_uid);
+                        final supplierName =
+                            profile['name'] ?? (_firebaseUser?.phoneNumber ?? 'Supplier');
+
+                        await _service.reportStockUnavailable(
+                          orderIds: po.raeOrders.map((e) => e.orderUuid).toList(),
+                          supplierUid: _uid,
+                          supplierName: supplierName,
+                          reason: reason,
+                        );
+
+                        if (!mounted) return;
+                        Navigator.pop(ctx);
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          const SnackBar(
+                            content: Text(
+                                'Reported to Admin. Orders moved back for reassignment.'),
+                            backgroundColor: Color(0xFFD97706),
+                          ),
+                        );
+                        setState(() {});
+                      } catch (e) {
+                        if (!mounted) return;
+                        setDialogState(() => isSubmitting = false);
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text('Failed to report stock issue: $e'),
+                            backgroundColor: Colors.red,
+                          ),
+                        );
+                      }
+                    },
+              style: ElevatedButton.styleFrom(
+                backgroundColor: const Color(0xFFD97706),
+                foregroundColor: Colors.white,
+              ),
+              child: isSubmitting
+                  ? const SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        color: Colors.white,
+                      ),
+                    )
+                  : const Text('Report to Admin'),
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   Future<void> _showDispatchDialog(BuildContext context, BulkPurchaseOrder po) async {

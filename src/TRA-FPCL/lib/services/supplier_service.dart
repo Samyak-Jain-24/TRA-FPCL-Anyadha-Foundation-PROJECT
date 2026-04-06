@@ -473,10 +473,97 @@ class SupplierService {
 
   /// Mark an order as delivered.
   Future<void> markDelivered(String orderId) async {
+    final row = await _supabase
+        .from('orders')
+        .select('status, delivery_otp')
+        .eq('id', orderId)
+        .maybeSingle();
+
+    final status = row?['status']?.toString() ?? '';
+    final deliveryOtp = row?['delivery_otp']?.toString() ?? '';
+
+    // Do not allow manual supplier completion when OTP flow is active.
+    if (status == 'dispatched' && deliveryOtp.isNotEmpty) {
+      throw Exception(
+          'Delivery confirmation must be completed by Delivery Partner using RAE OTP.');
+    }
+
     await _supabase.from('orders').update({
       'status': 'delivered',
       'updated_at': DateTime.now().toIso8601String(),
     }).eq('id', orderId);
+  }
+
+  /// Supplier reports stock shortage and returns order(s) to admin for reassignment.
+  Future<void> reportStockUnavailable({
+    required List<String> orderIds,
+    required String supplierUid,
+    required String supplierName,
+    required String reason,
+  }) async {
+    final now = DateTime.now().toIso8601String();
+
+    for (final orderId in orderIds) {
+      final existing = await _supabase
+          .from('orders')
+          .select('notes')
+          .eq('id', orderId)
+          .maybeSingle();
+
+      Map<String, dynamic> notesMap = {};
+      final rawNotes = existing?['notes']?.toString() ?? '';
+      if (rawNotes.isNotEmpty) {
+        try {
+          final decoded = jsonDecode(rawNotes);
+          if (decoded is Map<String, dynamic>) {
+            notesMap = decoded;
+          }
+        } catch (_) {
+          notesMap['legacy_notes'] = rawNotes;
+        }
+      }
+
+      notesMap['stock_unavailable'] = true;
+      notesMap['stock_unavailable_reason'] = reason;
+      notesMap['stock_unavailable_reported_by_uid'] = supplierUid;
+      notesMap['stock_unavailable_reported_by_name'] = supplierName;
+      notesMap['stock_unavailable_reported_at'] = now;
+
+      await _supabase.from('orders').update({
+        // Send back to admin stage for supplier reassignment.
+        'status': 'admin_approved',
+        'supplier_uid': null,
+        'supplier_approved_by': null,
+        'supplier_approved_at': null,
+        'notes': jsonEncode(notesMap),
+        'updated_at': now,
+      }).eq('id', orderId);
+    }
+
+    // Notify all admin accounts that reassignment is required.
+    try {
+      final adminRows = await _supabase
+          .from('profiles')
+          .select('uid')
+          .eq('role', 'ADMIN');
+
+      for (final admin in (adminRows as List)) {
+        final adminUid = admin['uid']?.toString() ?? '';
+        if (adminUid.isEmpty) continue;
+
+        await _supabase.from('notifications').insert({
+          'user_uid': adminUid,
+          'title': 'Supplier stock unavailable',
+          'message':
+              '$supplierName reported stock unavailable for ${orderIds.length} order(s). Reassign supplier from Admin Approved queue.',
+          'type': 'warning',
+          'reference_type': 'order',
+          'created_at': now,
+        });
+      }
+    } catch (e) {
+      debugPrint('⚠️ SupplierService.reportStockUnavailable notify error: $e');
+    }
   }
 
   /// Mark all orders in bulk PO as invoice generated
