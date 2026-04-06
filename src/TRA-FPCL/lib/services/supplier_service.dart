@@ -173,6 +173,9 @@ class SupplierService {
   SupplierService._internal();
 
   final SupabaseClient _supabase = Supabase.instance.client;
+  static final RegExp _uuidPattern = RegExp(
+    r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-5][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$',
+  );
 
   Future<void> _assertDeliveryPartnerColumnExists() async {
     try {
@@ -183,6 +186,15 @@ class SupplierService {
     } catch (_) {
       throw Exception(
         'Missing DB column orders.delivery_partner_uid. Run SUPABASE_MIGRATION_DELIVERY_PARTNER_PORTAL.sql and refresh schema cache.',
+      );
+    }
+  }
+
+  void _assertRealOrderUuids(List<String> orderIds, {required String action}) {
+    final invalid = orderIds.where((id) => !_uuidPattern.hasMatch(id)).toList();
+    if (invalid.isNotEmpty) {
+      throw Exception(
+        'Cannot $action using demo/non-DB order IDs. Refresh supplier orders and use real UUID orders from database.',
       );
     }
   }
@@ -262,7 +274,7 @@ class SupplierService {
           .eq('supplier_uid', supplierUid)
           .order('created_at', ascending: false);
 
-      if ((rawOrders as List).isEmpty) return _demoOrders();
+      if ((rawOrders as List).isEmpty) return [];
 
       // Collect unique RAE uids
       final raeUids = rawOrders
@@ -377,7 +389,7 @@ class SupplierService {
       return result;
     } catch (e) {
       debugPrint('⚠️ SupplierService.getBulkOrders error: $e');
-      return _demoOrders();
+      return [];
     }
   }
 
@@ -468,6 +480,7 @@ class SupplierService {
     }
 
     await _assertDeliveryPartnerColumnExists();
+    _assertRealOrderUuids(orderIds, action: 'dispatch');
 
     final notesJson = jsonEncode({
       'invoice': true,
@@ -520,6 +533,8 @@ class SupplierService {
     required String supplierName,
     required String reason,
   }) async {
+    _assertRealOrderUuids(orderIds, action: 'report stock unavailable');
+
     final now = DateTime.now().toIso8601String();
 
     for (final orderId in orderIds) {
@@ -587,6 +602,8 @@ class SupplierService {
 
   /// Mark all orders in bulk PO as invoice generated
   Future<void> generateInvoices(List<String> orderIds) async {
+    _assertRealOrderUuids(orderIds, action: 'generate invoices');
+
     for (final oid in orderIds) {
       final row = await _supabase
           .from('orders')
