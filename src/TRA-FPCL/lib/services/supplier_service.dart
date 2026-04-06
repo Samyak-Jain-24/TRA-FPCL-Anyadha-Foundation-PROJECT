@@ -174,6 +174,19 @@ class SupplierService {
 
   final SupabaseClient _supabase = Supabase.instance.client;
 
+  Future<void> _assertDeliveryPartnerColumnExists() async {
+    try {
+      await _supabase
+          .from('orders')
+          .select('delivery_partner_uid')
+          .limit(1);
+    } catch (_) {
+      throw Exception(
+        'Missing DB column orders.delivery_partner_uid. Run SUPABASE_MIGRATION_DELIVERY_PARTNER_PORTAL.sql and refresh schema cache.',
+      );
+    }
+  }
+
   // ─── Profile ──────────────────────────────────────────────────────────────
 
   Future<Map<String, String>> getSupplierProfile(String uid) async {
@@ -450,6 +463,12 @@ class SupplierService {
     required String driverPhone,
     required String vehicleNumber,
   }) async {
+    if (deliveryPartnerUid.trim().isEmpty) {
+      throw Exception('Invalid delivery partner id: empty uid.');
+    }
+
+    await _assertDeliveryPartnerColumnExists();
+
     final notesJson = jsonEncode({
       'invoice': true,
       'driver': driverName,
