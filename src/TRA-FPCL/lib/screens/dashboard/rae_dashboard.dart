@@ -25,6 +25,16 @@ class RAEDashboard extends StatefulWidget {
 
 class _RAEDashboardState extends State<RAEDashboard> {
   static const _green = Color(0xFF2E9B33);
+  static const Set<String> _activeOrderStatuses = {
+    'pending',
+    'confirmed',
+    'sme_approved',
+    'payment_completed',
+    'admin_approved',
+    'supplier_approved',
+    'dispatched',
+    'shipped',
+  };
 
   final _supabase = Supabase.instance.client;
   final _fbUser = firebase_auth.FirebaseAuth.instance.currentUser;
@@ -123,22 +133,33 @@ class _RAEDashboardState extends State<RAEDashboard> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      TextLocalized('RAE Dashboard',
-                          style: TextStyle(
-                              color: Colors.white,
-                              fontSize: 18,
-                              fontWeight: FontWeight.bold)),
+                      TextLocalized(
+                        'RAE Dashboard',
+                        style: TextStyle(
+                          color: Colors.white,
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
                     ],
                   ),
                 ),
                 Stack(
                   children: [
                     IconButton(
-                      icon: const Icon(Icons.notifications_outlined,
-                          color: Colors.white, size: 26),
-                      onPressed: () => ScaffoldMessenger.of(context)
-                          .showSnackBar(const SnackBar(
-                              content: TextLocalized('Notifications – coming soon'))),
+                      icon: const Icon(
+                        Icons.notifications_outlined,
+                        color: Colors.white,
+                        size: 26,
+                      ),
+                      onPressed: () =>
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: TextLocalized(
+                                'Notifications – coming soon',
+                              ),
+                            ),
+                          ),
                     ),
                     Positioned(
                       top: 8,
@@ -147,18 +168,22 @@ class _RAEDashboardState extends State<RAEDashboard> {
                         width: 8,
                         height: 8,
                         decoration: const BoxDecoration(
-                            color: Colors.red, shape: BoxShape.circle),
+                          color: Colors.red,
+                          shape: BoxShape.circle,
+                        ),
                       ),
                     ),
                   ],
                 ),
                 IconButton(
-                  icon: const Icon(Icons.person_outline,
-                      color: Colors.white, size: 26),
+                  icon: const Icon(
+                    Icons.person_outline,
+                    color: Colors.white,
+                    size: 26,
+                  ),
                   onPressed: () => Navigator.push(
                     context,
-                    MaterialPageRoute(
-                        builder: (_) => const ProfileScreen()),
+                    MaterialPageRoute(builder: (_) => const ProfileScreen()),
                   ),
                 ),
               ],
@@ -168,9 +193,10 @@ class _RAEDashboardState extends State<RAEDashboard> {
             padding: const EdgeInsets.fromLTRB(16, 2, 16, 0),
             child: Align(
               alignment: Alignment.centerLeft,
-              child: TextLocalized('Welcome, $_raeName',
-                  style: const TextStyle(
-                      color: Colors.white70, fontSize: 13)),
+              child: TextLocalized(
+                'Welcome, $_raeName',
+                style: const TextStyle(color: Colors.white70, fontSize: 13),
+              ),
             ),
           ),
           const SizedBox(height: 16),
@@ -180,10 +206,7 @@ class _RAEDashboardState extends State<RAEDashboard> {
               final all = snapshot.data ?? [];
               final mine = all.where((o) => o['rae_uid'] == uid).toList();
               final active = mine
-                  .where((o) =>
-                      o['status'] == 'pending' ||
-                      o['status'] == 'confirmed' ||
-                      o['status'] == 'dispatched')
+                  .where((o) => _isActiveOrderStatus(o['status']?.toString()))
                   .length;
               final totalAmt = mine.fold<double>(
                 0,
@@ -222,16 +245,20 @@ class _RAEDashboardState extends State<RAEDashboard> {
         ),
         child: Column(
           children: [
-            TextLocalized(value,
-                style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold)),
+            TextLocalized(
+              value,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+              ),
+            ),
             const SizedBox(height: 2),
-            TextLocalized(label,
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                    color: Colors.white70, fontSize: 11)),
+            TextLocalized(
+              label,
+              textAlign: TextAlign.center,
+              style: const TextStyle(color: Colors.white70, fontSize: 11),
+            ),
           ],
         ),
       ),
@@ -248,10 +275,7 @@ class _RAEDashboardState extends State<RAEDashboard> {
         final all = snapshot.data ?? [];
         final mine = all.where((o) => o['rae_uid'] == uid).toList();
         final activeCount = mine
-            .where((o) =>
-                o['status'] == 'pending' ||
-                o['status'] == 'confirmed' ||
-                o['status'] == 'dispatched')
+            .where((o) => _isActiveOrderStatus(o['status']?.toString()))
             .length;
 
         final actions = [
@@ -303,20 +327,35 @@ class _RAEDashboardState extends State<RAEDashboard> {
               onTap: () {
                 final t = a['title'] as String;
                 if (t == 'Order Inputs') {
-                  Navigator.push(context,
-                      MaterialPageRoute(builder: (_) => const ProductCatalogScreen()));
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const ProductCatalogScreen(),
+                    ),
+                  );
                 } else if (t == 'Track Orders') {
-                  Navigator.push(context,
-                      MaterialPageRoute(builder: (_) => const TrackOrdersScreen()));
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const TrackOrdersScreen(),
+                    ),
+                  );
                 } else if (t == 'Advisory') {
-                  Navigator.push(context,
-                      MaterialPageRoute(builder: (_) => const RequestAdvisoryScreen()));
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const RequestAdvisoryScreen(),
+                    ),
+                  );
                 } else if (t == 'Earnings') {
-                  Navigator.push(context,
-                      MaterialPageRoute(builder: (_) => const EarningsScreen()));
+                  Navigator.push(
+                    context,
+                    MaterialPageRoute(builder: (_) => const EarningsScreen()),
+                  );
                 } else {
                   ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: TextLocalized('$t – coming soon')));
+                    SnackBar(content: TextLocalized('$t – coming soon')),
+                  );
                 }
               },
             );
@@ -358,8 +397,10 @@ class _RAEDashboardState extends State<RAEDashboard> {
                 Container(
                   width: 56,
                   height: 56,
-                  decoration:
-                      BoxDecoration(color: color, shape: BoxShape.circle),
+                  decoration: BoxDecoration(
+                    color: color,
+                    shape: BoxShape.circle,
+                  ),
                   child: Icon(icon, color: Colors.white, size: 28),
                 ),
                 if (badge != null)
@@ -369,25 +410,32 @@ class _RAEDashboardState extends State<RAEDashboard> {
                     child: Container(
                       padding: const EdgeInsets.all(4),
                       decoration: const BoxDecoration(
-                          color: Colors.red, shape: BoxShape.circle),
-                      child: TextLocalized(badge,
-                          style: const TextStyle(
-                              color: Colors.white,
-                              fontSize: 10,
-                              fontWeight: FontWeight.bold)),
+                        color: Colors.red,
+                        shape: BoxShape.circle,
+                      ),
+                      child: TextLocalized(
+                        badge,
+                        style: const TextStyle(
+                          color: Colors.white,
+                          fontSize: 10,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
                     ),
                   ),
               ],
             ),
             const SizedBox(height: 10),
-            TextLocalized(title,
-                style: const TextStyle(
-                    fontSize: 15, fontWeight: FontWeight.w700)),
+            TextLocalized(
+              title,
+              style: const TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
+            ),
             const SizedBox(height: 2),
-            TextLocalized(subtitle,
-                textAlign: TextAlign.center,
-                style: const TextStyle(
-                    fontSize: 11, color: Color(0xFF9E9E9E))),
+            TextLocalized(
+              subtitle,
+              textAlign: TextAlign.center,
+              style: const TextStyle(fontSize: 11, color: Color(0xFF9E9E9E)),
+            ),
           ],
         ),
       ),
@@ -403,16 +451,15 @@ class _RAEDashboardState extends State<RAEDashboard> {
       stream: FarmerService().farmersStream(uid),
       builder: (context, snapshot) {
         // Show loading state
-        if (snapshot.connectionState == ConnectionState.waiting && !snapshot.hasData) {
+        if (snapshot.connectionState == ConnectionState.waiting &&
+            !snapshot.hasData) {
           return Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
               color: Colors.white,
               borderRadius: BorderRadius.circular(14),
             ),
-            child: const Center(
-              child: CircularProgressIndicator(),
-            ),
+            child: const Center(child: CircularProgressIndicator()),
           );
         }
 
@@ -429,9 +476,11 @@ class _RAEDashboardState extends State<RAEDashboard> {
               children: [
                 const Icon(Icons.error_outline, color: Colors.red, size: 32),
                 const SizedBox(height: 8),
-                TextLocalized('Error loading farmers: ${snapshot.error}',
-                    textAlign: TextAlign.center,
-                    style: const TextStyle(fontSize: 12)),
+                TextLocalized(
+                  'Error loading farmers: ${snapshot.error}',
+                  textAlign: TextAlign.center,
+                  style: const TextStyle(fontSize: 12),
+                ),
               ],
             ),
           );
@@ -439,7 +488,7 @@ class _RAEDashboardState extends State<RAEDashboard> {
 
         final farmers = snapshot.data ?? [];
         print('📊 My Farmers: Displaying ${farmers.length} farmers');
-        
+
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
@@ -450,19 +499,24 @@ class _RAEDashboardState extends State<RAEDashboard> {
                   children: [
                     Icon(Icons.people, size: 18, color: Color(0xFF2E9B33)),
                     SizedBox(width: 8),
-                    TextLocalized('My Farmers',
-                        style: TextStyle(
-                            fontSize: 17, fontWeight: FontWeight.bold)),
+                    TextLocalized(
+                      'My Farmers',
+                      style: TextStyle(
+                        fontSize: 17,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
                   ],
                 ),
                 GestureDetector(
                   onTap: () => Navigator.push(
                     context,
-                    MaterialPageRoute(
-                        builder: (_) => const FarmerListScreen()),
+                    MaterialPageRoute(builder: (_) => const FarmerListScreen()),
                   ),
-                  child: const TextLocalized('View All',
-                      style: TextStyle(fontSize: 13, color: Color(0xFF2E9B33))),
+                  child: const TextLocalized(
+                    'View All',
+                    style: TextStyle(fontSize: 13, color: Color(0xFF2E9B33)),
+                  ),
                 ),
               ],
             ),
@@ -474,9 +528,10 @@ class _RAEDashboardState extends State<RAEDashboard> {
                 borderRadius: BorderRadius.circular(14),
                 boxShadow: [
                   BoxShadow(
-                      color: Colors.black.withOpacity(0.05),
-                      blurRadius: 8,
-                      offset: const Offset(0, 3)),
+                    color: Colors.black.withOpacity(0.05),
+                    blurRadius: 8,
+                    offset: const Offset(0, 3),
+                  ),
                 ],
               ),
               child: Column(
@@ -487,12 +542,16 @@ class _RAEDashboardState extends State<RAEDashboard> {
                       _farmerStatChip('${farmers.length}', 'Registered'),
                       const SizedBox(width: 12),
                       _farmerStatChip(
-                          '${farmers.map((f) => f.village).toSet().length}',
-                          'Villages'),
+                        '${farmers.map((f) => f.village).toSet().length}',
+                        'Villages',
+                      ),
                       const SizedBox(width: 12),
                       _farmerStatChip(
-                          farmers.fold<double>(0, (s, f) => s + f.totalLandArea).toStringAsFixed(0),
-                          'Acres'),
+                        farmers
+                            .fold<double>(0, (s, f) => s + f.totalLandArea)
+                            .toStringAsFixed(0),
+                        'Acres',
+                      ),
                     ],
                   ),
                   const SizedBox(height: 14),
@@ -502,7 +561,8 @@ class _RAEDashboardState extends State<RAEDashboard> {
                       onTap: () => Navigator.push(
                         context,
                         MaterialPageRoute(
-                            builder: (_) => const FarmerListScreen()),
+                          builder: (_) => const FarmerListScreen(),
+                        ),
                       ),
                       child: Container(
                         padding: const EdgeInsets.all(16),
@@ -516,48 +576,64 @@ class _RAEDashboardState extends State<RAEDashboard> {
                           children: [
                             Icon(Icons.person_add, color: Color(0xFF2E9B33)),
                             SizedBox(width: 8),
-                            TextLocalized('Register Your First Farmer',
-                                style: TextStyle(
-                                    color: Color(0xFF2E9B33),
-                                    fontWeight: FontWeight.w600)),
+                            TextLocalized(
+                              'Register Your First Farmer',
+                              style: TextStyle(
+                                color: Color(0xFF2E9B33),
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
                           ],
                         ),
                       ),
                     )
                   else
-                    ...farmers.take(3).map((f) => Padding(
-                          padding: const EdgeInsets.only(bottom: 8),
-                          child: Row(
-                            children: [
-                              CircleAvatar(
-                                radius: 16,
-                                backgroundColor: _green.withOpacity(0.12),
-                                child: TextLocalized(f.name.isNotEmpty ? f.name[0] : '?',
+                    ...farmers
+                        .take(3)
+                        .map(
+                          (f) => Padding(
+                            padding: const EdgeInsets.only(bottom: 8),
+                            child: Row(
+                              children: [
+                                CircleAvatar(
+                                  radius: 16,
+                                  backgroundColor: _green.withOpacity(0.12),
+                                  child: TextLocalized(
+                                    f.name.isNotEmpty ? f.name[0] : '?',
                                     style: TextStyle(
-                                        color: _green,
-                                        fontSize: 13,
-                                        fontWeight: FontWeight.bold)),
-                              ),
-                              const SizedBox(width: 10),
-                              Expanded(
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    TextLocalized(f.name,
+                                      color: _green,
+                                      fontSize: 13,
+                                      fontWeight: FontWeight.bold,
+                                    ),
+                                  ),
+                                ),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment:
+                                        CrossAxisAlignment.start,
+                                    children: [
+                                      TextLocalized(
+                                        f.name,
                                         style: const TextStyle(
-                                            fontSize: 14,
-                                            fontWeight: FontWeight.w600)),
-                                    TextLocalized(
+                                          fontSize: 14,
+                                          fontWeight: FontWeight.w600,
+                                        ),
+                                      ),
+                                      TextLocalized(
                                         '${f.village} • ${f.cropTypesString} • ${f.totalLandArea.toStringAsFixed(1)} acres',
                                         style: TextStyle(
-                                            fontSize: 11,
-                                            color: Colors.grey[500])),
-                                  ],
+                                          fontSize: 11,
+                                          color: Colors.grey[500],
+                                        ),
+                                      ),
+                                    ],
+                                  ),
                                 ),
-                              ),
-                            ],
+                              ],
+                            ),
                           ),
-                        )),
+                        ),
                 ],
               ),
             ),
@@ -571,11 +647,14 @@ class _RAEDashboardState extends State<RAEDashboard> {
     return Expanded(
       child: Column(
         children: [
-          TextLocalized(value,
-              style:
-                  const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
-          TextLocalized(label,
-              style: TextStyle(fontSize: 11, color: Colors.grey[500])),
+          TextLocalized(
+            value,
+            style: const TextStyle(fontSize: 20, fontWeight: FontWeight.bold),
+          ),
+          TextLocalized(
+            label,
+            style: TextStyle(fontSize: 11, color: Colors.grey[500]),
+          ),
         ],
       ),
     );
@@ -585,54 +664,58 @@ class _RAEDashboardState extends State<RAEDashboard> {
 
   Widget _buildMyConversationsSection() {
     final uid = _fbUser?.uid ?? '';
-    
+
     return StreamBuilder<List<Map<String, dynamic>>>(
-      stream: _supabase
-          .from('conversations')
-          .stream(primaryKey: ['id'])
-          .map((rows) {
-            // Filter conversations for this RAE
-            final filtered = rows.where((r) {
-              return r['rae_uid'] == uid && 
-                     r['status'] != null && 
-                     (r['status'] == 'active' || r['status'] == 'pending');
-            }).toList();
-            
-            // Sort by last message time
-            filtered.sort((a, b) {
-              final dateA = DateTime.tryParse(a['last_message_at']?.toString() ?? '') ?? DateTime.now();
-              final dateB = DateTime.tryParse(b['last_message_at']?.toString() ?? '') ?? DateTime.now();
-              return dateB.compareTo(dateA);
-            });
-            
-            return filtered;
-          }),
+      stream: _supabase.from('conversations').stream(primaryKey: ['id']).map((
+        rows,
+      ) {
+        // Filter conversations for this RAE
+        final filtered = rows.where((r) {
+          return r['rae_uid'] == uid &&
+              r['status'] != null &&
+              (r['status'] == 'active' || r['status'] == 'pending');
+        }).toList();
+
+        // Sort by last message time
+        filtered.sort((a, b) {
+          final dateA =
+              DateTime.tryParse(a['last_message_at']?.toString() ?? '') ??
+              DateTime.now();
+          final dateB =
+              DateTime.tryParse(b['last_message_at']?.toString() ?? '') ??
+              DateTime.now();
+          return dateB.compareTo(dateA);
+        });
+
+        return filtered;
+      }),
       builder: (context, snapshot) {
         final conversations = snapshot.data ?? [];
-        
+
         if (conversations.isEmpty) {
           return const SizedBox.shrink(); // Hide when no conversations
         }
-        
+
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             // Section header
             const Row(
               children: [
-                Icon(Icons.chat_bubble_outline, size: 18, color: Color(0xFF7B1FA2)),
+                Icon(
+                  Icons.chat_bubble_outline,
+                  size: 18,
+                  color: Color(0xFF7B1FA2),
+                ),
                 SizedBox(width: 8),
                 TextLocalized(
                   'My Advisory Conversations',
-                  style: TextStyle(
-                    fontSize: 17,
-                    fontWeight: FontWeight.bold,
-                  ),
+                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
                 ),
               ],
             ),
             const SizedBox(height: 12),
-            
+
             // Conversations list
             Container(
               decoration: BoxDecoration(
@@ -665,25 +748,31 @@ class _RAEDashboardState extends State<RAEDashboard> {
     final status = convo['status']?.toString() ?? 'pending';
     final isPending = status == 'pending';
     final lastMessage = convo['last_message']?.toString() ?? '';
-    final lastMessageAt = DateTime.tryParse(convo['last_message_at']?.toString() ?? '') ?? DateTime.now();
+    final lastMessageAt =
+        DateTime.tryParse(convo['last_message_at']?.toString() ?? '') ??
+        DateTime.now();
     final timeStr = _formatConversationTime(lastMessageAt);
-    
+
     // For pending, show status message
-    final displayTitle = isPending ? 'Waiting for SME to accept...' : 'Advisory with SME';
+    final displayTitle = isPending
+        ? 'Waiting for SME to accept...'
+        : 'Advisory with SME';
     final displayMessage = isPending ? lastMessage : lastMessage;
-    
+
     return InkWell(
       onTap: () {
         if (isPending) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
-              content: TextLocalized('Waiting for an SME to accept your request...'),
+              content: TextLocalized(
+                'Waiting for an SME to accept your request...',
+              ),
               backgroundColor: Colors.orange,
             ),
           );
           return;
         }
-        
+
         // Navigate to chat screen
         Navigator.push(
           context,
@@ -716,8 +805,8 @@ class _RAEDashboardState extends State<RAEDashboard> {
               width: 48,
               height: 48,
               decoration: BoxDecoration(
-                color: isPending 
-                    ? Colors.orange.shade100 
+                color: isPending
+                    ? Colors.orange.shade100
                     : const Color(0xFF7B1FA2).withOpacity(0.1),
                 shape: BoxShape.circle,
               ),
@@ -728,7 +817,7 @@ class _RAEDashboardState extends State<RAEDashboard> {
               ),
             ),
             const SizedBox(width: 12),
-            
+
             // Content
             Expanded(
               child: Column(
@@ -742,7 +831,9 @@ class _RAEDashboardState extends State<RAEDashboard> {
                           style: TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.w600,
-                            color: isPending ? Colors.orange.shade800 : Colors.black87,
+                            color: isPending
+                                ? Colors.orange.shade800
+                                : Colors.black87,
                           ),
                           overflow: TextOverflow.ellipsis,
                         ),
@@ -750,7 +841,10 @@ class _RAEDashboardState extends State<RAEDashboard> {
                       if (isPending) ...[
                         const SizedBox(width: 8),
                         Container(
-                          padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
+                          padding: const EdgeInsets.symmetric(
+                            horizontal: 8,
+                            vertical: 2,
+                          ),
                           decoration: BoxDecoration(
                             color: Colors.orange,
                             borderRadius: BorderRadius.circular(12),
@@ -770,30 +864,21 @@ class _RAEDashboardState extends State<RAEDashboard> {
                   const SizedBox(height: 4),
                   TextLocalized(
                     displayMessage,
-                    style: TextStyle(
-                      fontSize: 13,
-                      color: Colors.grey[600],
-                    ),
+                    style: TextStyle(fontSize: 13, color: Colors.grey[600]),
                     maxLines: 2,
                     overflow: TextOverflow.ellipsis,
                   ),
                   const SizedBox(height: 4),
                   TextLocalized(
                     timeStr,
-                    style: TextStyle(
-                      fontSize: 11,
-                      color: Colors.grey[400],
-                    ),
+                    style: TextStyle(fontSize: 11, color: Colors.grey[400]),
                   ),
                 ],
               ),
             ),
-            
+
             // Arrow
-            Icon(
-              Icons.chevron_right,
-              color: Colors.grey[400],
-            ),
+            Icon(Icons.chevron_right, color: Colors.grey[400]),
           ],
         ),
       ),
@@ -803,12 +888,12 @@ class _RAEDashboardState extends State<RAEDashboard> {
   String _formatConversationTime(DateTime date) {
     final now = DateTime.now();
     final diff = now.difference(date);
-    
+
     if (diff.inMinutes < 1) return 'Just now';
     if (diff.inMinutes < 60) return '${diff.inMinutes}m ago';
     if (diff.inHours < 24) return '${diff.inHours}h ago';
     if (diff.inDays < 7) return '${diff.inDays}d ago';
-    
+
     return '${date.day}/${date.month}/${date.year}';
   }
 
@@ -822,11 +907,13 @@ class _RAEDashboardState extends State<RAEDashboard> {
         final all = snapshot.data ?? [];
         // Only show dispatched orders for this RAE that still have a delivery_otp
         final dispatched = all
-            .where((o) =>
-                o['rae_uid'] == uid &&
-                o['status'] == 'dispatched' &&
-                o['delivery_otp'] != null &&
-                o['delivery_otp'].toString().isNotEmpty)
+            .where(
+              (o) =>
+                  o['rae_uid'] == uid &&
+                  o['status'] == 'dispatched' &&
+                  o['delivery_otp'] != null &&
+                  o['delivery_otp'].toString().isNotEmpty,
+            )
             .toList();
 
         if (dispatched.isEmpty) return const SizedBox.shrink();
@@ -836,14 +923,15 @@ class _RAEDashboardState extends State<RAEDashboard> {
           children: [
             const Row(
               children: [
-                Icon(Icons.local_shipping_outlined,
-                    size: 18, color: Color(0xFFE65100)),
+                Icon(
+                  Icons.local_shipping_outlined,
+                  size: 18,
+                  color: Color(0xFFE65100),
+                ),
                 SizedBox(width: 8),
                 TextLocalized(
                   'Share OTP with Delivery Partner',
-                  style: TextStyle(
-                      fontSize: 17,
-                      fontWeight: FontWeight.bold),
+                  style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
                 ),
               ],
             ),
@@ -886,21 +974,24 @@ class _RAEDashboardState extends State<RAEDashboard> {
         children: [
           Row(
             children: [
-              const Icon(Icons.local_shipping_outlined,
-                  color: Colors.white, size: 20),
+              const Icon(
+                Icons.local_shipping_outlined,
+                color: Colors.white,
+                size: 20,
+              ),
               const SizedBox(width: 8),
               TextLocalized(
                 '$displayId — In Transit',
                 style: const TextStyle(
-                    color: Colors.white,
-                    fontSize: 14,
-                    fontWeight: FontWeight.w600),
+                  color: Colors.white,
+                  fontSize: 14,
+                  fontWeight: FontWeight.w600,
+                ),
               ),
               const Spacer(),
               TextLocalized(
                 '₹${amount >= 1000 ? '${(amount / 1000).toStringAsFixed(1)}K' : amount.toStringAsFixed(0)}',
-                style: const TextStyle(
-                    color: Colors.white70, fontSize: 13),
+                style: const TextStyle(color: Colors.white70, fontSize: 13),
               ),
             ],
           ),
@@ -913,8 +1004,7 @@ class _RAEDashboardState extends State<RAEDashboard> {
           // OTP display
           Container(
             width: double.infinity,
-            padding: const EdgeInsets.symmetric(
-                vertical: 14, horizontal: 16),
+            padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
             decoration: BoxDecoration(
               color: Colors.white.withOpacity(0.15),
               borderRadius: BorderRadius.circular(10),
@@ -930,9 +1020,7 @@ class _RAEDashboardState extends State<RAEDashboard> {
                     fontSize: 36,
                     fontWeight: FontWeight.bold,
                     letterSpacing: 10,
-                    fontFeatures: [
-                      FontFeature.tabularFigures(),
-                    ],
+                    fontFeatures: [FontFeature.tabularFigures()],
                   ),
                 ),
                 const SizedBox(width: 12),
@@ -952,8 +1040,11 @@ class _RAEDashboardState extends State<RAEDashboard> {
                       color: Colors.white.withOpacity(0.2),
                       borderRadius: BorderRadius.circular(8),
                     ),
-                    child: const Icon(Icons.copy,
-                        color: Colors.white, size: 18),
+                    child: const Icon(
+                      Icons.copy,
+                      color: Colors.white,
+                      size: 18,
+                    ),
                   ),
                 ),
               ],
@@ -980,18 +1071,24 @@ class _RAEDashboardState extends State<RAEDashboard> {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            const TextLocalized('Recent Alerts',
-                style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
+            const TextLocalized(
+              'Recent Alerts',
+              style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
+            ),
             Row(
               children: [
-                const Icon(Icons.notifications_outlined,
-                    size: 18, color: Color(0xFF9E9E9E)),
+                const Icon(
+                  Icons.notifications_outlined,
+                  size: 18,
+                  color: Color(0xFF9E9E9E),
+                ),
                 const SizedBox(width: 4),
                 GestureDetector(
                   onTap: () {},
-                  child: const TextLocalized('View All',
-                      style: TextStyle(
-                          fontSize: 13, color: Color(0xFF2E9B33))),
+                  child: const TextLocalized(
+                    'View All',
+                    style: TextStyle(fontSize: 13, color: Color(0xFF2E9B33)),
+                  ),
                 ),
               ],
             ),
@@ -999,13 +1096,10 @@ class _RAEDashboardState extends State<RAEDashboard> {
         ),
         const SizedBox(height: 10),
         StreamBuilder<List<Map<String, dynamic>>>(
-          stream:
-              _supabase.from('notifications').stream(primaryKey: ['id']),
+          stream: _supabase.from('notifications').stream(primaryKey: ['id']),
           builder: (context, snapshot) {
             final all = snapshot.data ?? [];
-            final mine = all
-                .where((n) => n['user_uid'] == uid)
-                .toList()
+            final mine = all.where((n) => n['user_uid'] == uid).toList()
               ..sort((a, b) {
                 final da =
                     DateTime.tryParse(a['created_at'] ?? '') ?? DateTime.now();
@@ -1022,9 +1116,13 @@ class _RAEDashboardState extends State<RAEDashboard> {
                 : mine.take(3).toList();
             return Column(
               children: items
-                  .map((n) => _alertRow(n['message']?.toString() ??
-                      n['title']?.toString() ??
-                      'Notification'))
+                  .map(
+                    (n) => _alertRow(
+                      n['message']?.toString() ??
+                          n['title']?.toString() ??
+                          'Notification',
+                    ),
+                  )
                   .toList(),
             );
           },
@@ -1042,9 +1140,10 @@ class _RAEDashboardState extends State<RAEDashboard> {
         borderRadius: BorderRadius.circular(10),
         boxShadow: [
           BoxShadow(
-              color: Colors.black.withOpacity(0.04),
-              blurRadius: 6,
-              offset: const Offset(0, 2)),
+            color: Colors.black.withOpacity(0.04),
+            blurRadius: 6,
+            offset: const Offset(0, 2),
+          ),
         ],
       ),
       child: Row(
@@ -1053,14 +1152,16 @@ class _RAEDashboardState extends State<RAEDashboard> {
             width: 3,
             height: 36,
             decoration: BoxDecoration(
-                color: const Color(0xFF1565C0),
-                borderRadius: BorderRadius.circular(2)),
+              color: const Color(0xFF1565C0),
+              borderRadius: BorderRadius.circular(2),
+            ),
           ),
           const SizedBox(width: 12),
           Expanded(
-            child: TextLocalized(message,
-                style: const TextStyle(
-                    fontSize: 13, color: Color(0xFF333333))),
+            child: TextLocalized(
+              message,
+              style: const TextStyle(fontSize: 13, color: Color(0xFF333333)),
+            ),
           ),
         ],
       ),
@@ -1095,22 +1196,35 @@ class _RAEDashboardState extends State<RAEDashboard> {
                   children: [
                     const Row(
                       children: [
-                        Icon(Icons.campaign, size: 18, color: Color(0xFF7B1FA2)),
+                        Icon(
+                          Icons.campaign,
+                          size: 18,
+                          color: Color(0xFF7B1FA2),
+                        ),
                         SizedBox(width: 8),
-                        TextLocalized('District Advisories',
-                            style: TextStyle(
-                                fontSize: 17, fontWeight: FontWeight.bold)),
+                        TextLocalized(
+                          'District Advisories',
+                          style: TextStyle(
+                            fontSize: 17,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
                       ],
                     ),
                     GestureDetector(
                       onTap: () => Navigator.push(
                         context,
                         MaterialPageRoute(
-                            builder: (_) => const RaeAdvisoriesScreen()),
+                          builder: (_) => const RaeAdvisoriesScreen(),
+                        ),
                       ),
-                      child: const TextLocalized('View All',
-                          style:
-                              TextStyle(fontSize: 13, color: Color(0xFF2E9B33))),
+                      child: const TextLocalized(
+                        'View All',
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: Color(0xFF2E9B33),
+                        ),
+                      ),
                     ),
                   ],
                 ),
@@ -1132,7 +1246,8 @@ class _RAEDashboardState extends State<RAEDashboard> {
                     onTap: () => Navigator.push(
                       context,
                       MaterialPageRoute(
-                          builder: (_) => const RaeAdvisoriesScreen()),
+                        builder: (_) => const RaeAdvisoriesScreen(),
+                      ),
                     ),
                     child: Container(
                       margin: const EdgeInsets.only(bottom: 10),
@@ -1141,14 +1256,14 @@ class _RAEDashboardState extends State<RAEDashboard> {
                         color: Colors.white,
                         borderRadius: BorderRadius.circular(12),
                         border: const Border(
-                          left: BorderSide(
-                              color: Color(0xFF7B1FA2), width: 4),
+                          left: BorderSide(color: Color(0xFF7B1FA2), width: 4),
                         ),
                         boxShadow: [
                           BoxShadow(
-                              color: Colors.black.withOpacity(0.04),
-                              blurRadius: 6,
-                              offset: const Offset(0, 2)),
+                            color: Colors.black.withOpacity(0.04),
+                            blurRadius: 6,
+                            offset: const Offset(0, 2),
+                          ),
                         ],
                       ),
                       child: Column(
@@ -1157,24 +1272,33 @@ class _RAEDashboardState extends State<RAEDashboard> {
                           Row(
                             children: [
                               Expanded(
-                                child: TextLocalized(a.title,
-                                    style: const TextStyle(
-                                        fontSize: 15,
-                                        fontWeight: FontWeight.w600)),
+                                child: TextLocalized(
+                                  a.title,
+                                  style: const TextStyle(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.w600,
+                                  ),
+                                ),
                               ),
-                              TextLocalized(timeStr,
-                                  style: TextStyle(
-                                      fontSize: 11,
-                                      color: Colors.grey[400])),
+                              TextLocalized(
+                                timeStr,
+                                style: TextStyle(
+                                  fontSize: 11,
+                                  color: Colors.grey[400],
+                                ),
+                              ),
                             ],
                           ),
                           const SizedBox(height: 6),
-                          TextLocalized(a.content,
-                              maxLines: 2,
-                              overflow: TextOverflow.ellipsis,
-                              style: TextStyle(
-                                  fontSize: 13,
-                                  color: Colors.grey[600])),
+                          TextLocalized(
+                            a.content,
+                            maxLines: 2,
+                            overflow: TextOverflow.ellipsis,
+                            style: TextStyle(
+                              fontSize: 13,
+                              color: Colors.grey[600],
+                            ),
+                          ),
                         ],
                       ),
                     ),
@@ -1198,17 +1322,19 @@ class _RAEDashboardState extends State<RAEDashboard> {
         borderRadius: BorderRadius.circular(14),
         boxShadow: [
           BoxShadow(
-              color: Colors.black.withOpacity(0.05),
-              blurRadius: 8,
-              offset: const Offset(0, 3)),
+            color: Colors.black.withOpacity(0.05),
+            blurRadius: 8,
+            offset: const Offset(0, 3),
+          ),
         ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const TextLocalized('Quick Actions',
-              style:
-                  TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+          const TextLocalized(
+            'Quick Actions',
+            style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
+          ),
           const SizedBox(height: 12),
           Row(
             children: [
@@ -1217,13 +1343,16 @@ class _RAEDashboardState extends State<RAEDashboard> {
                   icon: const Icon(Icons.add_shopping_cart, size: 18),
                   label: const TextLocalized('New Order'),
                   onPressed: () => Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                          builder: (_) => const ProductCatalogScreen())),
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const ProductCatalogScreen(),
+                    ),
+                  ),
                   style: OutlinedButton.styleFrom(
                     padding: const EdgeInsets.symmetric(vertical: 12),
                     shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10)),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
                   ),
                 ),
               ),
@@ -1233,13 +1362,16 @@ class _RAEDashboardState extends State<RAEDashboard> {
                   icon: const Icon(Icons.shopping_cart_outlined, size: 18),
                   label: const TextLocalized('View Cart'),
                   onPressed: () => Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                          builder: (_) => const ShoppingCartScreen())),
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const ShoppingCartScreen(),
+                    ),
+                  ),
                   style: OutlinedButton.styleFrom(
                     padding: const EdgeInsets.symmetric(vertical: 12),
                     shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10)),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
                   ),
                 ),
               ),
@@ -1260,32 +1392,42 @@ class _RAEDashboardState extends State<RAEDashboard> {
         if (_fabOpen) ...[
           _fabOption(context, Icons.add_shopping_cart, 'New Order', () {
             setState(() => _fabOpen = false);
-            Navigator.push(context,
-                MaterialPageRoute(builder: (_) => const ProductCatalogScreen()));
+            Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const ProductCatalogScreen()),
+            );
           }),
           const SizedBox(height: 8),
           _fabOption(context, Icons.inventory_2_outlined, 'Track Orders', () {
             setState(() => _fabOpen = false);
-            Navigator.push(context,
-                MaterialPageRoute(builder: (_) => const TrackOrdersScreen()));
+            Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const TrackOrdersScreen()),
+            );
           }),
           const SizedBox(height: 8),
           _fabOption(context, Icons.trending_up, 'Earnings', () {
             setState(() => _fabOpen = false);
-            Navigator.push(context,
-                MaterialPageRoute(builder: (_) => const EarningsScreen()));
+            Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const EarningsScreen()),
+            );
           }),
           const SizedBox(height: 8),
           _fabOption(context, Icons.people, 'My Farmers', () {
             setState(() => _fabOpen = false);
-            Navigator.push(context,
-                MaterialPageRoute(builder: (_) => const FarmerListScreen()));
+            Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const FarmerListScreen()),
+            );
           }),
           const SizedBox(height: 8),
           _fabOption(context, Icons.manage_accounts_outlined, 'My Profile', () {
             setState(() => _fabOpen = false);
-            Navigator.push(context,
-                MaterialPageRoute(builder: (_) => const ProfileScreen()));
+            Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const ProfileScreen()),
+            );
           }),
           const SizedBox(height: 8),
           _fabOption(context, Icons.logout, 'Sign Out', () async {
@@ -1297,28 +1439,31 @@ class _RAEDashboardState extends State<RAEDashboard> {
         FloatingActionButton(
           onPressed: () => setState(() => _fabOpen = !_fabOpen),
           backgroundColor: _green,
-          child:
-              Icon(_fabOpen ? Icons.close : Icons.menu, color: Colors.white),
+          child: Icon(_fabOpen ? Icons.close : Icons.menu, color: Colors.white),
         ),
       ],
     );
   }
 
-  Widget _fabOption(BuildContext context, IconData icon, String label,
-      VoidCallback onTap) {
+  Widget _fabOption(
+    BuildContext context,
+    IconData icon,
+    String label,
+    VoidCallback onTap,
+  ) {
     return GestureDetector(
       onTap: onTap,
       child: Container(
-        padding:
-            const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
         decoration: BoxDecoration(
           color: Colors.white,
           borderRadius: BorderRadius.circular(10),
           boxShadow: [
             BoxShadow(
-                color: Colors.black.withOpacity(0.1),
-                blurRadius: 6,
-                offset: const Offset(0, 2)),
+              color: Colors.black.withOpacity(0.1),
+              blurRadius: 6,
+              offset: const Offset(0, 2),
+            ),
           ],
         ),
         child: Row(
@@ -1326,9 +1471,10 @@ class _RAEDashboardState extends State<RAEDashboard> {
           children: [
             Icon(icon, size: 18, color: _green),
             const SizedBox(width: 8),
-            TextLocalized(label,
-                style: const TextStyle(
-                    fontSize: 13, fontWeight: FontWeight.w600)),
+            TextLocalized(
+              label,
+              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+            ),
           ],
         ),
       ),
@@ -1339,8 +1485,8 @@ class _RAEDashboardState extends State<RAEDashboard> {
     showModalBottomSheet(
       context: context,
       shape: const RoundedRectangleBorder(
-          borderRadius:
-              BorderRadius.vertical(top: Radius.circular(20))),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
       builder: (_) => Padding(
         padding: const EdgeInsets.all(20),
         child: Column(
@@ -1359,16 +1505,17 @@ class _RAEDashboardState extends State<RAEDashboard> {
                 Navigator.pop(context);
                 Navigator.push(
                   context,
-                  MaterialPageRoute(
-                      builder: (_) => const ProfileScreen()),
+                  MaterialPageRoute(builder: (_) => const ProfileScreen()),
                 );
               },
             ),
             const Divider(),
             ListTile(
               leading: const Icon(Icons.logout, color: Colors.red),
-              title: const TextLocalized('Sign Out',
-                  style: TextStyle(color: Colors.red)),
+              title: const TextLocalized(
+                'Sign Out',
+                style: TextStyle(color: Colors.red),
+              ),
               onTap: () async {
                 Navigator.pop(context);
                 await AuthService().signOut();
@@ -1385,4 +1532,7 @@ class _RAEDashboardState extends State<RAEDashboard> {
     if (v >= 1000) return '${(v / 1000).toStringAsFixed(1)}K';
     return v.toStringAsFixed(0);
   }
+
+  bool _isActiveOrderStatus(String? status) =>
+      status != null && _activeOrderStatuses.contains(status);
 }

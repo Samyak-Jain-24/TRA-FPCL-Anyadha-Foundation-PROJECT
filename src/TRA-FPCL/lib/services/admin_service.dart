@@ -337,13 +337,13 @@ class AdminService {
       ).toIso8601String();
 
       final results = await Future.wait([
-        // Pending orders
-        _supabase.from('orders').select('id').eq('status', 'pending'),
-        // Approved today (status changed from pending → confirmed today)
+        // Orders waiting for admin approval
+        _supabase.from('orders').select('id').eq('status', 'payment_completed'),
+        // Approved today by admin
         _supabase
             .from('orders')
             .select('id')
-            .eq('status', 'confirmed')
+            .eq('status', 'admin_approved')
             .gte('updated_at', todayStart),
         // Active RAEs (RAEs who have placed at least one order)
         _supabase.from('orders').select('rae_uid'),
@@ -380,7 +380,10 @@ class AdminService {
   // ─── Pending Approvals (used in dashboard preview) ───────────────────────
 
   Future<List<OrderSummary>> getPendingOrders({int limit = 5}) async {
-    return _loadOrdersWithSchemaFallback(status: 'pending', limit: limit);
+    return _loadOrdersWithSchemaFallback(
+      status: 'payment_completed',
+      limit: limit,
+    );
   }
 
   // ─── All Orders (for Order Approval screen) ───────────────────────────────

@@ -72,15 +72,28 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
       _driverName = 'Raju Yadav';
       _vehicleNumber = 'TS09 AB 1234';
       _items = [
-        {'product_name': 'DAP Fertilizer', 'quantity': 2, 'price_per_unit': 1200.0, 'total_price': 2400.0},
-        {'product_name': 'Urea', 'quantity': 3, 'price_per_unit': 580.0, 'total_price': 1740.0},
+        {
+          'product_name': 'DAP Fertilizer',
+          'quantity': 2,
+          'price_per_unit': 1200.0,
+          'total_price': 2400.0,
+        },
+        {
+          'product_name': 'Urea',
+          'quantity': 3,
+          'price_per_unit': 580.0,
+          'total_price': 1740.0,
+        },
       ];
       _loading = false;
     });
   }
 
   Future<void> _loadOrder() async {
-    setState(() { _loading = true; _error = null; });
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
     try {
       // Fetch order row
       final order = await _supabase
@@ -90,7 +103,10 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
           .maybeSingle();
 
       if (order == null) {
-        setState(() { _error = 'Order not found.'; _loading = false; });
+        setState(() {
+          _error = 'Order not found.';
+          _loading = false;
+        });
         return;
       }
 
@@ -104,32 +120,68 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
       final notes = order['notes']?.toString() ?? '';
       String? approvedBy, approvedAt, supplierName, driverName, vehicleNumber;
       if (notes.isNotEmpty) {
-        approvedBy = RegExp(r'"approved_by":"([^"]+)"').firstMatch(notes)?.group(1);
-        approvedAt = RegExp(r'"approved_at":"([^"]+)"').firstMatch(notes)?.group(1);
-        final rawSupplier = RegExp(r'"supplier_name":"([^"]*)"').firstMatch(notes)?.group(1);
+        approvedBy = RegExp(
+          r'"approved_by":"([^"]+)"',
+        ).firstMatch(notes)?.group(1);
+        approvedAt = RegExp(
+          r'"approved_at":"([^"]+)"',
+        ).firstMatch(notes)?.group(1);
+        final rawSupplier = RegExp(
+          r'"supplier_name":"([^"]*)"',
+        ).firstMatch(notes)?.group(1);
         supplierName = (rawSupplier?.isNotEmpty == true) ? rawSupplier : null;
         driverName = RegExp(r'"driver":"([^"]*)"').firstMatch(notes)?.group(1);
-        vehicleNumber = RegExp(r'"vehicle":"([^"]*)"').firstMatch(notes)?.group(1);
+        vehicleNumber = RegExp(
+          r'"vehicle":"([^"]*)"',
+        ).firstMatch(notes)?.group(1);
       }
 
       if (mounted) {
+        final smeApprovedBy = order['sme_approved_by']?.toString();
+        final smeApprovedAt = order['sme_approved_at']?.toString();
+        final adminApprovedBy = order['admin_approved_by']?.toString();
+        final adminApprovedAt = order['admin_approved_at']?.toString();
+        final supplierApprovedBy = order['supplier_approved_by']?.toString();
+        final dispatchedAt = order['dispatched_at']?.toString();
+        final approvalTs =
+            adminApprovedAt ??
+            dispatchedAt ??
+            order['payment_completed_at']?.toString() ??
+            order['supplier_approved_at']?.toString() ??
+            smeApprovedAt ??
+            approvedAt ??
+            '';
+        final formattedApprovalTs = approvalTs.isEmpty
+            ? null
+            : _fmtIso(approvalTs);
+
         setState(() {
           _status = order['status']?.toString() ?? 'pending';
           _createdAt = _fmtIso(order['created_at']?.toString() ?? '');
           _subtotal = (order['subtotal'] as num?)?.toDouble() ?? 0;
           _gstAmount = (order['gst_amount'] as num?)?.toDouble() ?? 0;
           _totalAmount = (order['total_amount'] as num?)?.toDouble() ?? 0;
-          _approvedBy = approvedBy;
-          _approvedAt = approvedAt != null ? _fmtIso(approvedAt) : null;
-          _supplierName = supplierName;
+          _approvedBy =
+              adminApprovedBy ??
+              supplierApprovedBy ??
+              smeApprovedBy ??
+              approvedBy;
+          _approvedAt = formattedApprovalTs;
+          _supplierName = supplierName ?? supplierApprovedBy;
           _driverName = driverName;
           _vehicleNumber = vehicleNumber;
-          _items = (itemRows as List).map((r) => Map<String, dynamic>.from(r)).toList();
+          _items = (itemRows as List)
+              .map((r) => Map<String, dynamic>.from(r))
+              .toList();
           _loading = false;
         });
       }
     } catch (e) {
-      if (mounted) setState(() { _error = e.toString(); _loading = false; });
+      if (mounted)
+        setState(() {
+          _error = e.toString();
+          _loading = false;
+        });
     }
   }
 
@@ -137,12 +189,26 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
 
   int get _currentStep {
     switch (_status) {
-      case 'pending': return 0;
-      case 'confirmed': return 1;
-      case 'dispatched': return 2;
-      case 'delivered': return 3;
-      case 'cancelled': return -1;
-      default: return 0;
+      case 'pending':
+        return 0;
+      case 'confirmed':
+        return 3;
+      case 'sme_approved':
+        return 1;
+      case 'payment_completed':
+        return 2;
+      case 'admin_approved':
+      case 'supplier_approved':
+        return 3;
+      case 'dispatched':
+      case 'shipped':
+        return 4;
+      case 'delivered':
+        return 5;
+      case 'cancelled':
+        return -1;
+      default:
+        return 0;
     }
   }
 
@@ -168,14 +234,23 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                     child: Column(
                       mainAxisSize: MainAxisSize.min,
                       children: [
-                        const Icon(Icons.error_outline, size: 48, color: Colors.red),
+                        const Icon(
+                          Icons.error_outline,
+                          size: 48,
+                          color: Colors.red,
+                        ),
                         const SizedBox(height: 12),
                         TextLocalized(_error!, textAlign: TextAlign.center),
                         const SizedBox(height: 16),
                         ElevatedButton(
                           onPressed: _loadOrder,
-                          style: ElevatedButton.styleFrom(backgroundColor: _green),
-                          child: const TextLocalized('Retry', style: TextStyle(color: Colors.white)),
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: _green,
+                          ),
+                          child: const TextLocalized(
+                            'Retry',
+                            style: TextStyle(color: Colors.white),
+                          ),
                         ),
                       ],
                     ),
@@ -232,9 +307,10 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                 TextLocalized(
                   widget.displayId,
                   style: const TextStyle(
-                      color: Colors.white,
-                      fontSize: 18,
-                      fontWeight: FontWeight.bold),
+                    color: Colors.white,
+                    fontSize: 18,
+                    fontWeight: FontWeight.bold,
+                  ),
                 ),
                 if (_createdAt.isNotEmpty)
                   TextLocalized(
@@ -262,9 +338,10 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
       child: TextLocalized(
         label,
         style: const TextStyle(
-            color: Colors.white,
-            fontSize: 11,
-            fontWeight: FontWeight.w600),
+          color: Colors.white,
+          fontSize: 11,
+          fontWeight: FontWeight.w600,
+        ),
       ),
     );
   }
@@ -285,8 +362,10 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
           children: [
             Icon(Icons.cancel_outlined, color: Colors.red, size: 22),
             SizedBox(width: 8),
-            TextLocalized('This order was cancelled.',
-                style: TextStyle(color: Colors.red, fontWeight: FontWeight.w600)),
+            TextLocalized(
+              'This order was cancelled.',
+              style: TextStyle(color: Colors.red, fontWeight: FontWeight.w600),
+            ),
           ],
         ),
       );
@@ -299,10 +378,20 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
         detail: _createdAt.isNotEmpty ? 'Order placed $_createdAt' : null,
       ),
       _StepData(
-        label: 'Approved',
-        icon: Icons.check_circle_outline,
-        detail: _approvedBy != null
-            ? 'By $_approvedBy${_approvedAt != null ? ' on $_approvedAt' : ''}'
+        label: 'SME',
+        icon: Icons.verified_user_outlined,
+        detail: _status == 'sme_approved' ? 'SME approved your order' : null,
+      ),
+      _StepData(
+        label: 'Payment',
+        icon: Icons.payments_outlined,
+        detail: _status == 'payment_completed' ? 'Payment completed' : null,
+      ),
+      _StepData(
+        label: 'Admin',
+        icon: Icons.admin_panel_settings_outlined,
+        detail: _status == 'admin_approved' || _status == 'supplier_approved'
+            ? 'Admin approved and routed to supplier'
             : null,
       ),
       _StepData(
@@ -324,16 +413,19 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
         borderRadius: BorderRadius.circular(12),
         boxShadow: [
           BoxShadow(
-              color: Colors.black.withOpacity(0.05),
-              blurRadius: 6,
-              offset: const Offset(0, 2)),
+            color: Colors.black.withOpacity(0.05),
+            blurRadius: 6,
+            offset: const Offset(0, 2),
+          ),
         ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const TextLocalized('Order Progress',
-              style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+          const TextLocalized(
+            'Order Progress',
+            style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+          ),
           const SizedBox(height: 20),
           Row(
             children: [
@@ -354,7 +446,9 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                     textAlign: TextAlign.center,
                     style: TextStyle(
                       fontSize: 10,
-                      fontWeight: _stepDone(i) ? FontWeight.w600 : FontWeight.normal,
+                      fontWeight: _stepDone(i)
+                          ? FontWeight.w600
+                          : FontWeight.normal,
                       color: _stepDone(i) ? _green : const Color(0xFF9E9E9E),
                     ),
                   ),
@@ -363,7 +457,8 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
             ],
           ),
           // Current step detail text
-          if (_currentStep >= 0 && _currentStep < steps.length &&
+          if (_currentStep >= 0 &&
+              _currentStep < steps.length &&
               steps[_currentStep].detail != null) ...[
             const SizedBox(height: 10),
             Container(
@@ -393,19 +488,17 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
         children: [
           AnimatedContainer(
             duration: const Duration(milliseconds: 300),
-            width: 38,
-            height: 38,
+            width: 30,
+            height: 30,
             decoration: BoxDecoration(
               shape: BoxShape.circle,
               color: done ? _green : const Color(0xFFE0E0E0),
-              border: current
-                  ? Border.all(color: _green, width: 2.5)
-                  : null,
+              border: current ? Border.all(color: _green, width: 2.5) : null,
             ),
             child: Icon(
               done ? Icons.check : step.icon,
               color: done ? Colors.white : const Color(0xFFBDBDBD),
-              size: 18,
+              size: 14,
             ),
           ),
         ],
@@ -434,9 +527,10 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
         borderRadius: BorderRadius.circular(12),
         boxShadow: [
           BoxShadow(
-              color: Colors.black.withOpacity(0.05),
-              blurRadius: 6,
-              offset: const Offset(0, 2)),
+            color: Colors.black.withOpacity(0.05),
+            blurRadius: 6,
+            offset: const Offset(0, 2),
+          ),
         ],
       ),
       child: Column(
@@ -448,14 +542,19 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
               const SizedBox(width: 8),
               TextLocalized(
                 'Order Items (${_items.length})',
-                style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                style: const TextStyle(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 15,
+                ),
               ),
             ],
           ),
           const SizedBox(height: 12),
           if (_items.isEmpty)
-            const TextLocalized('No item details available.',
-                style: TextStyle(color: Color(0xFF9E9E9E), fontSize: 13))
+            const TextLocalized(
+              'No item details available.',
+              style: TextStyle(color: Color(0xFF9E9E9E), fontSize: 13),
+            )
           else
             for (final item in _items) ...[
               _itemRow(item),
@@ -487,21 +586,27 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              TextLocalized(name,
-                  style: const TextStyle(
-                      fontSize: 13, fontWeight: FontWeight.w500)),
-              TextLocalized('₹${ppu.toStringAsFixed(0)} × $qty',
-                  style: const TextStyle(
-                      fontSize: 12, color: Color(0xFF9E9E9E))),
+              TextLocalized(
+                name,
+                style: const TextStyle(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w500,
+                ),
+              ),
+              TextLocalized(
+                '₹${ppu.toStringAsFixed(0)} × $qty',
+                style: const TextStyle(fontSize: 12, color: Color(0xFF9E9E9E)),
+              ),
             ],
           ),
         ),
         TextLocalized(
           '₹${total.toStringAsFixed(0)}',
           style: const TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.w600,
-              color: Color(0xFF212121)),
+            fontSize: 14,
+            fontWeight: FontWeight.w600,
+            color: Color(0xFF212121),
+          ),
         ),
       ],
     );
@@ -517,9 +622,10 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
         borderRadius: BorderRadius.circular(12),
         boxShadow: [
           BoxShadow(
-              color: Colors.black.withOpacity(0.05),
-              blurRadius: 6,
-              offset: const Offset(0, 2)),
+            color: Colors.black.withOpacity(0.05),
+            blurRadius: 6,
+            offset: const Offset(0, 2),
+          ),
         ],
       ),
       child: Column(
@@ -529,38 +635,61 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
             children: [
               Icon(Icons.receipt_outlined, size: 18, color: _green),
               SizedBox(width: 8),
-              TextLocalized('Bill Summary',
-                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
+              TextLocalized(
+                'Bill Summary',
+                style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+              ),
             ],
           ),
           const SizedBox(height: 12),
-          _amountRow('Subtotal', '₹${_subtotal.toStringAsFixed(0)}',
-              isSubtle: true),
+          _amountRow(
+            'Subtotal',
+            '₹${_subtotal.toStringAsFixed(0)}',
+            isSubtle: true,
+          ),
           const SizedBox(height: 4),
-          _amountRow('GST (18%)', '₹${_gstAmount.toStringAsFixed(0)}',
-              isSubtle: true),
+          _amountRow(
+            'GST (18%)',
+            '₹${_gstAmount.toStringAsFixed(0)}',
+            isSubtle: true,
+          ),
           const Divider(height: 16, color: Color(0xFFF0F0F0)),
-          _amountRow('Total Amount', '₹${_totalAmount.toStringAsFixed(0)}',
-              isBold: true, color: _green),
+          _amountRow(
+            'Total Amount',
+            '₹${_totalAmount.toStringAsFixed(0)}',
+            isBold: true,
+            color: _green,
+          ),
         ],
       ),
     );
   }
 
-  Widget _amountRow(String label, String value,
-      {bool isSubtle = false, bool isBold = false, Color? color}) {
+  Widget _amountRow(
+    String label,
+    String value, {
+    bool isSubtle = false,
+    bool isBold = false,
+    Color? color,
+  }) {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        TextLocalized(label,
-            style: TextStyle(
-                fontSize: 13,
-                color: isSubtle ? const Color(0xFF9E9E9E) : const Color(0xFF212121))),
-        TextLocalized(value,
-            style: TextStyle(
-                fontSize: isBold ? 16 : 13,
-                fontWeight: isBold ? FontWeight.bold : FontWeight.w500,
-                color: color ?? const Color(0xFF212121))),
+        TextLocalized(
+          label,
+          style: TextStyle(
+            fontSize: 13,
+            color: isSubtle ? const Color(0xFF9E9E9E) : const Color(0xFF212121),
+          ),
+        ),
+        TextLocalized(
+          value,
+          style: TextStyle(
+            fontSize: isBold ? 16 : 13,
+            fontWeight: isBold ? FontWeight.bold : FontWeight.w500,
+            color: color ?? const Color(0xFF212121),
+          ),
+        ),
       ],
     );
   }
@@ -576,9 +705,10 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
         border: Border.all(color: const Color(0xFFBBF7D0)),
         boxShadow: [
           BoxShadow(
-              color: Colors.black.withOpacity(0.05),
-              blurRadius: 6,
-              offset: const Offset(0, 2)),
+            color: Colors.black.withOpacity(0.05),
+            blurRadius: 6,
+            offset: const Offset(0, 2),
+          ),
         ],
       ),
       child: Row(
@@ -596,25 +726,39 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const TextLocalized('Order Approved',
-                    style: TextStyle(
-                        fontWeight: FontWeight.w600,
-                        fontSize: 14,
-                        color: _green)),
+                const TextLocalized(
+                  'Order Approved',
+                  style: TextStyle(
+                    fontWeight: FontWeight.w600,
+                    fontSize: 14,
+                    color: _green,
+                  ),
+                ),
                 if (_approvedBy != null)
-                  TextLocalized('Approved by: $_approvedBy',
-                      style: const TextStyle(
-                          fontSize: 12, color: Color(0xFF374151))),
+                  TextLocalized(
+                    'Approved by: $_approvedBy',
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: Color(0xFF374151),
+                    ),
+                  ),
                 if (_approvedAt != null)
-                  TextLocalized('Date: $_approvedAt',
-                      style: const TextStyle(
-                          fontSize: 12, color: Color(0xFF6B7280))),
+                  TextLocalized(
+                    'Date: $_approvedAt',
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: Color(0xFF6B7280),
+                    ),
+                  ),
                 if (_supplierName != null)
-                  TextLocalized('Assigned to: $_supplierName',
-                      style: const TextStyle(
-                          fontSize: 12,
-                          color: Color(0xFF374151),
-                          fontWeight: FontWeight.w500)),
+                  TextLocalized(
+                    'Assigned to: $_supplierName',
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: Color(0xFF374151),
+                      fontWeight: FontWeight.w500,
+                    ),
+                  ),
               ],
             ),
           ),
@@ -634,9 +778,10 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
         border: Border.all(color: const Color(0xFFBFDBFE)),
         boxShadow: [
           BoxShadow(
-              color: Colors.black.withOpacity(0.05),
-              blurRadius: 6,
-              offset: const Offset(0, 2)),
+            color: Colors.black.withOpacity(0.05),
+            blurRadius: 6,
+            offset: const Offset(0, 2),
+          ),
         ],
       ),
       child: Column(
@@ -644,14 +789,20 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
         children: [
           const Row(
             children: [
-              Icon(Icons.local_shipping_outlined,
-                  size: 18, color: Color(0xFF1565C0)),
+              Icon(
+                Icons.local_shipping_outlined,
+                size: 18,
+                color: Color(0xFF1565C0),
+              ),
               SizedBox(width: 8),
-              TextLocalized('Dispatch Details',
-                  style: TextStyle(
-                      fontWeight: FontWeight.bold,
-                      fontSize: 15,
-                      color: Color(0xFF1565C0))),
+              TextLocalized(
+                'Dispatch Details',
+                style: TextStyle(
+                  fontWeight: FontWeight.bold,
+                  fontSize: 15,
+                  color: Color(0xFF1565C0),
+                ),
+              ),
             ],
           ),
           const SizedBox(height: 12),
@@ -673,15 +824,19 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
         children: [
           Icon(icon, size: 16, color: const Color(0xFF6B7280)),
           const SizedBox(width: 8),
-          TextLocalized('$label: ',
-              style: const TextStyle(
-                  fontSize: 13, color: Color(0xFF6B7280))),
+          TextLocalized(
+            '$label: ',
+            style: const TextStyle(fontSize: 13, color: Color(0xFF6B7280)),
+          ),
           Expanded(
-            child: TextLocalized(value,
-                style: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w500,
-                    color: Color(0xFF212121))),
+            child: TextLocalized(
+              value,
+              style: const TextStyle(
+                fontSize: 13,
+                fontWeight: FontWeight.w500,
+                color: Color(0xFF212121),
+              ),
+            ),
           ),
         ],
       ),
@@ -692,12 +847,27 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
 
   String _statusLabel(String status) {
     switch (status) {
-      case 'pending': return 'Pending';
-      case 'confirmed': return 'Approved';
-      case 'dispatched': return 'Dispatched';
-      case 'delivered': return 'Delivered';
-      case 'cancelled': return 'Cancelled';
-      default: return status;
+      case 'pending':
+        return 'Pending';
+      case 'confirmed':
+        return 'Approved';
+      case 'sme_approved':
+        return 'SME Approved';
+      case 'payment_completed':
+        return 'Payment Done';
+      case 'admin_approved':
+        return 'Admin Approved';
+      case 'supplier_approved':
+        return 'Supplier Approved';
+      case 'dispatched':
+      case 'shipped':
+        return 'Dispatched';
+      case 'delivered':
+        return 'Delivered';
+      case 'cancelled':
+        return 'Cancelled';
+      default:
+        return status;
     }
   }
 
