@@ -21,41 +21,42 @@ class AdminStats {
 }
 
 class OrderSummary {
-  final String id;           // UUID
-  final String displayId;    // e.g. ORD1235
+  final String id; // UUID
+  final String displayId; // e.g. ORD1235
   final String raeUid;
   final String raeName;
   final String raeCode;
   final String district;
   final double totalAmount;
   final int itemCount;
-  final String status;       // pending | sme_approved | payment_completed | admin_approved | supplier_approved | dispatched | delivered | cancelled
+  final String
+  status; // pending | sme_approved | payment_completed | admin_approved | supplier_approved | dispatched | delivered | cancelled
   final DateTime createdAt;
-  
+
   // SME Approval
   final String? smeApprovedBy;
   final DateTime? smeApprovedAt;
   final String? smeUid;
-  
+
   // Payment
-  final String paymentStatus;  // pending | completed | failed
+  final String paymentStatus; // pending | completed | failed
   final DateTime? paymentCompletedAt;
   final String? paymentReference;
-  
+
   // Admin Approval
   final String? adminApprovedBy;
   final DateTime? adminApprovedAt;
-  
+
   // Supplier Approval
   final String? supplierUid;
   final String? supplierApprovedBy;
   final DateTime? supplierApprovedAt;
-  
+
   // Dispatch
   final DateTime? dispatchedAt;
-  
+
   // Refund tracking
-  final String refundStatus;  // none | pending | completed | failed
+  final String refundStatus; // none | pending | completed | failed
   final DateTime? refundInitiatedAt;
   final DateTime? refundCompletedAt;
   final String? refundReference;
@@ -96,7 +97,7 @@ class OrderSummary {
     this.cancelledAt,
     this.cancellationReason,
   });
-  
+
   // Helper getters for workflow status
   bool get isPendingSmeApproval => status == 'pending';
   bool get isPendingPayment => status == 'sme_approved';
@@ -223,6 +224,88 @@ class AdminService {
 
   final SupabaseClient _supabase = Supabase.instance.client;
 
+  static const String _orderSelectFieldsFull = '''
+    id, rae_uid, sme_uid, supplier_uid, status, total_amount, created_at,
+    sme_approved_by, sme_approved_at,
+    payment_status, payment_completed_at, payment_reference,
+    admin_approved_by, admin_approved_at,
+    supplier_approved_by, supplier_approved_at,
+    dispatched_at,
+    refund_status, refund_initiated_at, refund_completed_at, refund_reference, refund_reason,
+    cancelled_by, cancelled_at, cancellation_reason
+  ''';
+
+  static const String _orderSelectFieldsCompat =
+      'id, rae_uid, supplier_uid, status, total_amount, created_at';
+
+  bool _isOrdersSchemaCacheError(Object error, {String? missingColumn}) {
+    final msg = error.toString();
+    final isOrdersSchemaError =
+        msg.contains("in the schema cache") && msg.contains("'orders'");
+    if (!isOrdersSchemaError) return false;
+    if (missingColumn == null) return true;
+    return msg.contains("'$missingColumn'");
+  }
+
+  bool _isStatusConstraintErrorFor(Object error, String status) {
+    final msg = error.toString().toLowerCase();
+    return msg.contains('orders_status_check') &&
+        msg.contains(status.toLowerCase());
+  }
+
+  Exception _approvalWorkflowMigrationException() => Exception(
+    "Orders schema is outdated. Run SUPABASE_MIGRATION_APPROVAL_WORKFLOW.sql in Supabase SQL Editor, then execute: NOTIFY pgrst, 'reload schema';",
+  );
+
+  Future<List<dynamic>> _queryOrders({
+    required String selectFields,
+    String? status,
+    int? limit,
+  }) async {
+    dynamic query = _supabase
+        .from('orders')
+        .select(selectFields)
+        .order('created_at', ascending: false);
+
+    if (status != null) {
+      query = query.eq('status', status);
+    }
+    if (limit != null) {
+      query = query.limit(limit);
+    }
+
+    final rows = await query;
+    return rows as List<dynamic>;
+  }
+
+  Future<List<OrderSummary>> _loadOrdersWithSchemaFallback({
+    String? status,
+    int? limit,
+  }) async {
+    try {
+      final rows = await _queryOrders(
+        selectFields: _orderSelectFieldsFull,
+        status: status,
+        limit: limit,
+      );
+      return _enrichOrders(rows);
+    } catch (e) {
+      if (_isOrdersSchemaCacheError(e)) {
+        debugPrint(
+          '⚠️ AdminService orders schema mismatch. Falling back to compatible select: $e',
+        );
+        final rows = await _queryOrders(
+          selectFields: _orderSelectFieldsCompat,
+          status: status,
+          limit: limit,
+        );
+        return _enrichOrders(rows);
+      }
+      debugPrint('⚠️ AdminService order fetch error: $e');
+      return [];
+    }
+  }
+
   // ─── Profile ──────────────────────────────────────────────────────────────
 
   Future<Map<String, String>> getAdminProfile(String uid) async {
@@ -247,15 +330,15 @@ class AdminService {
   Future<AdminStats> getStats() async {
     try {
       final today = DateTime.now();
-      final todayStart =
-          DateTime(today.year, today.month, today.day).toIso8601String();
+      final todayStart = DateTime(
+        today.year,
+        today.month,
+        today.day,
+      ).toIso8601String();
 
       final results = await Future.wait([
         // Pending orders
-        _supabase
-            .from('orders')
-            .select('id')
-            .eq('status', 'pending'),
+        _supabase.from('orders').select('id').eq('status', 'pending'),
         // Approved today (status changed from pending → confirmed today)
         _supabase
             .from('orders')
@@ -263,13 +346,9 @@ class AdminService {
             .eq('status', 'confirmed')
             .gte('updated_at', todayStart),
         // Active RAEs (RAEs who have placed at least one order)
-        _supabase
-            .from('orders')
-            .select('rae_uid'),
+        _supabase.from('orders').select('rae_uid'),
         // Total orders
-        _supabase
-            .from('orders')
-            .select('id'),
+        _supabase.from('orders').select('id'),
       ]);
 
       final pending = (results[0] as List).length;
@@ -301,65 +380,13 @@ class AdminService {
   // ─── Pending Approvals (used in dashboard preview) ───────────────────────
 
   Future<List<OrderSummary>> getPendingOrders({int limit = 5}) async {
-    try {
-      final selectFields = '''
-        id, rae_uid, sme_uid, supplier_uid, status, total_amount, created_at,
-        sme_approved_by, sme_approved_at, 
-        payment_status, payment_completed_at, payment_reference,
-        admin_approved_by, admin_approved_at,
-        supplier_approved_by, supplier_approved_at,
-        dispatched_at,
-        refund_status, refund_initiated_at, refund_completed_at, refund_reference, refund_reason,
-        cancelled_by, cancelled_at, cancellation_reason
-      ''';
-      
-      final rows = await _supabase
-          .from('orders')
-          .select(selectFields)
-          .eq('status', 'pending')
-          .order('created_at', ascending: false)
-          .limit(limit);
-
-      return _enrichOrders(rows as List);
-    } catch (e) {
-      debugPrint('⚠️ AdminService.getPendingOrders error: $e');
-      return _demoOrders('pending');
-    }
+    return _loadOrdersWithSchemaFallback(status: 'pending', limit: limit);
   }
 
   // ─── All Orders (for Order Approval screen) ───────────────────────────────
 
   Future<List<OrderSummary>> getAllOrders({String? status}) async {
-    try {
-      List<dynamic> rows;
-      final selectFields = '''
-        id, rae_uid, sme_uid, supplier_uid, status, total_amount, created_at,
-        sme_approved_by, sme_approved_at, 
-        payment_status, payment_completed_at, payment_reference,
-        admin_approved_by, admin_approved_at,
-        supplier_approved_by, supplier_approved_at,
-        dispatched_at,
-        refund_status, refund_initiated_at, refund_completed_at, refund_reference, refund_reason,
-        cancelled_by, cancelled_at, cancellation_reason
-      ''';
-      
-      if (status != null) {
-        rows = await _supabase
-            .from('orders')
-            .select(selectFields)
-            .eq('status', status)
-            .order('created_at', ascending: false);
-      } else {
-        rows = await _supabase
-            .from('orders')
-            .select(selectFields)
-            .order('created_at', ascending: false);
-      }
-      return _enrichOrders(rows);
-    } catch (e) {
-      debugPrint('⚠️ AdminService.getAllOrders error: $e');
-      return _demoOrders(status);
-    }
+    return _loadOrdersWithSchemaFallback(status: status);
   }
 
   /// Join orders with rae profiles to fill raeName/raeCode/district
@@ -379,7 +406,7 @@ class AdminService {
 
     final Map<String, Map<String, dynamic>> profiles = {
       for (final p in (profileRows as List))
-        p['uid'].toString(): Map<String, dynamic>.from(p)
+        p['uid'].toString(): Map<String, dynamic>.from(p),
     };
 
     // Fetch item counts per order
@@ -407,52 +434,55 @@ class AdminService {
         displayId: 'ORD${1230 + idx}',
         raeUid: raeUid,
         raeName: profile?['name']?.toString() ?? 'RAE Agent',
-        raeCode: 'RAE-${(profile?['district']?.toString() ?? 'HYD').substring(0, 3).toUpperCase()}-${idx.toString().padLeft(3, '0')}',
+        raeCode:
+            'RAE-${(profile?['district']?.toString() ?? 'HYD').substring(0, 3).toUpperCase()}-${idx.toString().padLeft(3, '0')}',
         district: profile?['district']?.toString() ?? 'Hyderabad',
         totalAmount: (o['total_amount'] as num?)?.toDouble() ?? 0,
         itemCount: itemCounts[oid] ?? 0,
         status: o['status']?.toString() ?? 'pending',
-        createdAt: DateTime.tryParse(o['created_at']?.toString() ?? '') ?? DateTime.now(),
+        createdAt:
+            DateTime.tryParse(o['created_at']?.toString() ?? '') ??
+            DateTime.now(),
         // SME Approval fields
         smeApprovedBy: o['sme_approved_by']?.toString(),
-        smeApprovedAt: o['sme_approved_at'] != null 
-            ? DateTime.tryParse(o['sme_approved_at'].toString()) 
+        smeApprovedAt: o['sme_approved_at'] != null
+            ? DateTime.tryParse(o['sme_approved_at'].toString())
             : null,
         smeUid: o['sme_uid']?.toString(),
         // Payment fields
         paymentStatus: o['payment_status']?.toString() ?? 'pending',
-        paymentCompletedAt: o['payment_completed_at'] != null 
-            ? DateTime.tryParse(o['payment_completed_at'].toString()) 
+        paymentCompletedAt: o['payment_completed_at'] != null
+            ? DateTime.tryParse(o['payment_completed_at'].toString())
             : null,
         paymentReference: o['payment_reference']?.toString(),
         // Admin Approval fields
         adminApprovedBy: o['admin_approved_by']?.toString(),
-        adminApprovedAt: o['admin_approved_at'] != null 
-            ? DateTime.tryParse(o['admin_approved_at'].toString()) 
+        adminApprovedAt: o['admin_approved_at'] != null
+            ? DateTime.tryParse(o['admin_approved_at'].toString())
             : null,
         // Supplier Approval fields
         supplierUid: o['supplier_uid']?.toString(),
         supplierApprovedBy: o['supplier_approved_by']?.toString(),
-        supplierApprovedAt: o['supplier_approved_at'] != null 
-            ? DateTime.tryParse(o['supplier_approved_at'].toString()) 
+        supplierApprovedAt: o['supplier_approved_at'] != null
+            ? DateTime.tryParse(o['supplier_approved_at'].toString())
             : null,
         // Dispatch fields
-        dispatchedAt: o['dispatched_at'] != null 
-            ? DateTime.tryParse(o['dispatched_at'].toString()) 
+        dispatchedAt: o['dispatched_at'] != null
+            ? DateTime.tryParse(o['dispatched_at'].toString())
             : null,
         // Refund fields
         refundStatus: o['refund_status']?.toString() ?? 'none',
-        refundInitiatedAt: o['refund_initiated_at'] != null 
-            ? DateTime.tryParse(o['refund_initiated_at'].toString()) 
+        refundInitiatedAt: o['refund_initiated_at'] != null
+            ? DateTime.tryParse(o['refund_initiated_at'].toString())
             : null,
-        refundCompletedAt: o['refund_completed_at'] != null 
-            ? DateTime.tryParse(o['refund_completed_at'].toString()) 
+        refundCompletedAt: o['refund_completed_at'] != null
+            ? DateTime.tryParse(o['refund_completed_at'].toString())
             : null,
         refundReference: o['refund_reference']?.toString(),
         refundReason: o['refund_reason']?.toString(),
         cancelledBy: o['cancelled_by']?.toString(),
-        cancelledAt: o['cancelled_at'] != null 
-            ? DateTime.tryParse(o['cancelled_at'].toString()) 
+        cancelledAt: o['cancelled_at'] != null
+            ? DateTime.tryParse(o['cancelled_at'].toString())
             : null,
         cancellationReason: o['cancellation_reason']?.toString(),
       );
@@ -463,9 +493,7 @@ class AdminService {
 
   Future<List<DistrictStat>> getDistrictPerformance() async {
     try {
-      final rows = await _supabase
-          .from('orders')
-          .select('rae_uid');
+      final rows = await _supabase.from('orders').select('rae_uid');
 
       final raeUids = (rows as List)
           .map((o) => o['rae_uid']?.toString() ?? '')
@@ -513,18 +541,32 @@ class AdminService {
           .eq('role', 'SUPPLIER')
           .order('name', ascending: true);
       return (rows as List)
-          .map((r) => {
-                'uid': r['uid']?.toString() ?? '',
-                'name': r['name']?.toString() ?? 'Unknown Supplier',
-                'district': r['district']?.toString() ?? '',
-              })
+          .map(
+            (r) => {
+              'uid': r['uid']?.toString() ?? '',
+              'name': r['name']?.toString() ?? 'Unknown Supplier',
+              'district': r['district']?.toString() ?? '',
+            },
+          )
           .toList();
     } catch (e) {
       debugPrint('⚠️ AdminService.getSuppliers error: $e');
       return [
-        {'uid': 'demo-sup-1', 'name': 'AgriTech Suppliers Ltd.', 'district': 'Hyderabad'},
-        {'uid': 'demo-sup-2', 'name': 'GreenField Agro Co.', 'district': 'Warangal'},
-        {'uid': 'demo-sup-3', 'name': 'Krishi Input Hub', 'district': 'Khammam'},
+        {
+          'uid': 'demo-sup-1',
+          'name': 'AgriTech Suppliers Ltd.',
+          'district': 'Hyderabad',
+        },
+        {
+          'uid': 'demo-sup-2',
+          'name': 'GreenField Agro Co.',
+          'district': 'Warangal',
+        },
+        {
+          'uid': 'demo-sup-3',
+          'name': 'Krishi Input Hub',
+          'district': 'Khammam',
+        },
       ];
     }
   }
@@ -554,16 +596,15 @@ class AdminService {
           .select('delivery_partner_uid, status, updated_at')
           .inFilter('delivery_partner_uid', partnerUids);
 
-      final todayStart =
-          DateTime(DateTime.now().year, DateTime.now().month, DateTime.now().day);
+      final todayStart = DateTime(
+        DateTime.now().year,
+        DateTime.now().month,
+        DateTime.now().day,
+      );
 
       final Map<String, Map<String, int>> stats = {
         for (final uid in partnerUids)
-          uid: {
-            'pending': 0,
-            'today': 0,
-            'totalDelivered': 0,
-          }
+          uid: {'pending': 0, 'today': 0, 'totalDelivered': 0},
       };
 
       for (final row in (orders as List)) {
@@ -577,9 +618,10 @@ class AdminService {
         if (status == 'delivered') {
           stats[uid]!['totalDelivered'] =
               (stats[uid]!['totalDelivered'] ?? 0) + 1;
-          final updatedAt = DateTime.tryParse(row['updated_at']?.toString() ?? '');
-          if (updatedAt != null &&
-              !updatedAt.toLocal().isBefore(todayStart)) {
+          final updatedAt = DateTime.tryParse(
+            row['updated_at']?.toString() ?? '',
+          );
+          if (updatedAt != null && !updatedAt.toLocal().isBefore(todayStart)) {
             stats[uid]!['today'] = (stats[uid]!['today'] ?? 0) + 1;
           }
         }
@@ -587,7 +629,8 @@ class AdminService {
 
       var result = partnerRows.map((p) {
         final uid = p['uid']?.toString() ?? '';
-        final s = stats[uid] ?? const {'pending': 0, 'today': 0, 'totalDelivered': 0};
+        final s =
+            stats[uid] ?? const {'pending': 0, 'today': 0, 'totalDelivered': 0};
         return DeliveryPartnerWorkload(
           uid: uid,
           name: p['name']?.toString() ?? 'Delivery Partner',
@@ -602,10 +645,12 @@ class AdminService {
       if (searchQuery.isNotEmpty) {
         final q = searchQuery.toLowerCase();
         result = result
-            .where((p) =>
-                p.name.toLowerCase().contains(q) ||
-                p.district.toLowerCase().contains(q) ||
-                p.phone.toLowerCase().contains(q))
+            .where(
+              (p) =>
+                  p.name.toLowerCase().contains(q) ||
+                  p.district.toLowerCase().contains(q) ||
+                  p.phone.toLowerCase().contains(q),
+            )
             .toList();
       }
 
@@ -645,7 +690,7 @@ class AdminService {
 
       final uidToProfile = {
         for (final p in (profiles as List))
-          p['uid']?.toString() ?? '': p as Map<String, dynamic>
+          p['uid']?.toString() ?? '': p as Map<String, dynamic>,
       };
 
       return raw.map((o) {
@@ -677,14 +722,22 @@ class AdminService {
           .from('order_items')
           .select('product_name, quantity, price_per_unit, total_price')
           .eq('order_id', orderId);
-      return (rows as List)
-          .map((r) => Map<String, dynamic>.from(r))
-          .toList();
+      return (rows as List).map((r) => Map<String, dynamic>.from(r)).toList();
     } catch (e) {
       debugPrint('⚠️ AdminService.getOrderItems error: $e');
       return [
-        {'product_name': 'DAP Fertilizer', 'quantity': 2, 'price_per_unit': 1200.0, 'total_price': 2400.0},
-        {'product_name': 'Urea', 'quantity': 3, 'price_per_unit': 800.0, 'total_price': 2400.0},
+        {
+          'product_name': 'DAP Fertilizer',
+          'quantity': 2,
+          'price_per_unit': 1200.0,
+          'total_price': 2400.0,
+        },
+        {
+          'product_name': 'Urea',
+          'quantity': 3,
+          'price_per_unit': 800.0,
+          'total_price': 2400.0,
+        },
       ];
     }
   }
@@ -697,13 +750,16 @@ class AdminService {
     String smeUid,
     String smeName,
   ) async {
-    await _supabase.from('orders').update({
-      'status': 'sme_approved',
-      'sme_uid': smeUid,
-      'sme_approved_by': smeName,
-      'sme_approved_at': DateTime.now().toIso8601String(),
-      'updated_at': DateTime.now().toIso8601String(),
-    }).eq('id', orderId);
+    await _supabase
+        .from('orders')
+        .update({
+          'status': 'sme_approved',
+          'sme_uid': smeUid,
+          'sme_approved_by': smeName,
+          'sme_approved_at': DateTime.now().toIso8601String(),
+          'updated_at': DateTime.now().toIso8601String(),
+        })
+        .eq('id', orderId);
   }
 
   /// Stage 2: Mark payment as completed
@@ -711,26 +767,37 @@ class AdminService {
     String orderId,
     String paymentReference,
   ) async {
-    await _supabase.from('orders').update({
-      'status': 'payment_completed',
-      'payment_status': 'completed',
-      'payment_completed_at': DateTime.now().toIso8601String(),
-      'payment_reference': paymentReference,
-      'updated_at': DateTime.now().toIso8601String(),
-    }).eq('id', orderId);
+    await _supabase
+        .from('orders')
+        .update({
+          'status': 'payment_completed',
+          'payment_status': 'completed',
+          'payment_completed_at': DateTime.now().toIso8601String(),
+          'payment_reference': paymentReference,
+          'updated_at': DateTime.now().toIso8601String(),
+        })
+        .eq('id', orderId);
   }
 
   /// Stage 3: FPCL Admin approves order
-  Future<void> approveByAdmin(
-    String orderId,
-    String adminName,
-  ) async {
-    await _supabase.from('orders').update({
-      'status': 'admin_approved',
-      'admin_approved_by': adminName,
-      'admin_approved_at': DateTime.now().toIso8601String(),
-      'updated_at': DateTime.now().toIso8601String(),
-    }).eq('id', orderId);
+  Future<void> approveByAdmin(String orderId, String adminName) async {
+    try {
+      await _supabase
+          .from('orders')
+          .update({
+            'status': 'admin_approved',
+            'admin_approved_by': adminName,
+            'admin_approved_at': DateTime.now().toIso8601String(),
+            'updated_at': DateTime.now().toIso8601String(),
+          })
+          .eq('id', orderId);
+    } catch (e) {
+      if (_isOrdersSchemaCacheError(e, missingColumn: 'admin_approved_at') ||
+          _isStatusConstraintErrorFor(e, 'admin_approved')) {
+        throw _approvalWorkflowMigrationException();
+      }
+      rethrow;
+    }
   }
 
   /// Stage 4: Supplier approves order (with supplier assignment)
@@ -739,28 +806,40 @@ class AdminService {
     String supplierUid,
     String supplierName,
   ) async {
-    await _supabase.from('orders').update({
-      'status': 'supplier_approved',
-      'supplier_uid': supplierUid,
-      'supplier_approved_by': supplierName,
-      'supplier_approved_at': DateTime.now().toIso8601String(),
-      'updated_at': DateTime.now().toIso8601String(),
-    }).eq('id', orderId);
+    try {
+      await _supabase
+          .from('orders')
+          .update({
+            'status': 'supplier_approved',
+            'supplier_uid': supplierUid,
+            'supplier_approved_by': supplierName,
+            'supplier_approved_at': DateTime.now().toIso8601String(),
+            'updated_at': DateTime.now().toIso8601String(),
+          })
+          .eq('id', orderId);
+    } catch (e) {
+      if (_isOrdersSchemaCacheError(e, missingColumn: 'supplier_approved_at') ||
+          _isOrdersSchemaCacheError(e, missingColumn: 'supplier_approved_by') ||
+          _isStatusConstraintErrorFor(e, 'supplier_approved')) {
+        throw _approvalWorkflowMigrationException();
+      }
+      rethrow;
+    }
   }
 
   /// Stage 5: Mark order as dispatched (generates a delivery OTP for the RAE)
-  Future<void> markDispatched(
-    String orderId,
-    {String? trackingNumber}
-  ) async {
+  Future<void> markDispatched(String orderId, {String? trackingNumber}) async {
     final otp = _generateDeliveryOtp();
-    await _supabase.from('orders').update({
-      'status': 'dispatched',
-      'dispatched_at': DateTime.now().toIso8601String(),
-      'delivery_otp': otp,
-      'delivery_otp_generated_at': DateTime.now().toIso8601String(),
-      'updated_at': DateTime.now().toIso8601String(),
-    }).eq('id', orderId);
+    await _supabase
+        .from('orders')
+        .update({
+          'status': 'dispatched',
+          'dispatched_at': DateTime.now().toIso8601String(),
+          'delivery_otp': otp,
+          'delivery_otp_generated_at': DateTime.now().toIso8601String(),
+          'updated_at': DateTime.now().toIso8601String(),
+        })
+        .eq('id', orderId);
   }
 
   /// Generates a 6-digit random delivery OTP string.
@@ -771,20 +850,23 @@ class AdminService {
 
   /// Mark order as delivered
   Future<void> markDelivered(String orderId) async {
-    await _supabase.from('orders').update({
-      'status': 'delivered',
-      'completed_at': DateTime.now().toIso8601String(),
-      'updated_at': DateTime.now().toIso8601String(),
-    }).eq('id', orderId);
+    await _supabase
+        .from('orders')
+        .update({
+          'status': 'delivered',
+          'completed_at': DateTime.now().toIso8601String(),
+          'updated_at': DateTime.now().toIso8601String(),
+        })
+        .eq('id', orderId);
   }
 
   /// Cancel order at any stage
   /// Automatically initiates refund if payment was completed
   Future<Map<String, dynamic>> cancelOrder(
-    String orderId, 
-    String reason,
-    {String? cancelledBy}
-  ) async {
+    String orderId,
+    String reason, {
+    String? cancelledBy,
+  }) async {
     // First, get the order to check payment status
     final orderRow = await _supabase
         .from('orders')
@@ -798,7 +880,7 @@ class AdminService {
 
     final paymentStatus = orderRow['payment_status']?.toString() ?? 'pending';
     final needsRefund = paymentStatus == 'completed';
-    final refundReference = needsRefund 
+    final refundReference = needsRefund
         ? 'REF-${DateTime.now().millisecondsSinceEpoch}'
         : null;
 
@@ -835,24 +917,27 @@ class AdminService {
     String orderId,
     String refundReference,
   ) async {
-    await _supabase.from('orders').update({
-      'refund_status': 'completed',
-      'refund_completed_at': DateTime.now().toIso8601String(),
-      'refund_reference': refundReference,
-      'updated_at': DateTime.now().toIso8601String(),
-    }).eq('id', orderId);
+    await _supabase
+        .from('orders')
+        .update({
+          'refund_status': 'completed',
+          'refund_completed_at': DateTime.now().toIso8601String(),
+          'refund_reference': refundReference,
+          'updated_at': DateTime.now().toIso8601String(),
+        })
+        .eq('id', orderId);
   }
 
   /// Mark refund as failed
-  Future<void> markRefundFailed(
-    String orderId,
-    String reason,
-  ) async {
-    await _supabase.from('orders').update({
-      'refund_status': 'failed',
-      'refund_reason': reason,
-      'updated_at': DateTime.now().toIso8601String(),
-    }).eq('id', orderId);
+  Future<void> markRefundFailed(String orderId, String reason) async {
+    await _supabase
+        .from('orders')
+        .update({
+          'refund_status': 'failed',
+          'refund_reason': reason,
+          'updated_at': DateTime.now().toIso8601String(),
+        })
+        .eq('id', orderId);
   }
 
   /// Specifically for admin rejection after payment - explicit refund handling
@@ -862,7 +947,7 @@ class AdminService {
     String rejectionReason,
   ) async {
     return await cancelOrder(
-      orderId, 
+      orderId,
       'Rejected by Admin: $rejectionReason',
       cancelledBy: adminName,
     );
@@ -901,12 +986,15 @@ class AdminService {
           '{"approved_by":"$adminName","approved_at":"$now",'
           '"supplier_uid":"$supplierUid","supplier_name":"$supplierName",'
           '"bulk_po_id":"$bulkPoId"}';
-      await _supabase.from('orders').update({
-        'status': 'confirmed',
-        'supplier_uid': supplierUid,
-        'notes': notesJson,
-        'updated_at': now,
-      }).eq('id', orderId);
+      await _supabase
+          .from('orders')
+          .update({
+            'status': 'confirmed',
+            'supplier_uid': supplierUid,
+            'notes': notesJson,
+            'updated_at': now,
+          })
+          .eq('id', orderId);
     }
 
     return bulkPoId;
@@ -1003,7 +1091,8 @@ class AdminService {
       for (final o in list) {
         final status = o['status']?.toString() ?? '';
         final amt = (o['total_amount'] as num?)?.toDouble() ?? 0;
-        final dt = DateTime.tryParse(o['created_at']?.toString() ?? '') ??
+        final dt =
+            DateTime.tryParse(o['created_at']?.toString() ?? '') ??
             DateTime.now();
 
         if (status == 'pending') pending++;
@@ -1033,25 +1122,33 @@ class AdminService {
       });
       final monthlyStats = months.map((m) {
         final entry = monthMap[m] ?? const MapEntry(0, 0.0);
-        return MonthlyOrderStat(month: m, count: entry.key, revenue: entry.value);
+        return MonthlyOrderStat(
+          month: m,
+          count: entry.key,
+          revenue: entry.value,
+        );
       }).toList();
 
-      final districtStats = districtMap.entries
-          .map((e) => DistrictStat(
-                district: e.key,
-                orderCount: e.value.key,
-                totalRevenue: e.value.value,
-              ))
-          .toList()
-        ..sort((a, b) => b.orderCount.compareTo(a.orderCount));
+      final districtStats =
+          districtMap.entries
+              .map(
+                (e) => DistrictStat(
+                  district: e.key,
+                  orderCount: e.value.key,
+                  totalRevenue: e.value.value,
+                ),
+              )
+              .toList()
+            ..sort((a, b) => b.orderCount.compareTo(a.orderCount));
 
       return ReportData(
         totalOrders: total > 0 ? total : 1248,
         pendingOrders: pending > 0 ? pending : 24,
         deliveredOrders: delivered > 0 ? delivered : 847,
         totalRevenue: revenue > 0 ? revenue : 3245000,
-        districtStats:
-            districtStats.isNotEmpty ? districtStats : _demoDistrictStats(),
+        districtStats: districtStats.isNotEmpty
+            ? districtStats
+            : _demoDistrictStats(),
         monthlyStats: monthlyStats,
       );
     } catch (e) {
@@ -1062,8 +1159,18 @@ class AdminService {
 
   String _monthAbbr(int month) {
     const abbrs = [
-      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
     ];
     return abbrs[month - 1];
   }
@@ -1093,17 +1200,24 @@ class AdminService {
       final Map<String, Map<String, dynamic>> raeStats = {};
       for (final o in (orderRows as List)) {
         final uid = o['rae_uid'].toString();
-        raeStats.putIfAbsent(uid, () => {
-          'total': 0, 'pending': 0, 'delivered': 0,
-          'revenue': 0.0, 'lastDate': null
-        });
+        raeStats.putIfAbsent(
+          uid,
+          () => {
+            'total': 0,
+            'pending': 0,
+            'delivered': 0,
+            'revenue': 0.0,
+            'lastDate': null,
+          },
+        );
         raeStats[uid]!['total'] = (raeStats[uid]!['total'] as int) + 1;
         final status = o['status']?.toString() ?? '';
         if (status == 'pending') {
           raeStats[uid]!['pending'] = (raeStats[uid]!['pending'] as int) + 1;
         }
         if (status == 'delivered') {
-          raeStats[uid]!['delivered'] = (raeStats[uid]!['delivered'] as int) + 1;
+          raeStats[uid]!['delivered'] =
+              (raeStats[uid]!['delivered'] as int) + 1;
           raeStats[uid]!['revenue'] =
               (raeStats[uid]!['revenue'] as double) +
               ((o['total_amount'] as num?)?.toDouble() ?? 0);
@@ -1136,9 +1250,11 @@ class AdminService {
       if (searchQuery.isNotEmpty) {
         final q = searchQuery.toLowerCase();
         result = result
-            .where((r) =>
-                r.name.toLowerCase().contains(q) ||
-                r.district.toLowerCase().contains(q))
+            .where(
+              (r) =>
+                  r.name.toLowerCase().contains(q) ||
+                  r.district.toLowerCase().contains(q),
+            )
             .toList();
       }
 
@@ -1152,24 +1268,46 @@ class AdminService {
   // ─── Demo / Fallback data ─────────────────────────────────────────────────
 
   List<DistrictStat> _demoDistrictStats() => const [
-        DistrictStat(district: 'Hyderabad', orderCount: 248, totalRevenue: 745000),
-        DistrictStat(district: 'Warangal', orderCount: 195, totalRevenue: 512000),
-        DistrictStat(district: 'Khammam', orderCount: 178, totalRevenue: 465000),
-        DistrictStat(district: 'Nalgonda', orderCount: 142, totalRevenue: 380000),
-        DistrictStat(district: 'Karimnagar', orderCount: 115, totalRevenue: 298000),
-      ];
+    DistrictStat(district: 'Hyderabad', orderCount: 248, totalRevenue: 745000),
+    DistrictStat(district: 'Warangal', orderCount: 195, totalRevenue: 512000),
+    DistrictStat(district: 'Khammam', orderCount: 178, totalRevenue: 465000),
+    DistrictStat(district: 'Nalgonda', orderCount: 142, totalRevenue: 380000),
+    DistrictStat(district: 'Karimnagar', orderCount: 115, totalRevenue: 298000),
+  ];
 
   ReportData _demoReportData() {
     final now = DateTime.now();
-    const months = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-                    'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    const months = [
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
+    ];
     final monthlyCounts = [42, 55, 38, 72, 89, 64];
-    final monthlyRevenues = [126000.0, 185000.0, 112000.0, 245000.0, 312000.0, 198000.0];
+    final monthlyRevenues = [
+      126000.0,
+      185000.0,
+      112000.0,
+      245000.0,
+      312000.0,
+      198000.0,
+    ];
     final monthlyStats = List.generate(6, (i) {
       final dt = DateTime(now.year, now.month - 5 + i, 1);
       final m = '${months[dt.month - 1]} ${dt.year.toString().substring(2)}';
       return MonthlyOrderStat(
-          month: m, count: monthlyCounts[i], revenue: monthlyRevenues[i]);
+        month: m,
+        count: monthlyCounts[i],
+        revenue: monthlyRevenues[i],
+      );
     });
     return ReportData(
       totalOrders: 1248,
@@ -1182,72 +1320,72 @@ class AdminService {
   }
 
   List<RaeInfo> _demoRaes() => [
-        const RaeInfo(
-          uid: 'demo-rae-1',
-          name: 'Ramesh Kumar',
-          district: 'Hyderabad',
-          phone: '+919876543210',
-          totalOrders: 48,
-          pendingOrders: 3,
-          deliveredOrders: 40,
-          totalRevenue: 145000,
-          lastOrderDate: null,
-        ),
-        const RaeInfo(
-          uid: 'demo-rae-2',
-          name: 'Lakshmi Devi',
-          district: 'Warangal',
-          phone: '+919876543211',
-          totalOrders: 35,
-          pendingOrders: 1,
-          deliveredOrders: 31,
-          totalRevenue: 98000,
-          lastOrderDate: null,
-        ),
-        const RaeInfo(
-          uid: 'demo-rae-3',
-          name: 'Venkat Rao',
-          district: 'Khammam',
-          phone: '+919876543212',
-          totalOrders: 22,
-          pendingOrders: 2,
-          deliveredOrders: 18,
-          totalRevenue: 67000,
-          lastOrderDate: null,
-        ),
-        const RaeInfo(
-          uid: 'demo-rae-4',
-          name: 'Sunita Sharma',
-          district: 'Nalgonda',
-          phone: '+919876543213',
-          totalOrders: 17,
-          pendingOrders: 0,
-          deliveredOrders: 15,
-          totalRevenue: 52000,
-          lastOrderDate: null,
-        ),
-      ];
+    const RaeInfo(
+      uid: 'demo-rae-1',
+      name: 'Ramesh Kumar',
+      district: 'Hyderabad',
+      phone: '+919876543210',
+      totalOrders: 48,
+      pendingOrders: 3,
+      deliveredOrders: 40,
+      totalRevenue: 145000,
+      lastOrderDate: null,
+    ),
+    const RaeInfo(
+      uid: 'demo-rae-2',
+      name: 'Lakshmi Devi',
+      district: 'Warangal',
+      phone: '+919876543211',
+      totalOrders: 35,
+      pendingOrders: 1,
+      deliveredOrders: 31,
+      totalRevenue: 98000,
+      lastOrderDate: null,
+    ),
+    const RaeInfo(
+      uid: 'demo-rae-3',
+      name: 'Venkat Rao',
+      district: 'Khammam',
+      phone: '+919876543212',
+      totalOrders: 22,
+      pendingOrders: 2,
+      deliveredOrders: 18,
+      totalRevenue: 67000,
+      lastOrderDate: null,
+    ),
+    const RaeInfo(
+      uid: 'demo-rae-4',
+      name: 'Sunita Sharma',
+      district: 'Nalgonda',
+      phone: '+919876543213',
+      totalOrders: 17,
+      pendingOrders: 0,
+      deliveredOrders: 15,
+      totalRevenue: 52000,
+      lastOrderDate: null,
+    ),
+  ];
 
   List<DeliveryPartnerWorkload> _demoDeliveryPartners() => const [
-        DeliveryPartnerWorkload(
-          uid: 'demo-dp-1',
-          name: 'Ravi Kumar',
-          district: 'Hyderabad',
-          phone: '+919876543210',
-          pendingDeliveries: 3,
-          deliveredToday: 2,
-          totalDelivered: 41,
-        ),
-        DeliveryPartnerWorkload(
-          uid: 'demo-dp-2',
-          name: 'Suresh Naik',
-          district: 'Warangal',
-          phone: '+919845612345',
-          pendingDeliveries: 2,
-          deliveredToday: 1,
-          totalDelivered: 28,
-        ),
-      ];
+    DeliveryPartnerWorkload(
+      uid: 'demo-dp-1',
+      name: 'Ravi Kumar',
+      district: 'Hyderabad',
+      phone: '+919876543210',
+      pendingDeliveries: 3,
+      deliveredToday: 2,
+      totalDelivered: 41,
+    ),
+    DeliveryPartnerWorkload(
+      uid: 'demo-dp-2',
+      name: 'Suresh Naik',
+      district: 'Warangal',
+      phone: '+919845612345',
+      pendingDeliveries: 2,
+      deliveredToday: 1,
+      totalDelivered: 28,
+    ),
+  ];
 
   List<OrderSummary> _demoOrders(String? status) {
     if (status == 'confirmed') {
