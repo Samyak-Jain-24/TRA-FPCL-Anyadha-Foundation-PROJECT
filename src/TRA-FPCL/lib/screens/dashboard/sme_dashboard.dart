@@ -181,7 +181,9 @@ class _SMEDashboardState extends State<SMEDashboard> {
                     ),
                     onPressed: () {
                       ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: TextLocalized('Notifications – Coming Soon')),
+                        const SnackBar(
+                          content: TextLocalized('Notifications – Coming Soon'),
+                        ),
                       );
                     },
                   ),
@@ -253,7 +255,7 @@ class _SMEDashboardState extends State<SMEDashboard> {
             crossAxisCount: 2,
             crossAxisSpacing: 12,
             mainAxisSpacing: 12,
-            childAspectRatio: 1.25,
+            childAspectRatio: 1.15,
           ),
           itemCount: cards.length,
           itemBuilder: (context, index) =>
@@ -310,10 +312,7 @@ class _SMEDashboardState extends State<SMEDashboard> {
           // Label
           TextLocalized(
             data.label,
-            style: TextStyle(
-              fontSize: 12,
-              color: Colors.grey[600],
-            ),
+            style: TextStyle(fontSize: 12, color: Colors.grey[600]),
           ),
         ],
       ),
@@ -340,7 +339,68 @@ class _SMEDashboardState extends State<SMEDashboard> {
             final count = countSnap.data ?? 0;
 
             if (count == 0) {
-              return const SizedBox.shrink(); // Hide section if no pending orders
+              return Container(
+                decoration: BoxDecoration(
+                  color: Colors.white,
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(color: const Color(0xFFE5E7EB)),
+                ),
+                child: Material(
+                  color: Colors.transparent,
+                  child: InkWell(
+                    borderRadius: BorderRadius.circular(16),
+                    onTap: () => Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (_) => const SmeOrderApprovalScreen(),
+                      ),
+                    ),
+                    child: const Padding(
+                      padding: EdgeInsets.all(16),
+                      child: Row(
+                        children: [
+                          Icon(
+                            Icons.pending_actions,
+                            size: 24,
+                            color: Color(0xFF6B7280),
+                          ),
+                          SizedBox(width: 10),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                TextLocalized(
+                                  'Order Approvals',
+                                  style: TextStyle(
+                                    fontSize: 15,
+                                    fontWeight: FontWeight.bold,
+                                    color: Color(0xFF111827),
+                                  ),
+                                ),
+                                SizedBox(height: 2),
+                                TextLocalized(
+                                  'No pending orders right now. Tap to open approvals.',
+                                  style: TextStyle(
+                                    fontSize: 12,
+                                    color: Color(0xFF6B7280),
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                          SizedBox(width: 8),
+                          Icon(
+                            Icons.arrow_forward_ios,
+                            size: 16,
+                            color: Color(0xFF6B7280),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              );
             }
 
             return Container(
@@ -472,7 +532,8 @@ class _SMEDashboardState extends State<SMEDashboard> {
                     onTap: () => Navigator.push(
                       context,
                       MaterialPageRoute(
-                          builder: (_) => const SmeMyRaesScreen()),
+                        builder: (_) => const SmeMyRaesScreen(),
+                      ),
                     ),
                     child: const TextLocalized(
                       'View All',
@@ -503,8 +564,9 @@ class _SMEDashboardState extends State<SMEDashboard> {
                     width: double.infinity,
                     child: OutlinedButton.icon(
                       onPressed: () async {
-                        final profile =
-                            await _smeService.getSmeProfile(_smeUid);
+                        final profile = await _smeService.getSmeProfile(
+                          _smeUid,
+                        );
                         if (!mounted) return;
                         Navigator.push(
                           context,
@@ -626,27 +688,39 @@ class _SMEDashboardState extends State<SMEDashboard> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                TextLocalized(rae.name,
-                    style: const TextStyle(
-                        fontSize: 14, fontWeight: FontWeight.w600)),
+                TextLocalized(
+                  rae.name,
+                  style: const TextStyle(
+                    fontSize: 14,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
                 const SizedBox(height: 2),
                 Row(
                   children: [
-                    Icon(Icons.phone_outlined,
-                        size: 12, color: Colors.grey[400]),
+                    Icon(
+                      Icons.phone_outlined,
+                      size: 12,
+                      color: Colors.grey[400],
+                    ),
                     const SizedBox(width: 4),
-                    TextLocalized(rae.phone,
-                        style:
-                            TextStyle(fontSize: 11, color: Colors.grey[500])),
+                    TextLocalized(
+                      rae.phone,
+                      style: TextStyle(fontSize: 11, color: Colors.grey[500]),
+                    ),
                     const SizedBox(width: 10),
-                    Icon(Icons.location_on_outlined,
-                        size: 12, color: Colors.grey[400]),
+                    Icon(
+                      Icons.location_on_outlined,
+                      size: 12,
+                      color: Colors.grey[400],
+                    ),
                     const SizedBox(width: 4),
                     Expanded(
-                      child: TextLocalized(rae.district,
-                          style: TextStyle(
-                              fontSize: 11, color: Colors.grey[500]),
-                          overflow: TextOverflow.ellipsis),
+                      child: TextLocalized(
+                        rae.district,
+                        style: TextStyle(fontSize: 11, color: Colors.grey[500]),
+                        overflow: TextOverflow.ellipsis,
+                      ),
                     ),
                   ],
                 ),
@@ -698,15 +772,15 @@ class _SMEDashboardState extends State<SMEDashboard> {
                 const SizedBox(width: 8),
                 const TextLocalized(
                   'Active Conversations',
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                  ),
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                 ),
                 const Spacer(),
                 if (newCount > 0)
                   Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 4,
+                    ),
                     decoration: BoxDecoration(
                       color: Colors.black87,
                       borderRadius: BorderRadius.circular(20),
@@ -725,12 +799,17 @@ class _SMEDashboardState extends State<SMEDashboard> {
             const SizedBox(height: 12),
 
             if (snapshot.connectionState == ConnectionState.waiting)
-              const Center(child: Padding(
-                padding: EdgeInsets.all(24.0),
-                child: CircularProgressIndicator(),
-              ))
+              const Center(
+                child: Padding(
+                  padding: EdgeInsets.all(24.0),
+                  child: CircularProgressIndicator(),
+                ),
+              )
             else if (conversations.isEmpty)
-              _buildEmptyCard('No active conversations', Icons.chat_bubble_outline)
+              _buildEmptyCard(
+                'No active conversations',
+                Icons.chat_bubble_outline,
+              )
             else
               Container(
                 decoration: BoxDecoration(
@@ -782,7 +861,7 @@ class _SMEDashboardState extends State<SMEDashboard> {
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
         decoration: BoxDecoration(
           color: hasUnread
-              ? const Color(0xFFF0FFF4)  // light green tint for unread
+              ? const Color(0xFFF0FFF4) // light green tint for unread
               : Colors.white,
           border: Border(
             left: BorderSide(
@@ -804,8 +883,7 @@ class _SMEDashboardState extends State<SMEDashboard> {
                     convo.raeName,
                     style: TextStyle(
                       fontSize: 15,
-                      fontWeight:
-                          hasUnread ? FontWeight.bold : FontWeight.w600,
+                      fontWeight: hasUnread ? FontWeight.bold : FontWeight.w600,
                     ),
                   ),
                   const SizedBox(height: 2),
@@ -869,7 +947,7 @@ class _SMEDashboardState extends State<SMEDashboard> {
       future: _smeService.getSmeProfile(_smeUid).then((p) => p['district']),
       builder: (context, districtSnapshot) {
         final smeDistrict = districtSnapshot.data ?? '';
-        
+
         if (smeDistrict.isEmpty) {
           return const SizedBox.shrink();
         }
@@ -889,7 +967,11 @@ class _SMEDashboardState extends State<SMEDashboard> {
                 // Section header
                 Row(
                   children: [
-                    const Icon(Icons.pending_actions, size: 18, color: Colors.orange),
+                    const Icon(
+                      Icons.pending_actions,
+                      size: 18,
+                      color: Colors.orange,
+                    ),
                     const SizedBox(width: 8),
                     const TextLocalized(
                       'Pending Advisory Requests',
@@ -900,7 +982,10 @@ class _SMEDashboardState extends State<SMEDashboard> {
                     ),
                     const Spacer(),
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 10,
+                        vertical: 4,
+                      ),
                       decoration: BoxDecoration(
                         color: Colors.orange.shade600,
                         borderRadius: BorderRadius.circular(20),
@@ -955,10 +1040,7 @@ class _SMEDashboardState extends State<SMEDashboard> {
       decoration: BoxDecoration(
         color: Colors.orange.shade50,
         border: Border(
-          left: BorderSide(
-            color: Colors.orange.shade600,
-            width: 4,
-          ),
+          left: BorderSide(color: Colors.orange.shade600, width: 4),
           bottom: BorderSide(color: Colors.grey[100]!, width: 1),
         ),
       ),
@@ -981,7 +1063,10 @@ class _SMEDashboardState extends State<SMEDashboard> {
                     ),
                     const SizedBox(width: 8),
                     Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 6,
+                        vertical: 2,
+                      ),
                       decoration: BoxDecoration(
                         color: Colors.orange.shade100,
                         borderRadius: BorderRadius.circular(4),
@@ -1031,10 +1116,7 @@ class _SMEDashboardState extends State<SMEDashboard> {
             ),
             child: const TextLocalized(
               'Accept',
-              style: TextStyle(
-                fontSize: 13,
-                fontWeight: FontWeight.bold,
-              ),
+              style: TextStyle(fontSize: 13, fontWeight: FontWeight.bold),
             ),
           ),
         ],
@@ -1118,10 +1200,7 @@ class _SMEDashboardState extends State<SMEDashboard> {
                 SizedBox(width: 8),
                 TextLocalized(
                   'Recent Issues & Complaints',
-                  style: TextStyle(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                  ),
+                  style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                 ),
               ],
             ),
@@ -1132,9 +1211,7 @@ class _SMEDashboardState extends State<SMEDashboard> {
             else if (issues.isEmpty)
               _buildEmptyCard('No issues reported', Icons.check_circle_outline)
             else
-              Column(
-                children: issues.map(_buildIssueCard).toList(),
-              ),
+              Column(children: issues.map(_buildIssueCard).toList()),
           ],
         );
       },
@@ -1143,7 +1220,9 @@ class _SMEDashboardState extends State<SMEDashboard> {
 
   Widget _buildIssueCard(IssueItem issue) {
     final isOpen = issue.status == 'open';
-    final statusColor = isOpen ? const Color(0xFFE74C3C) : const Color(0xFF27AE60);
+    final statusColor = isOpen
+        ? const Color(0xFFE74C3C)
+        : const Color(0xFF27AE60);
 
     Color priorityColor;
     switch (issue.priority) {
@@ -1192,10 +1271,7 @@ class _SMEDashboardState extends State<SMEDashboard> {
                     const SizedBox(height: 4),
                     TextLocalized(
                       issue.title,
-                      style: TextStyle(
-                        fontSize: 13,
-                        color: Colors.grey[600],
-                      ),
+                      style: TextStyle(fontSize: 13, color: Colors.grey[600]),
                     ),
                   ],
                 ),
@@ -1206,8 +1282,10 @@ class _SMEDashboardState extends State<SMEDashboard> {
                 children: [
                   // Status badge (Open / Resolved)
                   Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 4,
+                    ),
                     decoration: BoxDecoration(
                       color: statusColor,
                       borderRadius: BorderRadius.circular(20),
@@ -1224,8 +1302,10 @@ class _SMEDashboardState extends State<SMEDashboard> {
                   const SizedBox(height: 6),
                   // Priority pill (outlined)
                   Container(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 10, vertical: 3),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 10,
+                      vertical: 3,
+                    ),
                     decoration: BoxDecoration(
                       border: Border.all(color: Colors.grey[300]!),
                       borderRadius: BorderRadius.circular(20),
@@ -1260,9 +1340,11 @@ class _SMEDashboardState extends State<SMEDashboard> {
                       children: [
                         TextLocalized('RAE: ${issue.raeName}'),
                         const SizedBox(height: 8),
-                        TextLocalized(issue.description.isNotEmpty
-                            ? issue.description
-                            : 'No description provided.'),
+                        TextLocalized(
+                          issue.description.isNotEmpty
+                              ? issue.description
+                              : 'No description provided.',
+                        ),
                       ],
                     ),
                     actions: [
@@ -1275,7 +1357,9 @@ class _SMEDashboardState extends State<SMEDashboard> {
                               if (mounted) {
                                 ScaffoldMessenger.of(context).showSnackBar(
                                   const SnackBar(
-                                    content: TextLocalized('Issue marked as resolved'),
+                                    content: TextLocalized(
+                                      'Issue marked as resolved',
+                                    ),
                                     backgroundColor: Color(0xFF27AE60),
                                   ),
                                 );
@@ -1328,10 +1412,22 @@ class _SMEDashboardState extends State<SMEDashboard> {
         final loading = snapshot.connectionState == ConnectionState.waiting;
 
         final rows = [
-          _PerfRow(label: 'Total Orders (This Month)', value: loading ? '…' : '${perf.totalOrdersThisMonth}'),
-          _PerfRow(label: 'Active RAEs', value: loading ? '…' : '${perf.activeRaes} / ${perf.totalRaes}'),
-          _PerfRow(label: 'Villages Covered', value: loading ? '…' : '${perf.villagesCovered}'),
-          _PerfRow(label: 'Farmers Served', value: loading ? '…' : '${perf.farmersServed}'),
+          _PerfRow(
+            label: 'Total Orders (This Month)',
+            value: loading ? '…' : '${perf.totalOrdersThisMonth}',
+          ),
+          _PerfRow(
+            label: 'Active RAEs',
+            value: loading ? '…' : '${perf.activeRaes} / ${perf.totalRaes}',
+          ),
+          _PerfRow(
+            label: 'Villages Covered',
+            value: loading ? '…' : '${perf.villagesCovered}',
+          ),
+          _PerfRow(
+            label: 'Farmers Served',
+            value: loading ? '…' : '${perf.farmersServed}',
+          ),
         ];
 
         return Container(
@@ -1356,10 +1452,7 @@ class _SMEDashboardState extends State<SMEDashboard> {
                   SizedBox(width: 8),
                   TextLocalized(
                     'District Performance Overview',
-                    style: TextStyle(
-                      fontSize: 16,
-                      fontWeight: FontWeight.bold,
-                    ),
+                    style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
                   ),
                 ],
               ),
@@ -1404,9 +1497,18 @@ class _SMEDashboardState extends State<SMEDashboard> {
         final loading = snapshot.connectionState == ConnectionState.waiting;
 
         final rows = [
-          _PerfRow(label: 'Chats Resolved', value: loading ? '…' : '${log.chatsResolved}'),
-          _PerfRow(label: 'Issues Handled', value: loading ? '…' : '${log.issuesHandled}'),
-          _PerfRow(label: 'RAEs Mentored', value: loading ? '…' : '${log.raesMentored}'),
+          _PerfRow(
+            label: 'Chats Resolved',
+            value: loading ? '…' : '${log.chatsResolved}',
+          ),
+          _PerfRow(
+            label: 'Issues Handled',
+            value: loading ? '…' : '${log.issuesHandled}',
+          ),
+          _PerfRow(
+            label: 'RAEs Mentored',
+            value: loading ? '…' : '${log.raesMentored}',
+          ),
         ];
 
         return Container(
@@ -1427,10 +1529,7 @@ class _SMEDashboardState extends State<SMEDashboard> {
             children: [
               const TextLocalized(
                 'My Activity Log',
-                style: TextStyle(
-                  fontSize: 16,
-                  fontWeight: FontWeight.bold,
-                ),
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
               ),
               const SizedBox(height: 6),
               Row(
@@ -1471,7 +1570,11 @@ class _SMEDashboardState extends State<SMEDashboard> {
           children: [
             Row(
               children: [
-                const Icon(Icons.campaign_outlined, size: 18, color: Color(0xFF7B2FDC)),
+                const Icon(
+                  Icons.campaign_outlined,
+                  size: 18,
+                  color: Color(0xFF7B2FDC),
+                ),
                 const SizedBox(width: 8),
                 const TextLocalized(
                   'My Advisories',
@@ -1481,18 +1584,26 @@ class _SMEDashboardState extends State<SMEDashboard> {
                 GestureDetector(
                   onTap: () => Navigator.push(
                     context,
-                    MaterialPageRoute(builder: (_) => const SmeAdvisoriesScreen()),
+                    MaterialPageRoute(
+                      builder: (_) => const SmeAdvisoriesScreen(),
+                    ),
                   ),
                   child: TextLocalized(
                     advisories.isEmpty ? 'Post One' : 'View All',
-                    style: const TextStyle(fontSize: 13, color: Color(0xFF7B2FDC)),
+                    style: const TextStyle(
+                      fontSize: 13,
+                      color: Color(0xFF7B2FDC),
+                    ),
                   ),
                 ),
               ],
             ),
             const SizedBox(height: 12),
             if (advisories.isEmpty)
-              _buildEmptyCard('No advisories posted yet', Icons.campaign_outlined)
+              _buildEmptyCard(
+                'No advisories posted yet',
+                Icons.campaign_outlined,
+              )
             else
               Container(
                 decoration: BoxDecoration(
@@ -1523,8 +1634,14 @@ class _SMEDashboardState extends State<SMEDashboard> {
                         padding: const EdgeInsets.all(14),
                         decoration: BoxDecoration(
                           border: Border(
-                            left: const BorderSide(color: Color(0xFF7B2FDC), width: 4),
-                            bottom: BorderSide(color: Colors.grey[100]!, width: 1),
+                            left: const BorderSide(
+                              color: Color(0xFF7B2FDC),
+                              width: 4,
+                            ),
+                            bottom: BorderSide(
+                              color: Colors.grey[100]!,
+                              width: 1,
+                            ),
                           ),
                         ),
                         child: Row(
@@ -1534,22 +1651,34 @@ class _SMEDashboardState extends State<SMEDashboard> {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  TextLocalized(a.title,
-                                      style: const TextStyle(
-                                          fontSize: 14, fontWeight: FontWeight.w600)),
+                                  TextLocalized(
+                                    a.title,
+                                    style: const TextStyle(
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w600,
+                                    ),
+                                  ),
                                   const SizedBox(height: 4),
-                                  TextLocalized(a.content,
-                                      maxLines: 2,
-                                      overflow: TextOverflow.ellipsis,
-                                      style: TextStyle(
-                                          fontSize: 12, color: Colors.grey[600])),
+                                  TextLocalized(
+                                    a.content,
+                                    maxLines: 2,
+                                    overflow: TextOverflow.ellipsis,
+                                    style: TextStyle(
+                                      fontSize: 12,
+                                      color: Colors.grey[600],
+                                    ),
+                                  ),
                                 ],
                               ),
                             ),
                             const SizedBox(width: 8),
-                            TextLocalized(timeStr,
-                                style: TextStyle(
-                                    fontSize: 11, color: Colors.grey[400])),
+                            TextLocalized(
+                              timeStr,
+                              style: TextStyle(
+                                fontSize: 11,
+                                color: Colors.grey[400],
+                              ),
+                            ),
                           ],
                         ),
                       );
@@ -1631,8 +1760,20 @@ class _SMEDashboardState extends State<SMEDashboard> {
                   Navigator.pop(ctx);
                   Navigator.push(
                     context,
+                    MaterialPageRoute(builder: (_) => const SmeMyRaesScreen()),
+                  );
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.pending_actions),
+                title: const TextLocalized('Order Approvals'),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  Navigator.push(
+                    context,
                     MaterialPageRoute(
-                        builder: (_) => const SmeMyRaesScreen()),
+                      builder: (_) => const SmeOrderApprovalScreen(),
+                    ),
                   );
                 },
               ),
@@ -1642,7 +1783,9 @@ class _SMEDashboardState extends State<SMEDashboard> {
                 onTap: () {
                   Navigator.pop(ctx);
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: TextLocalized('All Conversations – Coming Soon')),
+                    const SnackBar(
+                      content: TextLocalized('All Conversations – Coming Soon'),
+                    ),
                   );
                 },
               ),
@@ -1652,7 +1795,9 @@ class _SMEDashboardState extends State<SMEDashboard> {
                 onTap: () {
                   Navigator.pop(ctx);
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: TextLocalized('All Issues – Coming Soon')),
+                    const SnackBar(
+                      content: TextLocalized('All Issues – Coming Soon'),
+                    ),
                   );
                 },
               ),
@@ -1664,7 +1809,8 @@ class _SMEDashboardState extends State<SMEDashboard> {
                   Navigator.push(
                     context,
                     MaterialPageRoute(
-                        builder: (_) => const SmeAdvisoriesScreen()),
+                      builder: (_) => const SmeAdvisoriesScreen(),
+                    ),
                   );
                 },
               ),
@@ -1675,22 +1821,26 @@ class _SMEDashboardState extends State<SMEDashboard> {
                   Navigator.pop(ctx);
                   Navigator.push(
                     context,
-                    MaterialPageRoute(
-                        builder: (_) => const ProfileScreen()),
+                    MaterialPageRoute(builder: (_) => const ProfileScreen()),
                   );
                 },
               ),
               const Divider(),
               ListTile(
                 leading: const Icon(Icons.logout, color: Colors.red),
-                title: const TextLocalized('Sign Out', style: TextStyle(color: Colors.red)),
+                title: const TextLocalized(
+                  'Sign Out',
+                  style: TextStyle(color: Colors.red),
+                ),
                 onTap: () async {
                   Navigator.pop(ctx);
                   final confirmed = await showDialog<bool>(
                     context: context,
                     builder: (dCtx) => AlertDialog(
                       title: const TextLocalized('Sign Out'),
-                      content: const TextLocalized('Are you sure you want to sign out?'),
+                      content: const TextLocalized(
+                        'Are you sure you want to sign out?',
+                      ),
                       actions: [
                         TextButton(
                           onPressed: () => Navigator.pop(dCtx, false),
