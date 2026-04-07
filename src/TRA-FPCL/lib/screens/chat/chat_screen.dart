@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart' as firebase_auth;
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../services/fcm_sender_service.dart';
+import 'package:tra_fpcl_app/widgets/text_localized.dart';
 
 /// Real-time Chat Screen between SME and RAE
 ///
@@ -168,7 +169,7 @@ class _ChatScreenState extends State<ChatScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Failed to send message: $e'),
+            content: TextLocalized('Failed to send message: $e'),
             backgroundColor: Colors.red,
           ),
         );
@@ -188,11 +189,11 @@ class _ChatScreenState extends State<ChatScreen> {
         title: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text(
+            TextLocalized(
               widget.raeName,
               style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold),
             ),
-            Text(
+            TextLocalized(
               widget.raeCode,
               style: const TextStyle(fontSize: 12, color: Colors.white70),
             ),
@@ -223,7 +224,7 @@ class _ChatScreenState extends State<ChatScreen> {
                       children: [
                         const Icon(Icons.error_outline, size: 48, color: Colors.red),
                         const SizedBox(height: 16),
-                        Text('Error loading messages: ${snapshot.error}'),
+                        TextLocalized('Error loading messages: ${snapshot.error}'),
                       ],
                     ),
                   );
@@ -239,12 +240,12 @@ class _ChatScreenState extends State<ChatScreen> {
                         Icon(Icons.chat_bubble_outline,
                             size: 64, color: Colors.grey[400]),
                         const SizedBox(height: 16),
-                        Text(
+                        TextLocalized(
                           'No messages yet',
                           style: TextStyle(fontSize: 16, color: Colors.grey[600]),
                         ),
                         const SizedBox(height: 8),
-                        Text(
+                        TextLocalized(
                           'Start the conversation!',
                           style: TextStyle(fontSize: 14, color: Colors.grey[500]),
                         ),
@@ -308,7 +309,7 @@ class _ChatScreenState extends State<ChatScreen> {
             CircleAvatar(
               radius: 16,
               backgroundColor: bubbleColor.withOpacity(0.2),
-              child: Text(
+              child: TextLocalized(
                 senderName.isNotEmpty ? senderName[0].toUpperCase() : 'U',
                 style: TextStyle(
                   fontSize: 14,
@@ -344,7 +345,7 @@ class _ChatScreenState extends State<ChatScreen> {
                   if (!isMe)
                     Padding(
                       padding: const EdgeInsets.only(bottom: 4),
-                      child: Text(
+                      child: TextLocalized(
                         senderName,
                         style: TextStyle(
                           fontSize: 12,
@@ -353,7 +354,7 @@ class _ChatScreenState extends State<ChatScreen> {
                         ),
                       ),
                     ),
-                  Text(
+                  TextLocalized(
                     content,
                     style: TextStyle(
                       fontSize: 15,
@@ -361,7 +362,7 @@ class _ChatScreenState extends State<ChatScreen> {
                     ),
                   ),
                   const SizedBox(height: 4),
-                  Text(
+                  TextLocalized(
                     _formatTime(createdAt),
                     style: TextStyle(
                       fontSize: 11,
@@ -377,7 +378,7 @@ class _ChatScreenState extends State<ChatScreen> {
             CircleAvatar(
               radius: 16,
               backgroundColor: bubbleColor.withOpacity(0.2),
-              child: Text(
+              child: TextLocalized(
                 senderName.isNotEmpty ? senderName[0].toUpperCase() : 'U',
                 style: TextStyle(
                   fontSize: 14,

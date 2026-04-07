@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_auth/firebase_auth.dart' as firebase_auth;
 import 'package:firebase_messaging/firebase_messaging.dart';
@@ -7,13 +8,16 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:provider/provider.dart';
 import 'services/auth_service.dart';
 import 'services/cart_service.dart';
+import 'services/language_service.dart';
 import 'services/offline_sync_service.dart';
 import 'services/notification_service.dart';
+import 'l10n/app_localizations.dart';
 import 'screens/auth/phone_login_screen.dart';
 import 'screens/dashboard/rae_dashboard.dart';
 import 'screens/dashboard/sme_dashboard.dart';
 import 'screens/dashboard/supplier_dashboard.dart';
 import 'screens/dashboard/delivery_partner_dashboard.dart';
+import 'package:tra_fpcl_app/widgets/text_localized.dart';
 
 /// Background message handler (must be top-level function)
 @pragma('vm:entry-point')
@@ -49,16 +53,29 @@ class MyApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return ChangeNotifierProvider(
-      create: (context) => CartService(),
-      child: MaterialApp(
-        title: 'TRA FPCL',
-        debugShowCheckedModeBanner: false,
-        theme: ThemeData(
-          colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
-          useMaterial3: true,
+    return MultiProvider(
+      providers: [
+        ChangeNotifierProvider(create: (_) => CartService()),
+        ChangeNotifierProvider(create: (_) => LanguageService()),
+      ],
+      child: Consumer<LanguageService>(
+        builder: (context, languageService, _) => MaterialApp(
+          title: 'TRA FPCL',
+          debugShowCheckedModeBanner: false,
+          theme: ThemeData(
+            colorScheme: ColorScheme.fromSeed(seedColor: Colors.deepPurple),
+            useMaterial3: true,
+          ),
+          localizationsDelegates: const [
+            AppLocalizations.delegate,
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
+          supportedLocales: AppLocalizations.supportedLocales,
+          locale: languageService.locale,
+          home: const AuthWrapper(),
         ),
-        home: const AuthWrapper(),
       ),
     );
   }
@@ -73,7 +90,6 @@ class AuthWrapper extends StatefulWidget {
 }
 
 class _AuthWrapperState extends State<AuthWrapper> {
-  final SupabaseClient _supabase = Supabase.instance.client;
   final firebase_auth.FirebaseAuth _firebaseAuth = firebase_auth.FirebaseAuth.instance;
   firebase_auth.User? _currentUser;
   bool _isLoading = true;
@@ -132,6 +148,8 @@ class DashboardRouter extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final loc = AppLocalizations.of(context);
+
     return FutureBuilder<Map<String, dynamic>?>(
       future: _getUserProfile(),
       builder: (context, snapshot) {
@@ -155,13 +173,13 @@ class DashboardRouter extends StatelessWidget {
                   children: [
                     const Icon(Icons.cloud_off, size: 64, color: Colors.grey),
                     const SizedBox(height: 16),
-                    const Text(
-                      'Could not load your profile',
+                    TextLocalized(
+                      loc.t('couldNotLoadProfile'),
                       style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                     ),
                     const SizedBox(height: 8),
-                    const Text(
-                      'Check your internet connection and try again.',
+                    TextLocalized(
+                      loc.t('checkConnectionTryAgain'),
                       textAlign: TextAlign.center,
                     ),
                     const SizedBox(height: 24),
@@ -169,7 +187,7 @@ class DashboardRouter extends StatelessWidget {
                       onPressed: () async {
                         await AuthService().signOut();
                       },
-                      child: const Text('Sign Out & Retry'),
+                      child: TextLocalized(loc.t('signOutRetry')),
                     ),
                   ],
                 ),
@@ -206,16 +224,16 @@ class DashboardRouter extends StatelessWidget {
                           size: 44, color: Color(0xFF2563EB)),
                     ),
                     const SizedBox(height: 24),
-                    const Text(
-                      'Admin Portal — Web Only',
+                    TextLocalized(
+                      loc.t('adminPortalWebOnly'),
                       style: TextStyle(
                           fontSize: 20,
                           fontWeight: FontWeight.bold,
                           color: Color(0xFF111827)),
                     ),
                     const SizedBox(height: 8),
-                    const Text(
-                      'The FPCL Admin dashboard is only available\non the web portal.',
+                    TextLocalized(
+                      loc.t('adminPortalWebOnlySubtitle'),
                       textAlign: TextAlign.center,
                       style: TextStyle(
                           fontSize: 14, color: Color(0xFF6B7280)),
@@ -223,7 +241,7 @@ class DashboardRouter extends StatelessWidget {
                     const SizedBox(height: 28),
                     ElevatedButton.icon(
                       icon: const Icon(Icons.logout),
-                      label: const Text('Sign Out'),
+                      label: TextLocalized(loc.t('signOut')),
                       onPressed: () async {
                         await AuthService().signOut();
                       },
@@ -256,7 +274,7 @@ class DashboardRouter extends StatelessWidget {
     final firebaseUser = firebase_auth.FirebaseAuth.instance.currentUser;
     if (firebaseUser == null) return null;
 
-    // ── 1. Fast path: SharedPreferences (set during login, no network needed)
+    // -- 1. Fast path: SharedPreferences (set during login, no network needed)
     final cachedRole = await AuthService().getCachedRole();
     if (cachedRole != null) {
       debugPrint('✅ Role loaded from cache: $cachedRole');
@@ -265,7 +283,7 @@ class DashboardRouter extends StatelessWidget {
       return {'role': cachedRole, 'uid': firebaseUser.uid};
     }
 
-    // ── 2. Fallback: fetch from Supabase (first install or cache cleared)
+    // -- 2. Fallback: fetch from Supabase (first install or cache cleared)
     final supabase = Supabase.instance.client;
     try {
       final response = await supabase
@@ -310,7 +328,7 @@ class DashboardShell extends StatelessWidget {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(title),
+        title: TextLocalized(title),
         backgroundColor: Theme.of(context).colorScheme.inversePrimary,
         actions: [
           // User info badge
@@ -319,7 +337,7 @@ class DashboardShell extends StatelessWidget {
             child: Center(
               child: Chip(
                 avatar: const Icon(Icons.person, size: 18),
-                label: Text(
+                label: TextLocalized(
                   user?.phoneNumber ?? 'User',
                   style: const TextStyle(fontSize: 12),
                 ),
@@ -334,16 +352,16 @@ class DashboardShell extends StatelessWidget {
               final confirmed = await showDialog<bool>(
                 context: context,
                 builder: (context) => AlertDialog(
-                  title: const Text('Sign Out'),
-                  content: const Text('Are you sure you want to sign out?'),
+                  title: const TextLocalized('Sign Out'),
+                  content: const TextLocalized('Are you sure you want to sign out?'),
                   actions: [
                     TextButton(
                       onPressed: () => Navigator.pop(context, false),
-                      child: const Text('Cancel'),
+                      child: const TextLocalized('Cancel'),
                     ),
                     TextButton(
                       onPressed: () => Navigator.pop(context, true),
-                      child: const Text('Sign Out'),
+                      child: const TextLocalized('Sign Out'),
                     ),
                   ],
                 ),
@@ -356,7 +374,7 @@ class DashboardShell extends StatelessWidget {
                 } catch (e) {
                   if (context.mounted) {
                     ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text('Error signing out: $e')),
+                      SnackBar(content: TextLocalized('Error signing out: $e')),
                     );
                   }
                 }
@@ -385,14 +403,14 @@ class DashboardShell extends StatelessWidget {
                     child: Icon(Icons.person, size: 30),
                   ),
                   const SizedBox(height: 8),
-                  Text(
+                  TextLocalized(
                     user?.phoneNumber ?? 'User',
                     style: const TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.bold,
                     ),
                   ),
-                  const Text(
+                  const TextLocalized(
                     'Role: RAE',
                     style: TextStyle(fontSize: 14),
                   ),
@@ -401,13 +419,13 @@ class DashboardShell extends StatelessWidget {
             ),
             ListTile(
               leading: const Icon(Icons.dashboard),
-              title: const Text('Dashboard'),
+              title: const TextLocalized('Dashboard'),
               selected: true,
               onTap: () => Navigator.pop(context),
             ),
             ListTile(
               leading: const Icon(Icons.person),
-              title: const Text('Profile'),
+              title: const TextLocalized('Profile'),
               onTap: () {
                 Navigator.pop(context);
                 // TODO: Navigate to profile screen
@@ -416,7 +434,7 @@ class DashboardShell extends StatelessWidget {
             const Divider(),
             ListTile(
               leading: const Icon(Icons.logout, color: Colors.red),
-              title: const Text('Sign Out', style: TextStyle(color: Colors.red)),
+              title: const TextLocalized('Sign Out', style: TextStyle(color: Colors.red)),
               onTap: () async {
                 Navigator.pop(context);
                 await authService.signOut();
@@ -471,7 +489,7 @@ class LoginScreen extends StatelessWidget {
                   const SizedBox(height: 32),
                   
                   // App Title
-                  const Text(
+                  const TextLocalized(
                     'TRA FPCL',
                     style: TextStyle(
                       fontSize: 32,
@@ -479,7 +497,7 @@ class LoginScreen extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 8),
-                  Text(
+                  TextLocalized(
                     'Sign in to continue',
                     style: TextStyle(
                       fontSize: 16,
@@ -501,7 +519,7 @@ class LoginScreen extends StatelessWidget {
                             color: Colors.blue,
                           ),
                           const SizedBox(height: 16),
-                          const Text(
+                          const TextLocalized(
                             'Phone Authentication',
                             style: TextStyle(
                               fontSize: 18,
@@ -509,7 +527,7 @@ class LoginScreen extends StatelessWidget {
                             ),
                           ),
                           const SizedBox(height: 8),
-                          Text(
+                          TextLocalized(
                             'We\'ll send you an OTP to verify your phone number',
                             style: TextStyle(
                               fontSize: 14,
@@ -537,7 +555,7 @@ class LoginScreen extends StatelessWidget {
                         );
                       },
                       icon: const Icon(Icons.phone),
-                      label: const Text(
+                      label: const TextLocalized(
                         'Sign In with Phone',
                         style: TextStyle(fontSize: 16),
                       ),
@@ -565,7 +583,7 @@ class LoginScreen extends StatelessWidget {
                         const Icon(Icons.code, color: Colors.orange, size: 20),
                         const SizedBox(width: 8),
                         Expanded(
-                          child: Text(
+                          child: TextLocalized(
                             'TODO: Implement phone number input and OTP verification screens',
                             style: TextStyle(
                               fontSize: 12,

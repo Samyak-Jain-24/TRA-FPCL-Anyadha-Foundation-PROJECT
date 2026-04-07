@@ -4,6 +4,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../services/cart_service.dart';
 import 'package:firebase_auth/firebase_auth.dart' as firebase_auth;
 import '../rae/track_orders_screen.dart';
+import 'package:tra_fpcl_app/widgets/text_localized.dart';
 
 class ShoppingCartScreen extends StatefulWidget {
   const ShoppingCartScreen({super.key});
@@ -58,7 +59,7 @@ class _ShoppingCartScreenState extends State<ShoppingCartScreen> {
             onPressed: () => Navigator.pop(context),
           ),
           const Expanded(
-            child: Text(
+            child: TextLocalized(
               'Shopping Cart',
               style: TextStyle(
                   color: Colors.white,
@@ -78,19 +79,19 @@ class _ShoppingCartScreenState extends State<ShoppingCartScreen> {
         children: [
           Icon(Icons.shopping_cart_outlined, size: 100, color: Colors.grey[400]),
           const SizedBox(height: 16),
-          Text('Your cart is empty',
+          TextLocalized('Your cart is empty',
               style: TextStyle(
                   fontSize: 20,
                   color: Colors.grey[600],
                   fontWeight: FontWeight.w500)),
           const SizedBox(height: 8),
-          Text('Add some products to get started',
+          TextLocalized('Add some products to get started',
               style: TextStyle(fontSize: 14, color: Colors.grey[500])),
           const SizedBox(height: 24),
           ElevatedButton.icon(
             onPressed: () => Navigator.pop(context),
             icon: const Icon(Icons.shopping_bag),
-            label: const Text('Browse Products'),
+            label: const TextLocalized('Browse Products'),
             style: ElevatedButton.styleFrom(
               backgroundColor: _green,
               foregroundColor: Colors.white,
@@ -137,11 +138,11 @@ class _ShoppingCartScreenState extends State<ShoppingCartScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(item.productName,
+                TextLocalized(item.productName,
                     style: const TextStyle(
                         fontSize: 15, fontWeight: FontWeight.bold)),
                 const SizedBox(height: 3),
-                Text(
+                TextLocalized(
                     '${item.quantity} ${item.unit} × ₹${item.price.toStringAsFixed(0)}',
                     style: const TextStyle(
                         fontSize: 12, color: Color(0xFF9E9E9E))),
@@ -152,7 +153,7 @@ class _ShoppingCartScreenState extends State<ShoppingCartScreen> {
           Column(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              Text('₹${item.totalPrice.toStringAsFixed(0)}',
+              TextLocalized('₹${item.totalPrice.toStringAsFixed(0)}',
                   style: const TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.bold,
@@ -168,7 +169,7 @@ class _ShoppingCartScreenState extends State<ShoppingCartScreen> {
                   ),
                   Padding(
                     padding: const EdgeInsets.symmetric(horizontal: 8),
-                    child: Text('${item.quantity}',
+                    child: TextLocalized('${item.quantity}',
                         style: const TextStyle(
                             fontSize: 14, fontWeight: FontWeight.bold)),
                   ),
@@ -184,7 +185,7 @@ class _ShoppingCartScreenState extends State<ShoppingCartScreen> {
                       cartService.removeFromCart(item.productId);
                       ScaffoldMessenger.of(context).showSnackBar(
                         SnackBar(
-                          content: Text('${item.productName} removed'),
+                          content: TextLocalized('${item.productName} removed'),
                           duration: const Duration(seconds: 1),
                           behavior: SnackBarBehavior.floating,
                         ),
@@ -217,7 +218,7 @@ class _ShoppingCartScreenState extends State<ShoppingCartScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          const Text('Order Summary',
+          const TextLocalized('Order Summary',
               style:
                   TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
           const SizedBox(height: 12),
@@ -229,7 +230,7 @@ class _ShoppingCartScreenState extends State<ShoppingCartScreen> {
             children: [
               Row(
                 children: [
-                  const Text('GST',
+                  const TextLocalized('GST',
                       style: TextStyle(fontSize: 14, color: Color(0xFF555555))),
                   const SizedBox(width: 6),
                   Container(
@@ -239,7 +240,7 @@ class _ShoppingCartScreenState extends State<ShoppingCartScreen> {
                       color: Colors.orange.withOpacity(0.15),
                       borderRadius: BorderRadius.circular(4),
                     ),
-                    child: const Text('18%',
+                    child: const TextLocalized('18%',
                         style: TextStyle(
                             fontSize: 10,
                             fontWeight: FontWeight.bold,
@@ -247,7 +248,7 @@ class _ShoppingCartScreenState extends State<ShoppingCartScreen> {
                   ),
                 ],
               ),
-              Text('₹${cartService.gst.toStringAsFixed(2)}',
+              TextLocalized('₹${cartService.gst.toStringAsFixed(2)}',
                   style: const TextStyle(
                       fontSize: 14, fontWeight: FontWeight.w500)),
             ],
@@ -256,10 +257,10 @@ class _ShoppingCartScreenState extends State<ShoppingCartScreen> {
           Row(
             mainAxisAlignment: MainAxisAlignment.spaceBetween,
             children: [
-              const Text('Total',
+              const TextLocalized('Total',
                   style: TextStyle(
                       fontSize: 16, fontWeight: FontWeight.bold)),
-              Text('₹${cartService.total.toStringAsFixed(2)}',
+              TextLocalized('₹${cartService.total.toStringAsFixed(2)}',
                   style: const TextStyle(
                       fontSize: 18,
                       fontWeight: FontWeight.bold,
@@ -285,7 +286,7 @@ class _ShoppingCartScreenState extends State<ShoppingCartScreen> {
                       width: 20,
                       child: CircularProgressIndicator(
                           color: Colors.white, strokeWidth: 2))
-                  : const Text('Proceed to Checkout',
+                  : const TextLocalized('Proceed to Checkout',
                       style: TextStyle(
                           fontSize: 16, fontWeight: FontWeight.bold)),
             ),
@@ -321,7 +322,7 @@ class _ShoppingCartScreenState extends State<ShoppingCartScreen> {
               child: const Icon(Icons.check, color: _green, size: 38),
             ),
             const SizedBox(height: 16),
-            const Text(
+            const TextLocalized(
               'Order Placed!',
               style: TextStyle(
                   fontSize: 22,
@@ -329,7 +330,7 @@ class _ShoppingCartScreenState extends State<ShoppingCartScreen> {
                   color: Color(0xFF111827)),
             ),
             const SizedBox(height: 6),
-            Text(
+            TextLocalized(
               shortId,
               style: const TextStyle(
                   fontSize: 15,
@@ -338,7 +339,7 @@ class _ShoppingCartScreenState extends State<ShoppingCartScreen> {
                   letterSpacing: 1.2),
             ),
             const SizedBox(height: 12),
-            const Text(
+            const TextLocalized(
               'Your order is pending admin approval.\nYou will be notified once it is approved.',
               style: TextStyle(fontSize: 13, color: Color(0xFF6B7280)),
               textAlign: TextAlign.center,
@@ -357,7 +358,7 @@ class _ShoppingCartScreenState extends State<ShoppingCartScreen> {
                   );
                 },
                 icon: const Icon(Icons.local_shipping_outlined, size: 18),
-                label: const Text('Track My Order'),
+                label: const TextLocalized('Track My Order'),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: _green,
                   foregroundColor: Colors.white,
@@ -381,7 +382,7 @@ class _ShoppingCartScreenState extends State<ShoppingCartScreen> {
                   shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(12)),
                 ),
-                child: const Text('Continue Shopping',
+                child: const TextLocalized('Continue Shopping',
                     style: TextStyle(color: _green)),
               ),
             ),
@@ -395,10 +396,10 @@ class _ShoppingCartScreenState extends State<ShoppingCartScreen> {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text(label,
+        TextLocalized(label,
             style: const TextStyle(
                 fontSize: 14, color: Color(0xFF555555))),
-        Text(value,
+        TextLocalized(value,
             style: const TextStyle(
                 fontSize: 14, fontWeight: FontWeight.w500)),
       ],
@@ -460,7 +461,7 @@ class _ShoppingCartScreenState extends State<ShoppingCartScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Error placing order: $e'),
+            content: TextLocalized('Error placing order: $e'),
             backgroundColor: Colors.red,
             behavior: SnackBarBehavior.floating,
           ),

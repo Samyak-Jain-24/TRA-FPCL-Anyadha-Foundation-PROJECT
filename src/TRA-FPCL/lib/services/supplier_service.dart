@@ -698,6 +698,7 @@ class SupplierService {
 
   // ─── Demo / Fallback Data ─────────────────────────────────────────────────
 
+  // ignore: unused_element
   List<BulkPurchaseOrder> _demoOrders() {
     return [
       BulkPurchaseOrder(

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart' as firebase_auth;
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../services/advisory_service.dart';
+import 'package:tra_fpcl_app/widgets/text_localized.dart';
 
 /// Screen for RAE to view advisories/alerts for their district
 class RaeAdvisoriesScreen extends StatefulWidget {
@@ -63,11 +64,11 @@ class _RaeAdvisoriesScreenState extends State<RaeAdvisoriesScreen> {
                         Icon(Icons.location_off,
                             size: 64, color: Colors.grey[300]),
                         const SizedBox(height: 16),
-                        Text('District not set',
+                        TextLocalized('District not set',
                             style: TextStyle(
                                 fontSize: 16, color: Colors.grey[500])),
                         const SizedBox(height: 8),
-                        Text(
+                        TextLocalized(
                             'Set your district in Profile to see advisories from your district SME.',
                             textAlign: TextAlign.center,
                             style: TextStyle(
@@ -121,15 +122,15 @@ class _RaeAdvisoriesScreenState extends State<RaeAdvisoriesScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('Advisories & Alerts',
+                const TextLocalized('Advisories & Alerts',
                     style: TextStyle(
                         color: Colors.white,
                         fontSize: 20,
                         fontWeight: FontWeight.bold)),
                 const SizedBox(height: 2),
-                Text(
+                TextLocalized(
                   _raeDistrict.isNotEmpty
-                      ? 'From your district SME · $_raeDistrict'
+                      ? 'From your district SME • $_raeDistrict'
                       : 'Alerts from your district SME',
                   style: const TextStyle(color: Colors.white70, fontSize: 13),
                 ),
@@ -148,10 +149,10 @@ class _RaeAdvisoriesScreenState extends State<RaeAdvisoriesScreen> {
         children: [
           Icon(Icons.campaign_outlined, size: 64, color: Colors.grey[300]),
           const SizedBox(height: 16),
-          Text('No advisories yet',
+          TextLocalized('No advisories yet',
               style: TextStyle(fontSize: 16, color: Colors.grey[500])),
           const SizedBox(height: 8),
-          Text('Your district SME will post advisories here',
+          TextLocalized('Your district SME will post advisories here',
               style: TextStyle(fontSize: 13, color: Colors.grey[400])),
         ],
       ),
@@ -201,7 +202,7 @@ class _RaeAdvisoriesScreenState extends State<RaeAdvisoriesScreen> {
                 Icon(Icons.campaign, color: _green, size: 22),
                 const SizedBox(width: 10),
                 Expanded(
-                  child: Text(advisory.title,
+                  child: TextLocalized(advisory.title,
                       style: const TextStyle(
                           fontSize: 16, fontWeight: FontWeight.bold)),
                 ),
@@ -211,7 +212,7 @@ class _RaeAdvisoriesScreenState extends State<RaeAdvisoriesScreen> {
           // Content
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 12, 16, 12),
-            child: Text(advisory.content,
+            child: TextLocalized(advisory.content,
                 style: TextStyle(fontSize: 14, color: Colors.grey[700])),
           ),
           // Footer
@@ -221,12 +222,12 @@ class _RaeAdvisoriesScreenState extends State<RaeAdvisoriesScreen> {
               children: [
                 Icon(Icons.access_time, size: 14, color: Colors.grey[400]),
                 const SizedBox(width: 4),
-                Text(timeStr,
+                TextLocalized(timeStr,
                     style: TextStyle(fontSize: 12, color: Colors.grey[500])),
                 const Spacer(),
                 Icon(Icons.location_on, size: 14, color: Colors.grey[400]),
                 const SizedBox(width: 4),
-                Text(advisory.district,
+                TextLocalized(advisory.district,
                     style: TextStyle(fontSize: 12, color: Colors.grey[500])),
               ],
             ),

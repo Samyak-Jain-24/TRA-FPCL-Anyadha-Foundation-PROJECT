@@ -1,6 +1,7 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:google_maps_flutter/google_maps_flutter.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:tra_fpcl_app/widgets/text_localized.dart';
 
 class LiveTrackingScreen extends StatefulWidget {
   final String orderId;
@@ -115,7 +116,7 @@ class _LiveTrackingScreenState extends State<LiveTrackingScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Live Tracking'),
+        title: const TextLocalized('Live Tracking'),
       ),
       body: _loading
           ? const Center(child: CircularProgressIndicator())

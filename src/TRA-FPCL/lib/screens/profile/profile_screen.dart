@@ -1,8 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart' as firebase_auth;
+import 'package:provider/provider.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import '../../l10n/app_localizations.dart';
 import '../../services/auth_service.dart';
+import '../../services/language_service.dart';
 import '../../services/offline_sync_service.dart';
+import 'package:tra_fpcl_app/widgets/text_localized.dart';
 
 /// Universal Profile Screen — works for RAE, SME, SUPPLIER, and ADMIN.
 ///
@@ -38,7 +42,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   bool _editing = false;
   bool _isOnline = true;
   DateTime? _lastSync;
-  String? _errorMsg;
+  String? _errorKey;
 
   // Role → accent colour
   static Color _accentFor(String? role) {
@@ -54,16 +58,18 @@ class _ProfileScreenState extends State<ProfileScreen> {
     }
   }
 
-  static String _roleLabel(String? role) {
+  static String _roleLabel(String? role, AppLocalizations loc) {
     switch (role) {
       case 'SME':
-        return 'District Advisor';
+        return loc.t('roleSME');
       case 'SUPPLIER':
-        return 'Input Supplier';
+        return loc.t('roleSupplier');
+      case 'DELIVERY_PARTNER':
+        return loc.t('roleDeliveryPartner');
       case 'ADMIN':
-        return 'FPCL Admin';
+        return loc.t('roleAdmin');
       default:
-        return 'Rural Agripreneur';
+        return loc.t('roleRAE');
     }
   }
 
@@ -84,14 +90,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Future<void> _loadProfile() async {
     setState(() {
       _loading = true;
-      _errorMsg = null;
+      _errorKey = null;
     });
 
     final uid = _fbUser?.uid;
     if (uid == null) {
       setState(() {
         _loading = false;
-        _errorMsg = 'Not signed in.';
+        _errorKey = 'notSignedIn';
       });
       return;
     }
@@ -128,7 +134,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     if (profile == null) {
       setState(() {
         _loading = false;
-        _errorMsg = 'Could not load profile. Check your connection.';
+        _errorKey = 'couldNotLoadProfile';
       });
       return;
     }
@@ -146,6 +152,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Future<void> _saveProfile() async {
+    final loc = AppLocalizations.of(context);
+
     if (!_formKey.currentState!.validate()) return;
     setState(() => _saving = true);
 
@@ -179,8 +187,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
           _saving = false;
         });
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Profile updated successfully'),
+          SnackBar(
+            content: TextLocalized(loc.t('profileUpdated')),
             backgroundColor: Colors.green,
           ),
         );
@@ -190,7 +198,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         setState(() => _saving = false);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Error: ${e.toString()}'),
+            content: TextLocalized('Error: ${e.toString()}'),
             backgroundColor: Colors.red,
           ),
         );
@@ -199,24 +207,28 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   Future<void> _triggerSync() async {
+    final loc = AppLocalizations.of(context);
+
     final uid = _fbUser?.uid;
     if (uid == null) return;
     if (!(await _sync.isOnline())) {
+      if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('No internet connection — sync unavailable')),
+        SnackBar(content: TextLocalized(loc.t('noInternetSyncUnavailable'))),
       );
       return;
     }
+    if (!mounted) return;
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Syncing data…')),
+      SnackBar(content: TextLocalized(loc.t('syncingData'))),
     );
     await _sync.syncAll(uid);
     final last = await _sync.lastSyncTime();
     if (mounted) {
       setState(() => _lastSync = last);
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(
-          content: Text('Sync complete'),
+        SnackBar(
+          content: TextLocalized(loc.t('syncComplete')),
           backgroundColor: Colors.green,
         ),
       );
@@ -225,6 +237,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final loc = AppLocalizations.of(context);
+    final languageService = context.watch<LanguageService>();
     final role = _profile?['role']?.toString();
     final accent = _accentFor(role);
 
@@ -233,7 +247,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
       body: SafeArea(
         child: Column(
           children: [
-            // ── Top bar ──────────────────────────────────────────────
+            // -- Top bar ----------------------------------------------
             Container(
               color: accent,
               padding: const EdgeInsets.fromLTRB(4, 8, 16, 16),
@@ -243,9 +257,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     icon: const Icon(Icons.arrow_back, color: Colors.white),
                     onPressed: () => Navigator.pop(context),
                   ),
-                  const Expanded(
-                    child: Text(
-                      'My Profile',
+                  Expanded(
+                    child: TextLocalized(
+                      loc.t('myProfile'),
                       style: TextStyle(
                         color: Colors.white,
                         fontSize: 20,
@@ -263,8 +277,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         color: Colors.white,
                         size: 18,
                       ),
-                      label: Text(
-                        _editing ? (_saving ? 'Saving…' : 'Save') : 'Edit',
+                      label: TextLocalized(
+                        _editing
+                            ? (_saving ? loc.t('saving') : loc.t('save'))
+                            : loc.t('edit'),
                         style: const TextStyle(color: Colors.white),
                       ),
                     ),
@@ -278,20 +294,20 @@ class _ProfileScreenState extends State<ProfileScreen> {
                             _profile?['district']?.toString() ?? '';
                         setState(() => _editing = false);
                       },
-                      child: const Text('Cancel',
+                      child: TextLocalized(loc.t('cancel'),
                           style: TextStyle(color: Colors.white70)),
                     ),
                 ],
               ),
             ),
 
-            // ── Body ─────────────────────────────────────────────────
+            // -- Body -------------------------------------------------
             Expanded(
               child: _loading
                   ? const Center(child: CircularProgressIndicator())
-                  : _errorMsg != null
-                      ? _buildError()
-                      : _buildContent(accent),
+                  : _errorKey != null
+                      ? _buildError(loc)
+                      : _buildContent(accent, loc, languageService),
             ),
           ],
         ),
@@ -299,7 +315,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  Widget _buildError() {
+  Widget _buildError(AppLocalizations loc) {
+    final errorText = _errorKey == 'notSignedIn'
+        ? loc.t('notSignedIn')
+        : loc.t('couldNotLoadProfile');
+
     return Center(
       child: Padding(
         padding: const EdgeInsets.all(32),
@@ -308,15 +328,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
           children: [
             const Icon(Icons.cloud_off, size: 64, color: Colors.grey),
             const SizedBox(height: 16),
-            Text(
-              _errorMsg!,
+            TextLocalized(
+              errorText,
               textAlign: TextAlign.center,
               style: const TextStyle(fontSize: 16),
             ),
             const SizedBox(height: 24),
             ElevatedButton(
               onPressed: _loadProfile,
-              child: const Text('Retry'),
+              child: TextLocalized(loc.t('retry')),
             ),
           ],
         ),
@@ -324,7 +344,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  Widget _buildContent(Color accent) {
+  Widget _buildContent(
+    Color accent,
+    AppLocalizations loc,
+    LanguageService languageService,
+  ) {
     final role = _profile?['role']?.toString();
     final phone = _fbUser?.phoneNumber ?? _profile?['phone']?.toString() ?? '—';
     final initials = _nameCtrl.text.isNotEmpty
@@ -337,7 +361,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         key: _formKey,
         child: Column(
           children: [
-            // ── Avatar + role badge ──────────────────────────────────
+            // -- Avatar + role badge ----------------------------------
             Container(
               width: double.infinity,
               padding: const EdgeInsets.symmetric(vertical: 28),
@@ -357,7 +381,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   CircleAvatar(
                     radius: 44,
                     backgroundColor: accent.withOpacity(0.15),
-                    child: Text(
+                    child: TextLocalized(
                       initials,
                       style: TextStyle(
                         fontSize: 26,
@@ -367,10 +391,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ),
                   ),
                   const SizedBox(height: 12),
-                  Text(
+                  TextLocalized(
                     _nameCtrl.text.isNotEmpty
                         ? _nameCtrl.text
-                        : 'No name set',
+                        : loc.t('noNameSet'),
                     style: const TextStyle(
                       fontSize: 20,
                       fontWeight: FontWeight.bold,
@@ -385,8 +409,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       borderRadius: BorderRadius.circular(20),
                       border: Border.all(color: accent.withOpacity(0.3)),
                     ),
-                    child: Text(
-                      _roleLabel(role),
+                    child: TextLocalized(
+                      _roleLabel(role, loc),
                       style: TextStyle(
                         color: accent,
                         fontWeight: FontWeight.w600,
@@ -400,33 +424,73 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
             const SizedBox(height: 16),
 
-            // ── Fixed info (phone — read-only) ───────────────────────
             _infoCard(
-              title: 'Account',
+              title: loc.t('language'),
               children: [
-                _readOnlyRow(Icons.phone, 'Phone', phone),
-                _readOnlyRow(Icons.badge_outlined, 'Role', role ?? '—'),
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(16, 6, 16, 12),
+                  child: DropdownButtonFormField<String>(
+                    value: languageService.locale.languageCode,
+                    decoration: InputDecoration(
+                      isDense: true,
+                      contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 12, vertical: 10),
+                      filled: true,
+                      fillColor: const Color(0xFFF5F5F5),
+                      border: OutlineInputBorder(
+                        borderRadius: BorderRadius.circular(8),
+                        borderSide: BorderSide.none,
+                      ),
+                    ),
+                    items: [
+                      DropdownMenuItem(
+                        value: 'en',
+                        child: TextLocalized(loc.t('english')),
+                      ),
+                      DropdownMenuItem(
+                        value: 'te',
+                        child: TextLocalized(loc.t('telugu')),
+                      ),
+                    ],
+                    onChanged: (value) {
+                      if (value != null) {
+                        languageService.setLanguage(value);
+                      }
+                    },
+                  ),
+                ),
               ],
             ),
 
             const SizedBox(height: 12),
 
-            // ── Editable fields ──────────────────────────────────────
+            // -- Fixed info (phone — read-only) -----------------------
             _infoCard(
-              title: 'Personal Details',
+              title: loc.t('account'),
+              children: [
+                _readOnlyRow(Icons.phone, loc.t('phone'), phone),
+                _readOnlyRow(Icons.badge_outlined, loc.t('role'), role ?? '—'),
+              ],
+            ),
+
+            const SizedBox(height: 12),
+
+            // -- Editable fields --------------------------------------
+            _infoCard(
+              title: loc.t('personalDetails'),
               children: [
                 _editableRow(
                   icon: Icons.person_outline,
-                  label: 'Full Name',
+                  label: loc.t('fullName'),
                   controller: _nameCtrl,
                   enabled: _editing,
                   validator: (v) =>
-                      (v == null || v.trim().isEmpty) ? 'Name is required' : null,
+                      (v == null || v.trim().isEmpty) ? loc.t('nameRequired') : null,
                 ),
                 const Divider(height: 1),
                 _editableRow(
                   icon: Icons.email_outlined,
-                  label: 'Email',
+                  label: loc.t('email'),
                   controller: _emailCtrl,
                   enabled: _editing,
                   keyboardType: TextInputType.emailAddress,
@@ -434,7 +498,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 const Divider(height: 1),
                 _editableRow(
                   icon: Icons.location_on_outlined,
-                  label: 'District',
+                  label: loc.t('district'),
                   controller: _districtCtrl,
                   enabled: _editing,
                 ),
@@ -443,12 +507,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
             const SizedBox(height: 12),
 
-            // ── Offline sync card (mobile only) ──────────────────────
-            if (widget.showSync) _buildSyncCard(accent),
+            // -- Offline sync card (mobile only) ----------------------
+            if (widget.showSync) _buildSyncCard(accent, loc),
 
             const SizedBox(height: 20),
 
-            // ── Sign out button ──────────────────────────────────────
+            // -- Sign out button --------------------------------------
             SizedBox(
               width: double.infinity,
               height: 48,
@@ -457,18 +521,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   final confirmed = await showDialog<bool>(
                     context: context,
                     builder: (ctx) => AlertDialog(
-                      title: const Text('Sign Out'),
-                      content:
-                          const Text('Are you sure you want to sign out?'),
+                      title: TextLocalized(loc.t('signOutConfirmTitle')),
+                      content: TextLocalized(loc.t('signOutConfirmMessage')),
                       actions: [
                         TextButton(
                           onPressed: () => Navigator.pop(ctx, false),
-                          child: const Text('Cancel'),
+                          child: TextLocalized(loc.t('cancel')),
                         ),
                         TextButton(
                           onPressed: () => Navigator.pop(ctx, true),
-                          child: const Text('Sign Out',
-                              style: TextStyle(color: Colors.red)),
+                          child: TextLocalized(
+                            loc.t('signOut'),
+                            style: const TextStyle(color: Colors.red),
+                          ),
                         ),
                       ],
                     ),
@@ -478,8 +543,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   }
                 },
                 icon: const Icon(Icons.logout, color: Colors.red),
-                label: const Text('Sign Out',
-                    style: TextStyle(color: Colors.red, fontSize: 15)),
+                label: TextLocalized(loc.t('signOut'),
+                  style: const TextStyle(color: Colors.red, fontSize: 15)),
                 style: OutlinedButton.styleFrom(
                   side: const BorderSide(color: Colors.red),
                   shape: RoundedRectangleBorder(
@@ -496,10 +561,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  Widget _buildSyncCard(Color accent) {
+  Widget _buildSyncCard(Color accent, AppLocalizations loc) {
     final lastSyncStr = _lastSync == null
-        ? 'Never synced'
-        : 'Last synced: ${_formatSyncTime(_lastSync!)}';
+        ? loc.t('neverSynced')
+        : loc.tp('lastSyncedAt', {'time': _formatSyncTime(_lastSync!, loc)});
 
     return Container(
       width: double.infinity,
@@ -522,8 +587,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
             children: [
               Icon(Icons.sync, color: accent, size: 20),
               const SizedBox(width: 8),
-              const Text(
-                'Offline Data Sync',
+              TextLocalized(
+                loc.t('offlineDataSync'),
                 style: TextStyle(fontSize: 15, fontWeight: FontWeight.w700),
               ),
               const Spacer(),
@@ -536,8 +601,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
                       : Colors.orange.withOpacity(0.1),
                   borderRadius: BorderRadius.circular(10),
                 ),
-                child: Text(
-                  _isOnline ? 'Online' : 'Offline',
+                child: TextLocalized(
+                  _isOnline ? loc.t('online') : loc.t('offline'),
                   style: TextStyle(
                     fontSize: 11,
                     fontWeight: FontWeight.w600,
@@ -548,21 +613,21 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ],
           ),
           const SizedBox(height: 8),
-          Text(
+          TextLocalized(
             lastSyncStr,
             style: const TextStyle(fontSize: 12, color: Color(0xFF9E9E9E)),
           ),
           const SizedBox(height: 4),
-          const Text(
-            'Syncs products, orders, and your profile to local storage so the app works without internet.',
-            style: TextStyle(fontSize: 12, color: Color(0xFF757575)),
+          TextLocalized(
+            loc.t('syncDescription'),
+            style: const TextStyle(fontSize: 12, color: Color(0xFF757575)),
           ),
           if (!OfflineSyncService().supported)
-            const Padding(
+            Padding(
               padding: EdgeInsets.only(top: 6),
-              child: Text(
-                'Offline sync is not available on web.',
-                style: TextStyle(fontSize: 12, color: Colors.orange),
+              child: TextLocalized(
+                loc.t('offlineSyncNotAvailableOnWeb'),
+                style: const TextStyle(fontSize: 12, color: Colors.orange),
               ),
             )
           else ...[
@@ -573,7 +638,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               child: ElevatedButton.icon(
                 onPressed: _isOnline ? _triggerSync : null,
                 icon: const Icon(Icons.cloud_download_outlined, size: 16),
-                label: const Text('Sync Now'),
+                label: TextLocalized(loc.t('syncNow')),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: accent,
                   foregroundColor: Colors.white,
@@ -590,7 +655,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  // ── Reusable row widgets ──────────────────────────────────────────────────
+  // -- Reusable row widgets --------------------------------------------------
 
   Widget _infoCard({required String title, required List<Widget> children}) {
     return Container(
@@ -611,7 +676,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         children: [
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 14, 16, 8),
-            child: Text(
+            child: TextLocalized(
               title,
               style: const TextStyle(
                 fontSize: 12,
@@ -637,7 +702,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           const SizedBox(width: 12),
           SizedBox(
             width: 90,
-            child: Text(
+            child: TextLocalized(
               label,
               style: const TextStyle(
                 fontSize: 13,
@@ -647,7 +712,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ),
           ),
           Expanded(
-            child: Text(
+            child: TextLocalized(
               value,
               style: const TextStyle(
                 fontSize: 14,
@@ -677,7 +742,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           const SizedBox(width: 12),
           SizedBox(
             width: 90,
-            child: Text(
+            child: TextLocalized(
               label,
               style: const TextStyle(
                 fontSize: 13,
@@ -708,7 +773,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   )
                 : ValueListenableBuilder<TextEditingValue>(
                     valueListenable: controller,
-                    builder: (_, val, __) => Text(
+                    builder: (_, val, __) => TextLocalized(
                       val.text.isNotEmpty ? val.text : '—',
                       style: const TextStyle(
                           fontSize: 14, fontWeight: FontWeight.w600),
@@ -720,12 +785,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  String _formatSyncTime(DateTime dt) {
+  String _formatSyncTime(DateTime dt, AppLocalizations loc) {
     final now = DateTime.now();
     final diff = now.difference(dt);
-    if (diff.inMinutes < 1) return 'Just now';
-    if (diff.inMinutes < 60) return '${diff.inMinutes}m ago';
-    if (diff.inHours < 24) return '${diff.inHours}h ago';
-    return '${diff.inDays}d ago';
+    if (diff.inMinutes < 1) return loc.t('justNow');
+    if (diff.inMinutes < 60) {
+      return loc.tp('minutesAgo', {'minutes': '${diff.inMinutes}'});
+    }
+    if (diff.inHours < 24) {
+      return loc.tp('hoursAgo', {'hours': '${diff.inHours}'});
+    }
+    return loc.tp('daysAgo', {'days': '${diff.inDays}'});
   }
 }

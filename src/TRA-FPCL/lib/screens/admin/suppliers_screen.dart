@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../services/admin_service.dart';
+import 'package:tra_fpcl_app/widgets/text_localized.dart';
 
 /// Suppliers Management Screen for Admin
 ///
@@ -99,7 +100,7 @@ class _SuppliersScreenState extends State<SuppliersScreen> {
     );
   }
 
-  // ─── Header ───────────────────────────────────────────────────────────────
+  // --- Header ---------------------------------------------------------------
 
   Widget _buildHeader() {
     return Container(
@@ -112,7 +113,7 @@ class _SuppliersScreenState extends State<SuppliersScreen> {
             onPressed: () => Navigator.pop(context),
           ),
           const Expanded(
-            child: Text(
+            child: TextLocalized(
               'Supplier Management',
               style: TextStyle(
                 color: Colors.white,
@@ -137,7 +138,7 @@ class _SuppliersScreenState extends State<SuppliersScreen> {
                 color: Colors.white.withOpacity(0.2),
                 borderRadius: BorderRadius.circular(12),
               ),
-              child: Text(
+              child: TextLocalized(
                 '${_suppliers.length}',
                 style: const TextStyle(
                   color: Colors.white,
@@ -150,7 +151,7 @@ class _SuppliersScreenState extends State<SuppliersScreen> {
     );
   }
 
-  // ─── Stat Cards ───────────────────────────────────────────────────────────
+  // --- Stat Cards -----------------------------------------------------------
 
   Widget _buildStatCards() {
     final total = _suppliers.length;
@@ -209,7 +210,7 @@ class _SuppliersScreenState extends State<SuppliersScreen> {
             child: Icon(icon, color: color, size: 22),
           ),
           const SizedBox(height: 12),
-          Text(
+          TextLocalized(
             value,
             style: const TextStyle(
               fontSize: 24,
@@ -218,7 +219,7 @@ class _SuppliersScreenState extends State<SuppliersScreen> {
             ),
           ),
           const SizedBox(height: 4),
-          Text(
+          TextLocalized(
             label,
             style: const TextStyle(
               fontSize: 12,
@@ -230,7 +231,7 @@ class _SuppliersScreenState extends State<SuppliersScreen> {
     );
   }
 
-  // ─── Search Bar ───────────────────────────────────────────────────────────
+  // --- Search Bar -----------------------------------------------------------
 
   Widget _buildSearchBar() {
     return Container(
@@ -263,7 +264,7 @@ class _SuppliersScreenState extends State<SuppliersScreen> {
     );
   }
 
-  // ─── Suppliers List ───────────────────────────────────────────────────────
+  // --- Suppliers List -------------------------------------------------------
 
   Widget _buildSuppliersList() {
     if (_filtered.isEmpty) {
@@ -274,7 +275,7 @@ class _SuppliersScreenState extends State<SuppliersScreen> {
             children: [
               Icon(Icons.business_outlined, size: 64, color: Colors.grey[400]),
               const SizedBox(height: 16),
-              Text(
+              TextLocalized(
                 'No suppliers found',
                 style: TextStyle(fontSize: 16, color: Colors.grey[600]),
               ),
@@ -328,7 +329,7 @@ class _SuppliersScreenState extends State<SuppliersScreen> {
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Center(
-                    child: Text(
+                    child: TextLocalized(
                       initials,
                       style: TextStyle(
                         fontSize: 18,
@@ -344,7 +345,7 @@ class _SuppliersScreenState extends State<SuppliersScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
+                      TextLocalized(
                         name,
                         style: const TextStyle(
                           fontSize: 16,
@@ -361,7 +362,7 @@ class _SuppliersScreenState extends State<SuppliersScreen> {
                             color: Colors.grey[500],
                           ),
                           const SizedBox(width: 4),
-                          Text(
+                          TextLocalized(
                             district,
                             style: TextStyle(
                               fontSize: 13,
@@ -380,7 +381,7 @@ class _SuppliersScreenState extends State<SuppliersScreen> {
                     color: _green.withOpacity(0.1),
                     borderRadius: BorderRadius.circular(12),
                   ),
-                  child: Text(
+                  child: TextLocalized(
                     'Active',
                     style: TextStyle(
                       fontSize: 11,
@@ -397,7 +398,7 @@ class _SuppliersScreenState extends State<SuppliersScreen> {
               children: [
                 Icon(Icons.tag, size: 14, color: Colors.grey[400]),
                 const SizedBox(width: 4),
-                Text(
+                TextLocalized(
                   'ID: ${uid.substring(0, 8).toUpperCase()}',
                   style: TextStyle(
                     fontSize: 12,
@@ -416,13 +417,13 @@ class _SuppliersScreenState extends State<SuppliersScreen> {
                 onPressed: () {
                   ScaffoldMessenger.of(context).showSnackBar(
                     SnackBar(
-                      content: Text('View details for $name'),
+                      content: TextLocalized('View details for $name'),
                       duration: const Duration(seconds: 2),
                     ),
                   );
                 },
                 icon: const Icon(Icons.visibility_outlined, size: 16),
-                label: const Text('View Performance'),
+                label: const TextLocalized('View Performance'),
                 style: OutlinedButton.styleFrom(
                   foregroundColor: _blue,
                   side: BorderSide(color: _blue.withOpacity(0.3)),

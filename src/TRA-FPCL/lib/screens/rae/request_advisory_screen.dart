@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../services/fcm_sender_service.dart';
+import 'package:tra_fpcl_app/widgets/text_localized.dart';
 
 /// Screen for RAE to request advisory help from district SMEs
 class RequestAdvisoryScreen extends StatefulWidget {
@@ -120,7 +121,7 @@ class _RequestAdvisoryScreenState extends State<RequestAdvisoryScreen> {
       // Show success message
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('✅ Advisory request sent to district SMEs!'),
+          content: TextLocalized('✅ Advisory request sent to district SMEs!'),
           backgroundColor: Colors.green,
         ),
       );
@@ -132,7 +133,7 @@ class _RequestAdvisoryScreenState extends State<RequestAdvisoryScreen> {
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Error: ${e.toString()}'),
+          content: TextLocalized('Error: ${e.toString()}'),
           backgroundColor: Colors.red,
         ),
       );
@@ -149,7 +150,7 @@ class _RequestAdvisoryScreenState extends State<RequestAdvisoryScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Request Advisory'),
+        title: const TextLocalized('Request Advisory'),
         backgroundColor: Colors.green.shade700,
         foregroundColor: Colors.white,
       ),
@@ -173,7 +174,7 @@ class _RequestAdvisoryScreenState extends State<RequestAdvisoryScreen> {
               color: Colors.orange.shade600,
             ),
             const SizedBox(height: 24),
-            const Text(
+            const TextLocalized(
               'You already have an active or pending advisory request',
               textAlign: TextAlign.center,
               style: TextStyle(
@@ -182,7 +183,7 @@ class _RequestAdvisoryScreenState extends State<RequestAdvisoryScreen> {
               ),
             ),
             const SizedBox(height: 12),
-            const Text(
+            const TextLocalized(
               'Please wait for an SME to accept your request, or resolve your current conversation before creating a new one.',
               textAlign: TextAlign.center,
               style: TextStyle(
@@ -201,7 +202,7 @@ class _RequestAdvisoryScreenState extends State<RequestAdvisoryScreen> {
                   vertical: 12,
                 ),
               ),
-              child: const Text('Back to Dashboard'),
+              child: const TextLocalized('Back to Dashboard'),
             ),
           ],
         ),
@@ -231,7 +232,7 @@ class _RequestAdvisoryScreenState extends State<RequestAdvisoryScreen> {
                     ),
                     const SizedBox(width: 12),
                     const Expanded(
-                      child: Text(
+                      child: TextLocalized(
                         'Your request will be sent to all SMEs in your district. The first available SME will accept and start chatting with you.',
                         style: TextStyle(fontSize: 13),
                       ),
@@ -286,7 +287,7 @@ class _RequestAdvisoryScreenState extends State<RequestAdvisoryScreen> {
                         strokeWidth: 2,
                       ),
                     )
-                  : const Text(
+                  : const TextLocalized(
                       'Send Request',
                       style: TextStyle(
                         fontSize: 16,

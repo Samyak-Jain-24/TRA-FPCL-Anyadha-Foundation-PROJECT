@@ -7,6 +7,7 @@ import '../../services/delivery_service.dart';
 import '../../services/location_service.dart';
 import '../../services/auth_service.dart';
 import '../profile/profile_screen.dart';
+import 'package:tra_fpcl_app/widgets/text_localized.dart';
 
 /// Delivery Partner Dashboard
 ///
@@ -25,10 +26,9 @@ class DeliveryPartnerDashboard extends StatefulWidget {
 
 class _DeliveryPartnerDashboardState extends State<DeliveryPartnerDashboard>
     with SingleTickerProviderStateMixin {
-  // ── Colours ────────────────────────────────────────────────────────────────
+  // -- Colours ----------------------------------------------------------------
   static const _amber = Color(0xFFE65100);
   static const _amberLight = Color(0xFFF57C00);
-  static const _amberAccent = Color(0xFFFF8F00);
   static const _greenConfirmed = Color(0xFF16A34A);
 
   final _service = DeliveryService();
@@ -112,9 +112,9 @@ class _DeliveryPartnerDashboardState extends State<DeliveryPartnerDashboard>
     super.dispose();
   }
 
-  // ─────────────────────────────────────────────────────────────────────────
+  // -------------------------------------------------------------------------
   // Build
-  // ─────────────────────────────────────────────────────────────────────────
+  // -------------------------------------------------------------------------
 
   @override
   Widget build(BuildContext context) {
@@ -150,9 +150,9 @@ class _DeliveryPartnerDashboardState extends State<DeliveryPartnerDashboard>
     );
   }
 
-  // ─────────────────────────────────────────────────────────────────────────
+  // -------------------------------------------------------------------------
   // Header
-  // ─────────────────────────────────────────────────────────────────────────
+  // -------------------------------------------------------------------------
 
   Widget _buildHeader() {
     return Container(
@@ -184,7 +184,7 @@ class _DeliveryPartnerDashboardState extends State<DeliveryPartnerDashboard>
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
+                    const TextLocalized(
                       'Delivery Partner',
                       style: TextStyle(
                         color: Colors.white,
@@ -193,7 +193,7 @@ class _DeliveryPartnerDashboardState extends State<DeliveryPartnerDashboard>
                         letterSpacing: 0.2,
                       ),
                     ),
-                    Text(
+                    TextLocalized(
                       _partnerName,
                       style: const TextStyle(
                           color: Colors.white70, fontSize: 13),
@@ -228,7 +228,7 @@ class _DeliveryPartnerDashboardState extends State<DeliveryPartnerDashboard>
               children: [
                 Icon(Icons.info_outline, color: Colors.white70, size: 16),
                 SizedBox(width: 6),
-                Text(
+                TextLocalized(
                   'Enter OTP from RAE to confirm deliveries',
                   style:
                       TextStyle(color: Colors.white, fontSize: 12),
@@ -241,9 +241,9 @@ class _DeliveryPartnerDashboardState extends State<DeliveryPartnerDashboard>
     );
   }
 
-  // ─────────────────────────────────────────────────────────────────────────
+  // -------------------------------------------------------------------------
   // Stat Cards
-  // ─────────────────────────────────────────────────────────────────────────
+  // -------------------------------------------------------------------------
 
   Widget _buildStatCards() {
     return Row(
@@ -303,12 +303,12 @@ class _DeliveryPartnerDashboardState extends State<DeliveryPartnerDashboard>
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(value,
+                TextLocalized(value,
                     style: const TextStyle(
                         fontSize: 26,
                         fontWeight: FontWeight.bold,
                         color: Color(0xFF111827))),
-                Text(label,
+                TextLocalized(label,
                     style: const TextStyle(
                         fontSize: 12, color: Color(0xFF6B7280))),
               ],
@@ -319,9 +319,9 @@ class _DeliveryPartnerDashboardState extends State<DeliveryPartnerDashboard>
     );
   }
 
-  // ─────────────────────────────────────────────────────────────────────────
+  // -------------------------------------------------------------------------
   // Pending Deliveries
-  // ─────────────────────────────────────────────────────────────────────────
+  // -------------------------------------------------------------------------
 
   Widget _buildPendingSection() {
     return Column(
@@ -332,7 +332,7 @@ class _DeliveryPartnerDashboardState extends State<DeliveryPartnerDashboard>
             const Icon(Icons.local_shipping_outlined,
                 size: 20, color: Color(0xFFE65100)),
             const SizedBox(width: 8),
-            const Text(
+            const TextLocalized(
               'Pending Deliveries',
               style: TextStyle(
                   fontSize: 17,
@@ -348,7 +348,7 @@ class _DeliveryPartnerDashboardState extends State<DeliveryPartnerDashboard>
                   color: _amber,
                   borderRadius: BorderRadius.circular(20),
                 ),
-                child: Text(
+                child: TextLocalized(
                   '${_pending.length}',
                   style: const TextStyle(
                       color: Colors.white,
@@ -431,14 +431,14 @@ class _DeliveryPartnerDashboardState extends State<DeliveryPartnerDashboard>
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(displayId,
+                      TextLocalized(displayId,
                           style: const TextStyle(
                               fontSize: 16,
                               fontWeight: FontWeight.bold,
                               color: Color(0xFF111827))),
-                      Text(
+                      TextLocalized(
                         raeName +
-                            (district.isNotEmpty ? ' · $district' : ''),
+                            (district.isNotEmpty ? ' • $district' : ''),
                         style: const TextStyle(
                             fontSize: 13, color: Color(0xFF6B7280)),
                       ),
@@ -452,7 +452,7 @@ class _DeliveryPartnerDashboardState extends State<DeliveryPartnerDashboard>
                     color: const Color(0xFFFEF3C7),
                     borderRadius: BorderRadius.circular(8),
                   ),
-                  child: const Text(
+                  child: const TextLocalized(
                     'In Transit',
                     style: TextStyle(
                         fontSize: 12,
@@ -517,7 +517,7 @@ class _DeliveryPartnerDashboardState extends State<DeliveryPartnerDashboard>
                             : Icons.lock_open_outlined,
                         size: 18,
                       ),
-                label: Text(
+                label: TextLocalized(
                   (orderStatus == 'dispatched' && !hasStartedTrip)
                       ? 'Start Trip'
                       : 'Enter OTP to Deliver',
@@ -547,7 +547,7 @@ class _DeliveryPartnerDashboardState extends State<DeliveryPartnerDashboard>
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('Unable to start trip. Missing order/partner context.'),
+            content: TextLocalized('Unable to start trip. Missing order/partner context.'),
             backgroundColor: Colors.red,
           ),
         );
@@ -582,7 +582,7 @@ class _DeliveryPartnerDashboardState extends State<DeliveryPartnerDashboard>
 
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Trip started. Live tracking is now active.'),
+          content: TextLocalized('Trip started. Live tracking is now active.'),
           backgroundColor: Color(0xFF16A34A),
         ),
       );
@@ -590,7 +590,7 @@ class _DeliveryPartnerDashboardState extends State<DeliveryPartnerDashboard>
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Failed to start trip: $e'),
+            content: TextLocalized('Failed to start trip: $e'),
             backgroundColor: Colors.red,
           ),
         );
@@ -602,9 +602,9 @@ class _DeliveryPartnerDashboardState extends State<DeliveryPartnerDashboard>
     }
   }
 
-  // ─────────────────────────────────────────────────────────────────────────
+  // -------------------------------------------------------------------------
   // Completed Deliveries
-  // ─────────────────────────────────────────────────────────────────────────
+  // -------------------------------------------------------------------------
 
   Widget _buildCompletedSection() {
     return Column(
@@ -615,7 +615,7 @@ class _DeliveryPartnerDashboardState extends State<DeliveryPartnerDashboard>
             Icon(Icons.check_circle_outline,
                 size: 20, color: Color(0xFF16A34A)),
             SizedBox(width: 8),
-            Text(
+            TextLocalized(
               'Completed Deliveries',
               style: TextStyle(
                   fontSize: 17,
@@ -692,12 +692,12 @@ class _DeliveryPartnerDashboardState extends State<DeliveryPartnerDashboard>
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(displayId,
+                TextLocalized(displayId,
                     style: const TextStyle(
                         fontSize: 14,
                         fontWeight: FontWeight.w600,
                         color: Color(0xFF111827))),
-                Text(raeName,
+                TextLocalized(raeName,
                     style: const TextStyle(
                         fontSize: 12, color: Color(0xFF6B7280))),
               ],
@@ -706,13 +706,13 @@ class _DeliveryPartnerDashboardState extends State<DeliveryPartnerDashboard>
           Column(
             crossAxisAlignment: CrossAxisAlignment.end,
             children: [
-              Text('₹${_fmtAmount(amount)}',
+              TextLocalized('₹${_fmtAmount(amount)}',
                   style: const TextStyle(
                       fontSize: 14,
                       fontWeight: FontWeight.bold,
                       color: _greenConfirmed)),
               if (updatedAt != null)
-                Text(_fmtDate(updatedAt),
+                TextLocalized(_fmtDate(updatedAt),
                     style: const TextStyle(
                         fontSize: 11, color: Color(0xFF9CA3AF))),
             ],
@@ -722,9 +722,9 @@ class _DeliveryPartnerDashboardState extends State<DeliveryPartnerDashboard>
     );
   }
 
-  // ─────────────────────────────────────────────────────────────────────────
+  // -------------------------------------------------------------------------
   // OTP Confirmation Dialog
-  // ─────────────────────────────────────────────────────────────────────────
+  // -------------------------------------------------------------------------
 
   void _showOtpConfirmDialog(
       BuildContext context, Map<String, dynamic> order) {
@@ -830,7 +830,7 @@ class _DeliveryPartnerDashboardState extends State<DeliveryPartnerDashboard>
                       Icon(Icons.lock_open_outlined,
                           color: Color(0xFFE65100), size: 26),
                       SizedBox(width: 10),
-                      Text(
+                      TextLocalized(
                         'Confirm Delivery',
                         style: TextStyle(
                             fontSize: 20,
@@ -853,19 +853,19 @@ class _DeliveryPartnerDashboardState extends State<DeliveryPartnerDashboard>
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(displayId,
+                        TextLocalized(displayId,
                             style: const TextStyle(
                                 fontSize: 16,
                                 fontWeight: FontWeight.bold,
                                 color: Color(0xFF111827))),
                         const SizedBox(height: 4),
-                        Text(
-                          '$raeName${district.isNotEmpty ? ' · $district' : ''}',
+                        TextLocalized(
+                          '$raeName${district.isNotEmpty ? ' • $district' : ''}',
                           style: const TextStyle(
                               fontSize: 13, color: Color(0xFF6B7280)),
                         ),
                         const SizedBox(height: 8),
-                        Text(
+                        TextLocalized(
                           'Order Value: ₹${_fmtAmount(amount)}',
                           style: const TextStyle(
                               fontSize: 14,
@@ -878,7 +878,7 @@ class _DeliveryPartnerDashboardState extends State<DeliveryPartnerDashboard>
                   const SizedBox(height: 20),
 
                   // Instruction
-                  const Text(
+                  const TextLocalized(
                     'Ask the RAE for the 6-digit OTP displayed on their dashboard',
                     textAlign: TextAlign.center,
                     style: TextStyle(
@@ -968,7 +968,7 @@ class _DeliveryPartnerDashboardState extends State<DeliveryPartnerDashboard>
                               color: Colors.red, size: 18),
                           const SizedBox(width: 8),
                           Expanded(
-                            child: Text(
+                            child: TextLocalized(
                               errorText!,
                               style: const TextStyle(
                                   color: Colors.red, fontSize: 13),
@@ -997,7 +997,7 @@ class _DeliveryPartnerDashboardState extends State<DeliveryPartnerDashboard>
                               borderRadius: BorderRadius.circular(10),
                             ),
                           ),
-                          child: const Text('Cancel',
+                          child: const TextLocalized('Cancel',
                               style: TextStyle(
                                   color: Color(0xFF374151),
                                   fontWeight: FontWeight.w600)),
@@ -1026,7 +1026,7 @@ class _DeliveryPartnerDashboardState extends State<DeliveryPartnerDashboard>
                                   child: CircularProgressIndicator(
                                       strokeWidth: 2,
                                       color: Colors.white))
-                              : const Text(
+                              : const TextLocalized(
                                   'Confirm Delivery',
                                   style: TextStyle(
                                       fontSize: 15,
@@ -1066,7 +1066,7 @@ class _DeliveryPartnerDashboardState extends State<DeliveryPartnerDashboard>
                   color: _greenConfirmed, size: 44),
             ),
             const SizedBox(height: 16),
-            const Text(
+            const TextLocalized(
               'Delivered!',
               style: TextStyle(
                   fontSize: 22,
@@ -1074,7 +1074,7 @@ class _DeliveryPartnerDashboardState extends State<DeliveryPartnerDashboard>
                   color: Color(0xFF111827)),
             ),
             const SizedBox(height: 8),
-            Text(
+            TextLocalized(
               '$displayId has been successfully marked as delivered.',
               textAlign: TextAlign.center,
               style: const TextStyle(
@@ -1094,7 +1094,7 @@ class _DeliveryPartnerDashboardState extends State<DeliveryPartnerDashboard>
                   ),
                   elevation: 0,
                 ),
-                child: const Text('Done',
+                child: const TextLocalized('Done',
                     style: TextStyle(fontSize: 15, fontWeight: FontWeight.bold)),
               ),
             ),
@@ -1104,9 +1104,9 @@ class _DeliveryPartnerDashboardState extends State<DeliveryPartnerDashboard>
     );
   }
 
-  // ─────────────────────────────────────────────────────────────────────────
+  // -------------------------------------------------------------------------
   // FAB
-  // ─────────────────────────────────────────────────────────────────────────
+  // -------------------------------------------------------------------------
 
   Widget _buildFab(BuildContext context) {
     return FloatingActionButton(
@@ -1139,7 +1139,7 @@ class _DeliveryPartnerDashboardState extends State<DeliveryPartnerDashboard>
             const SizedBox(height: 16),
             ListTile(
               leading: const Icon(Icons.person_outline),
-              title: const Text('My Profile'),
+              title: const TextLocalized('My Profile'),
               onTap: () {
                 Navigator.pop(context);
                 Navigator.push(
@@ -1151,24 +1151,24 @@ class _DeliveryPartnerDashboardState extends State<DeliveryPartnerDashboard>
             ListTile(
               leading:
                   const Icon(Icons.logout, color: Colors.red),
-              title: const Text('Sign Out',
+              title: const TextLocalized('Sign Out',
                   style: TextStyle(color: Colors.red)),
               onTap: () async {
                 Navigator.pop(context);
                 final confirmed = await showDialog<bool>(
                   context: context,
                   builder: (ctx) => AlertDialog(
-                    title: const Text('Sign Out'),
-                    content: const Text(
+                    title: const TextLocalized('Sign Out'),
+                    content: const TextLocalized(
                         'Are you sure you want to sign out?'),
                     actions: [
                       TextButton(
                         onPressed: () => Navigator.pop(ctx, false),
-                        child: const Text('Cancel'),
+                        child: const TextLocalized('Cancel'),
                       ),
                       TextButton(
                         onPressed: () => Navigator.pop(ctx, true),
-                        child: const Text('Sign Out',
+                        child: const TextLocalized('Sign Out',
                             style: TextStyle(color: Colors.red)),
                       ),
                     ],
@@ -1184,9 +1184,9 @@ class _DeliveryPartnerDashboardState extends State<DeliveryPartnerDashboard>
     );
   }
 
-  // ─────────────────────────────────────────────────────────────────────────
+  // -------------------------------------------------------------------------
   // Helpers
-  // ─────────────────────────────────────────────────────────────────────────
+  // -------------------------------------------------------------------------
 
   Widget _emptyCard({
     required IconData icon,
@@ -1211,13 +1211,13 @@ class _DeliveryPartnerDashboardState extends State<DeliveryPartnerDashboard>
         children: [
           Icon(icon, size: 48, color: iconColor.withOpacity(0.4)),
           const SizedBox(height: 12),
-          Text(message,
+          TextLocalized(message,
               style: const TextStyle(
                   fontSize: 16,
                   fontWeight: FontWeight.w600,
                   color: Color(0xFF374151))),
           const SizedBox(height: 4),
-          Text(subtitle,
+          TextLocalized(subtitle,
               textAlign: TextAlign.center,
               style: const TextStyle(
                   fontSize: 13, color: Color(0xFF9CA3AF))),
@@ -1230,10 +1230,10 @@ class _DeliveryPartnerDashboardState extends State<DeliveryPartnerDashboard>
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        Text(label,
+        TextLocalized(label,
             style: const TextStyle(
                 fontSize: 11, color: Color(0xFF9CA3AF))),
-        Text(value,
+        TextLocalized(value,
             style: TextStyle(
                 fontSize: 14,
                 fontWeight: FontWeight.w600,

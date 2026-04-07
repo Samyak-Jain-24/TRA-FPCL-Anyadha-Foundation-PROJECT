@@ -14,6 +14,7 @@ import '../profile/profile_screen.dart';
 import '../../services/auth_service.dart';
 import '../../services/farmer_service.dart';
 import '../../services/advisory_service.dart';
+import 'package:tra_fpcl_app/widgets/text_localized.dart';
 
 class RAEDashboard extends StatefulWidget {
   const RAEDashboard({super.key});
@@ -101,7 +102,7 @@ class _RAEDashboardState extends State<RAEDashboard> {
     );
   }
 
-  // ── Header ──────────────────────────────────────────────────────────────
+  // -- Header --------------------------------------------------------------
 
   Widget _buildHeader() {
     final uid = _fbUser?.uid ?? '';
@@ -122,7 +123,7 @@ class _RAEDashboardState extends State<RAEDashboard> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text('RAE Dashboard',
+                      TextLocalized('RAE Dashboard',
                           style: TextStyle(
                               color: Colors.white,
                               fontSize: 18,
@@ -137,7 +138,7 @@ class _RAEDashboardState extends State<RAEDashboard> {
                           color: Colors.white, size: 26),
                       onPressed: () => ScaffoldMessenger.of(context)
                           .showSnackBar(const SnackBar(
-                              content: Text('Notifications – coming soon'))),
+                              content: TextLocalized('Notifications – coming soon'))),
                     ),
                     Positioned(
                       top: 8,
@@ -167,7 +168,7 @@ class _RAEDashboardState extends State<RAEDashboard> {
             padding: const EdgeInsets.fromLTRB(16, 2, 16, 0),
             child: Align(
               alignment: Alignment.centerLeft,
-              child: Text('Welcome, $_raeName',
+              child: TextLocalized('Welcome, $_raeName',
                   style: const TextStyle(
                       color: Colors.white70, fontSize: 13)),
             ),
@@ -221,13 +222,13 @@ class _RAEDashboardState extends State<RAEDashboard> {
         ),
         child: Column(
           children: [
-            Text(value,
+            TextLocalized(value,
                 style: const TextStyle(
                     color: Colors.white,
                     fontSize: 18,
                     fontWeight: FontWeight.bold)),
             const SizedBox(height: 2),
-            Text(label,
+            TextLocalized(label,
                 textAlign: TextAlign.center,
                 style: const TextStyle(
                     color: Colors.white70, fontSize: 11)),
@@ -237,7 +238,7 @@ class _RAEDashboardState extends State<RAEDashboard> {
     );
   }
 
-  // ── Action grid ────────────────────────────────────────────────────────
+  // -- Action grid --------------------------------------------------------
 
   Widget _buildActionsGrid(BuildContext context) {
     final uid = _fbUser?.uid ?? '';
@@ -315,7 +316,7 @@ class _RAEDashboardState extends State<RAEDashboard> {
                       MaterialPageRoute(builder: (_) => const EarningsScreen()));
                 } else {
                   ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text('$t – coming soon')));
+                      SnackBar(content: TextLocalized('$t – coming soon')));
                 }
               },
             );
@@ -369,7 +370,7 @@ class _RAEDashboardState extends State<RAEDashboard> {
                       padding: const EdgeInsets.all(4),
                       decoration: const BoxDecoration(
                           color: Colors.red, shape: BoxShape.circle),
-                      child: Text(badge,
+                      child: TextLocalized(badge,
                           style: const TextStyle(
                               color: Colors.white,
                               fontSize: 10,
@@ -379,11 +380,11 @@ class _RAEDashboardState extends State<RAEDashboard> {
               ],
             ),
             const SizedBox(height: 10),
-            Text(title,
+            TextLocalized(title,
                 style: const TextStyle(
                     fontSize: 15, fontWeight: FontWeight.w700)),
             const SizedBox(height: 2),
-            Text(subtitle,
+            TextLocalized(subtitle,
                 textAlign: TextAlign.center,
                 style: const TextStyle(
                     fontSize: 11, color: Color(0xFF9E9E9E))),
@@ -393,7 +394,7 @@ class _RAEDashboardState extends State<RAEDashboard> {
     );
   }
 
-  // ── My Farmers section ────────────────────────────────────────────────
+  // -- My Farmers section ------------------------------------------------
 
   Widget _buildMyFarmersSection() {
     final uid = _fbUser?.uid ?? '';
@@ -428,7 +429,7 @@ class _RAEDashboardState extends State<RAEDashboard> {
               children: [
                 const Icon(Icons.error_outline, color: Colors.red, size: 32),
                 const SizedBox(height: 8),
-                Text('Error loading farmers: ${snapshot.error}',
+                TextLocalized('Error loading farmers: ${snapshot.error}',
                     textAlign: TextAlign.center,
                     style: const TextStyle(fontSize: 12)),
               ],
@@ -449,7 +450,7 @@ class _RAEDashboardState extends State<RAEDashboard> {
                   children: [
                     Icon(Icons.people, size: 18, color: Color(0xFF2E9B33)),
                     SizedBox(width: 8),
-                    Text('My Farmers',
+                    TextLocalized('My Farmers',
                         style: TextStyle(
                             fontSize: 17, fontWeight: FontWeight.bold)),
                   ],
@@ -460,7 +461,7 @@ class _RAEDashboardState extends State<RAEDashboard> {
                     MaterialPageRoute(
                         builder: (_) => const FarmerListScreen()),
                   ),
-                  child: const Text('View All',
+                  child: const TextLocalized('View All',
                       style: TextStyle(fontSize: 13, color: Color(0xFF2E9B33))),
                 ),
               ],
@@ -515,7 +516,7 @@ class _RAEDashboardState extends State<RAEDashboard> {
                           children: [
                             Icon(Icons.person_add, color: Color(0xFF2E9B33)),
                             SizedBox(width: 8),
-                            Text('Register Your First Farmer',
+                            TextLocalized('Register Your First Farmer',
                                 style: TextStyle(
                                     color: Color(0xFF2E9B33),
                                     fontWeight: FontWeight.w600)),
@@ -531,7 +532,7 @@ class _RAEDashboardState extends State<RAEDashboard> {
                               CircleAvatar(
                                 radius: 16,
                                 backgroundColor: _green.withOpacity(0.12),
-                                child: Text(f.name.isNotEmpty ? f.name[0] : '?',
+                                child: TextLocalized(f.name.isNotEmpty ? f.name[0] : '?',
                                     style: TextStyle(
                                         color: _green,
                                         fontSize: 13,
@@ -542,12 +543,12 @@ class _RAEDashboardState extends State<RAEDashboard> {
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Text(f.name,
+                                    TextLocalized(f.name,
                                         style: const TextStyle(
                                             fontSize: 14,
                                             fontWeight: FontWeight.w600)),
-                                    Text(
-                                        '${f.village} · ${f.cropTypesString} · ${f.totalLandArea.toStringAsFixed(1)} acres',
+                                    TextLocalized(
+                                        '${f.village} • ${f.cropTypesString} • ${f.totalLandArea.toStringAsFixed(1)} acres',
                                         style: TextStyle(
                                             fontSize: 11,
                                             color: Colors.grey[500])),
@@ -570,17 +571,17 @@ class _RAEDashboardState extends State<RAEDashboard> {
     return Expanded(
       child: Column(
         children: [
-          Text(value,
+          TextLocalized(value,
               style:
                   const TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
-          Text(label,
+          TextLocalized(label,
               style: TextStyle(fontSize: 11, color: Colors.grey[500])),
         ],
       ),
     );
   }
 
-  // ── My Advisory Conversations ─────────────────────────────────────────
+  // -- My Advisory Conversations -----------------------------------------
 
   Widget _buildMyConversationsSection() {
     final uid = _fbUser?.uid ?? '';
@@ -621,7 +622,7 @@ class _RAEDashboardState extends State<RAEDashboard> {
               children: [
                 Icon(Icons.chat_bubble_outline, size: 18, color: Color(0xFF7B1FA2)),
                 SizedBox(width: 8),
-                Text(
+                TextLocalized(
                   'My Advisory Conversations',
                   style: TextStyle(
                     fontSize: 17,
@@ -663,7 +664,6 @@ class _RAEDashboardState extends State<RAEDashboard> {
   Widget _buildConversationTile(Map<String, dynamic> convo) {
     final status = convo['status']?.toString() ?? 'pending';
     final isPending = status == 'pending';
-    final smeUid = convo['sme_uid']?.toString();
     final lastMessage = convo['last_message']?.toString() ?? '';
     final lastMessageAt = DateTime.tryParse(convo['last_message_at']?.toString() ?? '') ?? DateTime.now();
     final timeStr = _formatConversationTime(lastMessageAt);
@@ -677,7 +677,7 @@ class _RAEDashboardState extends State<RAEDashboard> {
         if (isPending) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
-              content: Text('Waiting for an SME to accept your request...'),
+              content: TextLocalized('Waiting for an SME to accept your request...'),
               backgroundColor: Colors.orange,
             ),
           );
@@ -737,7 +737,7 @@ class _RAEDashboardState extends State<RAEDashboard> {
                   Row(
                     children: [
                       Flexible(
-                        child: Text(
+                        child: TextLocalized(
                           displayTitle,
                           style: TextStyle(
                             fontSize: 15,
@@ -755,7 +755,7 @@ class _RAEDashboardState extends State<RAEDashboard> {
                             color: Colors.orange,
                             borderRadius: BorderRadius.circular(12),
                           ),
-                          child: const Text(
+                          child: const TextLocalized(
                             'PENDING',
                             style: TextStyle(
                               color: Colors.white,
@@ -768,7 +768,7 @@ class _RAEDashboardState extends State<RAEDashboard> {
                     ],
                   ),
                   const SizedBox(height: 4),
-                  Text(
+                  TextLocalized(
                     displayMessage,
                     style: TextStyle(
                       fontSize: 13,
@@ -778,7 +778,7 @@ class _RAEDashboardState extends State<RAEDashboard> {
                     overflow: TextOverflow.ellipsis,
                   ),
                   const SizedBox(height: 4),
-                  Text(
+                  TextLocalized(
                     timeStr,
                     style: TextStyle(
                       fontSize: 11,
@@ -812,7 +812,7 @@ class _RAEDashboardState extends State<RAEDashboard> {
     return '${date.day}/${date.month}/${date.year}';
   }
 
-  // ── Dispatched Orders OTP Section ────────────────────────────────────────
+  // -- Dispatched Orders OTP Section ----------------------------------------
 
   Widget _buildDispatchedOtpSection() {
     final uid = _fbUser?.uid ?? '';
@@ -839,7 +839,7 @@ class _RAEDashboardState extends State<RAEDashboard> {
                 Icon(Icons.local_shipping_outlined,
                     size: 18, color: Color(0xFFE65100)),
                 SizedBox(width: 8),
-                Text(
+                TextLocalized(
                   'Share OTP with Delivery Partner',
                   style: TextStyle(
                       fontSize: 17,
@@ -889,7 +889,7 @@ class _RAEDashboardState extends State<RAEDashboard> {
               const Icon(Icons.local_shipping_outlined,
                   color: Colors.white, size: 20),
               const SizedBox(width: 8),
-              Text(
+              TextLocalized(
                 '$displayId — In Transit',
                 style: const TextStyle(
                     color: Colors.white,
@@ -897,7 +897,7 @@ class _RAEDashboardState extends State<RAEDashboard> {
                     fontWeight: FontWeight.w600),
               ),
               const Spacer(),
-              Text(
+              TextLocalized(
                 '₹${amount >= 1000 ? '${(amount / 1000).toStringAsFixed(1)}K' : amount.toStringAsFixed(0)}',
                 style: const TextStyle(
                     color: Colors.white70, fontSize: 13),
@@ -905,7 +905,7 @@ class _RAEDashboardState extends State<RAEDashboard> {
             ],
           ),
           const SizedBox(height: 14),
-          const Text(
+          const TextLocalized(
             'Share this OTP with your delivery partner:',
             style: TextStyle(color: Colors.white70, fontSize: 12),
           ),
@@ -923,7 +923,7 @@ class _RAEDashboardState extends State<RAEDashboard> {
             child: Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
-                Text(
+                TextLocalized(
                   otp,
                   style: const TextStyle(
                     color: Colors.white,
@@ -941,7 +941,7 @@ class _RAEDashboardState extends State<RAEDashboard> {
                     Clipboard.setData(ClipboardData(text: otp));
                     ScaffoldMessenger.of(context).showSnackBar(
                       const SnackBar(
-                        content: Text('OTP copied to clipboard'),
+                        content: TextLocalized('OTP copied to clipboard'),
                         duration: Duration(seconds: 2),
                       ),
                     );
@@ -960,7 +960,7 @@ class _RAEDashboardState extends State<RAEDashboard> {
             ),
           ),
           const SizedBox(height: 8),
-          const Text(
+          const TextLocalized(
             'The delivery partner must enter this OTP to confirm delivery',
             textAlign: TextAlign.center,
             style: TextStyle(color: Colors.white60, fontSize: 11),
@@ -970,7 +970,7 @@ class _RAEDashboardState extends State<RAEDashboard> {
     );
   }
 
-  // ── Recent Alerts ─────────────────────────────────────────────────────
+  // -- Recent Alerts -----------------------------------------------------
 
   Widget _buildRecentAlerts() {
     final uid = _fbUser?.uid ?? '';
@@ -980,7 +980,7 @@ class _RAEDashboardState extends State<RAEDashboard> {
         Row(
           mainAxisAlignment: MainAxisAlignment.spaceBetween,
           children: [
-            const Text('Recent Alerts',
+            const TextLocalized('Recent Alerts',
                 style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold)),
             Row(
               children: [
@@ -989,7 +989,7 @@ class _RAEDashboardState extends State<RAEDashboard> {
                 const SizedBox(width: 4),
                 GestureDetector(
                   onTap: () {},
-                  child: const Text('View All',
+                  child: const TextLocalized('View All',
                       style: TextStyle(
                           fontSize: 13, color: Color(0xFF2E9B33))),
                 ),
@@ -1058,7 +1058,7 @@ class _RAEDashboardState extends State<RAEDashboard> {
           ),
           const SizedBox(width: 12),
           Expanded(
-            child: Text(message,
+            child: TextLocalized(message,
                 style: const TextStyle(
                     fontSize: 13, color: Color(0xFF333333))),
           ),
@@ -1067,7 +1067,7 @@ class _RAEDashboardState extends State<RAEDashboard> {
     );
   }
 
-  // ── District Advisories ─────────────────────────────────────────────
+  // -- District Advisories ---------------------------------------------
 
   Widget _buildDistrictAdvisoriesSection() {
     final uid = _fbUser?.uid ?? '';
@@ -1097,7 +1097,7 @@ class _RAEDashboardState extends State<RAEDashboard> {
                       children: [
                         Icon(Icons.campaign, size: 18, color: Color(0xFF7B1FA2)),
                         SizedBox(width: 8),
-                        Text('District Advisories',
+                        TextLocalized('District Advisories',
                             style: TextStyle(
                                 fontSize: 17, fontWeight: FontWeight.bold)),
                       ],
@@ -1108,7 +1108,7 @@ class _RAEDashboardState extends State<RAEDashboard> {
                         MaterialPageRoute(
                             builder: (_) => const RaeAdvisoriesScreen()),
                       ),
-                      child: const Text('View All',
+                      child: const TextLocalized('View All',
                           style:
                               TextStyle(fontSize: 13, color: Color(0xFF2E9B33))),
                     ),
@@ -1157,19 +1157,19 @@ class _RAEDashboardState extends State<RAEDashboard> {
                           Row(
                             children: [
                               Expanded(
-                                child: Text(a.title,
+                                child: TextLocalized(a.title,
                                     style: const TextStyle(
                                         fontSize: 15,
                                         fontWeight: FontWeight.w600)),
                               ),
-                              Text(timeStr,
+                              TextLocalized(timeStr,
                                   style: TextStyle(
                                       fontSize: 11,
                                       color: Colors.grey[400])),
                             ],
                           ),
                           const SizedBox(height: 6),
-                          Text(a.content,
+                          TextLocalized(a.content,
                               maxLines: 2,
                               overflow: TextOverflow.ellipsis,
                               style: TextStyle(
@@ -1188,7 +1188,7 @@ class _RAEDashboardState extends State<RAEDashboard> {
     );
   }
 
-  // ── Quick Actions row ─────────────────────────────────────────────────
+  // -- Quick Actions row -------------------------------------------------
 
   Widget _buildQuickActionsRow(BuildContext context) {
     return Container(
@@ -1206,7 +1206,7 @@ class _RAEDashboardState extends State<RAEDashboard> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('Quick Actions',
+          const TextLocalized('Quick Actions',
               style:
                   TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
           const SizedBox(height: 12),
@@ -1215,7 +1215,7 @@ class _RAEDashboardState extends State<RAEDashboard> {
               Expanded(
                 child: OutlinedButton.icon(
                   icon: const Icon(Icons.add_shopping_cart, size: 18),
-                  label: const Text('New Order'),
+                  label: const TextLocalized('New Order'),
                   onPressed: () => Navigator.push(
                       context,
                       MaterialPageRoute(
@@ -1231,7 +1231,7 @@ class _RAEDashboardState extends State<RAEDashboard> {
               Expanded(
                 child: OutlinedButton.icon(
                   icon: const Icon(Icons.shopping_cart_outlined, size: 18),
-                  label: const Text('View Cart'),
+                  label: const TextLocalized('View Cart'),
                   onPressed: () => Navigator.push(
                       context,
                       MaterialPageRoute(
@@ -1250,7 +1250,7 @@ class _RAEDashboardState extends State<RAEDashboard> {
     );
   }
 
-  // ── FAB ────────────────────────────────────────────────────────────────
+  // -- FAB ----------------------------------------------------------------
 
   Widget _buildFab(BuildContext context) {
     return Column(
@@ -1326,7 +1326,7 @@ class _RAEDashboardState extends State<RAEDashboard> {
           children: [
             Icon(icon, size: 18, color: _green),
             const SizedBox(width: 8),
-            Text(label,
+            TextLocalized(label,
                 style: const TextStyle(
                     fontSize: 13, fontWeight: FontWeight.w600)),
           ],
@@ -1348,13 +1348,13 @@ class _RAEDashboardState extends State<RAEDashboard> {
           children: [
             ListTile(
               leading: const Icon(Icons.person_outline),
-              title: Text(_raeName),
-              subtitle: const Text('Rural Agripreneur Executive'),
+              title: TextLocalized(_raeName),
+              subtitle: const TextLocalized('Rural Agripreneur Executive'),
             ),
             const Divider(),
             ListTile(
               leading: const Icon(Icons.manage_accounts_outlined),
-              title: const Text('My Profile'),
+              title: const TextLocalized('My Profile'),
               onTap: () {
                 Navigator.pop(context);
                 Navigator.push(
@@ -1367,7 +1367,7 @@ class _RAEDashboardState extends State<RAEDashboard> {
             const Divider(),
             ListTile(
               leading: const Icon(Icons.logout, color: Colors.red),
-              title: const Text('Sign Out',
+              title: const TextLocalized('Sign Out',
                   style: TextStyle(color: Colors.red)),
               onTap: () async {
                 Navigator.pop(context);

@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../services/sme_service.dart';
+import 'package:tra_fpcl_app/widgets/text_localized.dart';
 
 /// Screen for SME to onboard (pre-register) a new RAE.
 ///
@@ -65,7 +66,7 @@ class _OnboardRaeScreenState extends State<OnboardRaeScreen> {
 
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('✅ RAE onboarded successfully!'),
+          content: TextLocalized('✅ RAE onboarded successfully!'),
           backgroundColor: Color(0xFF27AE60),
         ),
       );
@@ -75,7 +76,7 @@ class _OnboardRaeScreenState extends State<OnboardRaeScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Error: ${e.toString().replaceFirst('Exception: ', '')}'),
+          content: TextLocalized('Error: ${e.toString().replaceFirst('Exception: ', '')}'),
           backgroundColor: Colors.red,
         ),
       );
@@ -100,7 +101,7 @@ class _OnboardRaeScreenState extends State<OnboardRaeScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
+                      const TextLocalized(
                         'Fill in the details of the new Rural Agripreneur (RAE) you want to onboard.',
                         style: TextStyle(fontSize: 14, color: Colors.black54),
                       ),
@@ -211,7 +212,7 @@ class _OnboardRaeScreenState extends State<OnboardRaeScreen> {
                                     color: Colors.white,
                                   ),
                                 )
-                              : const Text(
+                              : const TextLocalized(
                                   'Onboard RAE',
                                   style: TextStyle(
                                     fontSize: 16,
@@ -236,7 +237,7 @@ class _OnboardRaeScreenState extends State<OnboardRaeScreen> {
                             Icon(Icons.info_outline, size: 18, color: Colors.blue.shade700),
                             const SizedBox(width: 10),
                             Expanded(
-                              child: Text(
+                              child: TextLocalized(
                                 'The RAE will be pre-registered in the system. When they sign in with their phone number, their account will be automatically linked.',
                                 style: TextStyle(
                                   fontSize: 12,
@@ -280,7 +281,7 @@ class _OnboardRaeScreenState extends State<OnboardRaeScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
+                TextLocalized(
                   'Onboard New RAE',
                   style: TextStyle(
                     color: Colors.white,
@@ -289,7 +290,7 @@ class _OnboardRaeScreenState extends State<OnboardRaeScreen> {
                   ),
                 ),
                 SizedBox(height: 2),
-                Text(
+                TextLocalized(
                   'Pre-register a Rural Agripreneur',
                   style: TextStyle(
                     color: Colors.white70,
@@ -305,7 +306,7 @@ class _OnboardRaeScreenState extends State<OnboardRaeScreen> {
   }
 
   Widget _buildLabel(String text) {
-    return Text(
+    return TextLocalized(
       text,
       style: const TextStyle(
         fontSize: 14,

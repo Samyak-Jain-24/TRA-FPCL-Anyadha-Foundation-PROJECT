@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../services/admin_service.dart';
+import 'package:tra_fpcl_app/widgets/text_localized.dart';
 
 class DeliveryPartnersScreen extends StatefulWidget {
   const DeliveryPartnersScreen({super.key});
@@ -103,7 +104,7 @@ class _DeliveryPartnersScreenState extends State<DeliveryPartnersScreen> {
             onPressed: () => Navigator.pop(context),
           ),
           const Expanded(
-            child: Text(
+            child: TextLocalized(
               'Delivery Partner Workload',
               style: TextStyle(
                 color: Colors.white,
@@ -118,7 +119,7 @@ class _DeliveryPartnersScreenState extends State<DeliveryPartnersScreen> {
               color: Colors.white.withOpacity(0.2),
               borderRadius: BorderRadius.circular(12),
             ),
-            child: Text(
+            child: TextLocalized(
               '${_partners.length}',
               style: const TextStyle(
                 color: Colors.white,
@@ -199,7 +200,7 @@ class _DeliveryPartnersScreenState extends State<DeliveryPartnersScreen> {
             child: Icon(icon, color: color, size: 18),
           ),
           const SizedBox(height: 10),
-          Text(
+          TextLocalized(
             value,
             style: const TextStyle(
               fontSize: 22,
@@ -208,7 +209,7 @@ class _DeliveryPartnersScreenState extends State<DeliveryPartnersScreen> {
             ),
           ),
           const SizedBox(height: 2),
-          Text(
+          TextLocalized(
             label,
             style: const TextStyle(fontSize: 12, color: Color(0xFF6B7280)),
           ),
@@ -257,7 +258,7 @@ class _DeliveryPartnersScreenState extends State<DeliveryPartnersScreen> {
             children: [
               Icon(Icons.local_shipping_outlined, size: 64, color: Colors.grey[400]),
               const SizedBox(height: 16),
-              Text(
+              TextLocalized(
                 'No delivery partners found',
                 style: TextStyle(fontSize: 16, color: Colors.grey[600]),
               ),
@@ -300,7 +301,7 @@ class _DeliveryPartnersScreenState extends State<DeliveryPartnersScreen> {
                 CircleAvatar(
                   radius: 22,
                   backgroundColor: _blue.withOpacity(0.1),
-                  child: Text(
+                  child: TextLocalized(
                     initials,
                     style: const TextStyle(
                       color: _blue,
@@ -314,7 +315,7 @@ class _DeliveryPartnersScreenState extends State<DeliveryPartnersScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
+                      TextLocalized(
                         partner.name,
                         style: const TextStyle(
                           fontSize: 16,
@@ -328,7 +329,7 @@ class _DeliveryPartnersScreenState extends State<DeliveryPartnersScreen> {
                           const Icon(Icons.location_on_outlined,
                               size: 14, color: Color(0xFF6B7280)),
                           const SizedBox(width: 4),
-                          Text(
+                          TextLocalized(
                             partner.district,
                             style: const TextStyle(
                                 fontSize: 13, color: Color(0xFF6B7280)),
@@ -338,7 +339,7 @@ class _DeliveryPartnersScreenState extends State<DeliveryPartnersScreen> {
                       if (partner.phone.isNotEmpty)
                         Padding(
                           padding: const EdgeInsets.only(top: 2),
-                          child: Text(
+                          child: TextLocalized(
                             partner.phone,
                             style: const TextStyle(
                                 fontSize: 12, color: Color(0xFF6B7280)),
@@ -353,7 +354,7 @@ class _DeliveryPartnersScreenState extends State<DeliveryPartnersScreen> {
                     color: _green.withOpacity(0.1),
                     borderRadius: BorderRadius.circular(8),
                   ),
-                  child: const Text(
+                  child: const TextLocalized(
                     'Active',
                     style: TextStyle(
                       color: _green,
@@ -398,7 +399,7 @@ class _DeliveryPartnersScreenState extends State<DeliveryPartnersScreen> {
               child: OutlinedButton.icon(
                 onPressed: () => _showAssignedOrdersDialog(partner),
                 icon: const Icon(Icons.visibility_outlined, size: 18),
-                label: const Text('View Assigned Orders'),
+                label: const TextLocalized('View Assigned Orders'),
                 style: OutlinedButton.styleFrom(
                   foregroundColor: const Color(0xFF374151),
                   side: const BorderSide(color: Color(0xFFD1D5DB)),
@@ -426,9 +427,9 @@ class _DeliveryPartnersScreenState extends State<DeliveryPartnersScreen> {
           title: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text('Assigned Dispatched Orders'),
+              const TextLocalized('Assigned Dispatched Orders'),
               const SizedBox(height: 4),
-              Text(
+              TextLocalized(
                 partner.name,
                 style: const TextStyle(
                   fontSize: 13,
@@ -455,7 +456,7 @@ class _DeliveryPartnersScreenState extends State<DeliveryPartnersScreen> {
                   return const SizedBox(
                     height: 120,
                     child: Center(
-                      child: Text(
+                      child: TextLocalized(
                         'No currently assigned dispatched orders.',
                         style: TextStyle(color: Color(0xFF6B7280)),
                       ),
@@ -481,15 +482,15 @@ class _DeliveryPartnersScreenState extends State<DeliveryPartnersScreen> {
                             color: _blue,
                           ),
                         ),
-                        title: Text(
+                        title: TextLocalized(
                           order.displayId,
                           style: const TextStyle(fontWeight: FontWeight.w700),
                         ),
-                        subtitle: Text(
+                        subtitle: TextLocalized(
                           '${order.raeName} • ${order.district}'
                           '${order.dispatchedAt != null ? ' • ${_fmtDate(order.dispatchedAt!)}' : ''}',
                         ),
-                        trailing: Text(
+                        trailing: TextLocalized(
                           '₹${order.totalAmount.toStringAsFixed(0)}',
                           style: const TextStyle(
                             color: _green,
@@ -506,7 +507,7 @@ class _DeliveryPartnersScreenState extends State<DeliveryPartnersScreen> {
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx),
-              child: const Text('Close'),
+              child: const TextLocalized('Close'),
             ),
           ],
         );
@@ -545,7 +546,7 @@ class _DeliveryPartnersScreenState extends State<DeliveryPartnersScreen> {
       ),
       child: Column(
         children: [
-          Text(
+          TextLocalized(
             value,
             style: TextStyle(
               fontSize: 16,
@@ -554,7 +555,7 @@ class _DeliveryPartnersScreenState extends State<DeliveryPartnersScreen> {
             ),
           ),
           const SizedBox(height: 2),
-          Text(
+          TextLocalized(
             label,
             textAlign: TextAlign.center,
             style: const TextStyle(

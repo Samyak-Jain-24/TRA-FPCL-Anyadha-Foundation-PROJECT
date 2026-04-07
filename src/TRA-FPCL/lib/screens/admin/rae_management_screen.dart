@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../services/admin_service.dart';
+import 'package:tra_fpcl_app/widgets/text_localized.dart';
 
 /// RAE Management Screen
 ///
@@ -94,7 +95,7 @@ class _RaeManagementScreenState extends State<RaeManagementScreen> {
                                   const SizedBox(height: 14),
                                   _buildSearchBar(),
                                   const SizedBox(height: 14),
-                                  Text(
+                                  TextLocalized(
                                     'RAE Agents (${_filtered.length})',
                                     style: const TextStyle(
                                       fontSize: 14,
@@ -116,7 +117,7 @@ class _RaeManagementScreenState extends State<RaeManagementScreen> {
                                     Icon(Icons.person_search,
                                         size: 48, color: Colors.grey[400]),
                                     const SizedBox(height: 12),
-                                    Text(
+                                    TextLocalized(
                                       'No RAEs found',
                                       style: TextStyle(
                                           color: Colors.grey[500], fontSize: 15),
@@ -152,7 +153,7 @@ class _RaeManagementScreenState extends State<RaeManagementScreen> {
     );
   }
 
-  // ─── Header ───────────────────────────────────────────────────────────────
+  // --- Header ---------------------------------------------------------------
 
   Widget _buildHeader(BuildContext context) {
     return Container(
@@ -167,7 +168,7 @@ class _RaeManagementScreenState extends State<RaeManagementScreen> {
               children: [
                 Icon(Icons.arrow_back, color: Colors.white, size: 20),
                 SizedBox(width: 8),
-                Text(
+                TextLocalized(
                   'RAE Management',
                   style: TextStyle(
                     color: Colors.white,
@@ -183,7 +184,7 @@ class _RaeManagementScreenState extends State<RaeManagementScreen> {
     );
   }
 
-  // ─── Summary Row ──────────────────────────────────────────────────────────
+  // --- Summary Row ----------------------------------------------------------
 
   Widget _buildSummaryRow() {
     return Row(
@@ -243,7 +244,7 @@ class _RaeManagementScreenState extends State<RaeManagementScreen> {
           Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
+              TextLocalized(
                 value,
                 style: const TextStyle(
                   fontSize: 22,
@@ -251,7 +252,7 @@ class _RaeManagementScreenState extends State<RaeManagementScreen> {
                   color: Color(0xFF111827),
                 ),
               ),
-              Text(
+              TextLocalized(
                 label,
                 style: const TextStyle(
                     fontSize: 11, color: Color(0xFF6B7280)),
@@ -263,7 +264,7 @@ class _RaeManagementScreenState extends State<RaeManagementScreen> {
     );
   }
 
-  // ─── Search ───────────────────────────────────────────────────────────────
+  // --- Search ---------------------------------------------------------------
 
   Widget _buildSearchBar() {
     return Container(
@@ -304,7 +305,7 @@ class _RaeManagementScreenState extends State<RaeManagementScreen> {
     );
   }
 
-  // ─── RAE Card ─────────────────────────────────────────────────────────────
+  // --- RAE Card -------------------------------------------------------------
 
   Widget _buildRaeCard(RaeInfo rae) {
     final isExpanded = _expanded.contains(rae.uid);
@@ -325,7 +326,7 @@ class _RaeManagementScreenState extends State<RaeManagementScreen> {
       ),
       child: Column(
         children: [
-          // ── Main row ──────────────────────────────────────────────────────
+          // -- Main row ------------------------------------------------------
           InkWell(
             onTap: hasOrders
                 ? () => setState(() {
@@ -353,7 +354,7 @@ class _RaeManagementScreenState extends State<RaeManagementScreen> {
                           borderRadius: BorderRadius.circular(21),
                         ),
                         child: Center(
-                          child: Text(
+                          child: TextLocalized(
                             rae.name.isNotEmpty
                                 ? rae.name[0].toUpperCase()
                                 : 'R',
@@ -370,7 +371,7 @@ class _RaeManagementScreenState extends State<RaeManagementScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(
+                            TextLocalized(
                               rae.name,
                               style: const TextStyle(
                                 fontSize: 15,
@@ -384,7 +385,7 @@ class _RaeManagementScreenState extends State<RaeManagementScreen> {
                                 const Icon(Icons.location_on_outlined,
                                     size: 12, color: Color(0xFF6B7280)),
                                 const SizedBox(width: 2),
-                                Text(
+                                TextLocalized(
                                   rae.district,
                                   style: const TextStyle(
                                       fontSize: 12,
@@ -410,7 +411,7 @@ class _RaeManagementScreenState extends State<RaeManagementScreen> {
                                 : const Color(0xFFD1D5DB),
                           ),
                         ),
-                        child: Text(
+                        child: TextLocalized(
                           hasOrders ? 'Active' : 'Inactive',
                           style: TextStyle(
                             fontSize: 11,
@@ -446,7 +447,7 @@ class _RaeManagementScreenState extends State<RaeManagementScreen> {
                         color: _orange,
                       ),
                       const Spacer(),
-                      Text(
+                      TextLocalized(
                         _fmtRevenue(rae.totalRevenue),
                         style: const TextStyle(
                           fontSize: 14,
@@ -461,7 +462,7 @@ class _RaeManagementScreenState extends State<RaeManagementScreen> {
                     Row(
                       mainAxisAlignment: MainAxisAlignment.end,
                       children: [
-                        Text(
+                        TextLocalized(
                           isExpanded ? 'Hide details' : 'Show details',
                           style: const TextStyle(
                               fontSize: 12, color: _blue),
@@ -480,7 +481,7 @@ class _RaeManagementScreenState extends State<RaeManagementScreen> {
               ),
             ),
           ),
-          // ── Expanded details ──────────────────────────────────────────────
+          // -- Expanded details ----------------------------------------------
           if (isExpanded) ...[
             const Divider(height: 1, color: Color(0xFFE5E7EB)),
             Padding(
@@ -488,7 +489,7 @@ class _RaeManagementScreenState extends State<RaeManagementScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  const Text(
+                  const TextLocalized(
                     'Order Breakdown',
                     style: TextStyle(
                       fontSize: 13,
@@ -516,7 +517,7 @@ class _RaeManagementScreenState extends State<RaeManagementScreen> {
                       _blue),
                   if (rae.lastOrderDate != null) ...[
                     const SizedBox(height: 10),
-                    Text(
+                    TextLocalized(
                       'Last Order: ${_fmtDate(rae.lastOrderDate!)}',
                       style: const TextStyle(
                           fontSize: 12, color: Color(0xFF6B7280)),
@@ -529,7 +530,7 @@ class _RaeManagementScreenState extends State<RaeManagementScreen> {
                         const Icon(Icons.phone_outlined,
                             size: 12, color: Color(0xFF6B7280)),
                         const SizedBox(width: 4),
-                        Text(
+                        TextLocalized(
                           rae.phone,
                           style: const TextStyle(
                               fontSize: 12, color: Color(0xFF6B7280)),
@@ -562,7 +563,7 @@ class _RaeManagementScreenState extends State<RaeManagementScreen> {
         children: [
           Icon(icon, size: 12, color: color),
           const SizedBox(width: 4),
-          Text(
+          TextLocalized(
             '$label: $value',
             style: TextStyle(
                 fontSize: 11, color: color, fontWeight: FontWeight.w600),
@@ -578,7 +579,7 @@ class _RaeManagementScreenState extends State<RaeManagementScreen> {
       children: [
         SizedBox(
           width: 80,
-          child: Text(
+          child: TextLocalized(
             label,
             style: const TextStyle(fontSize: 12, color: Color(0xFF374151)),
           ),
@@ -595,7 +596,7 @@ class _RaeManagementScreenState extends State<RaeManagementScreen> {
           ),
         ),
         const SizedBox(width: 8),
-        Text(
+        TextLocalized(
           '$count',
           style: TextStyle(
               fontSize: 12,
@@ -606,7 +607,7 @@ class _RaeManagementScreenState extends State<RaeManagementScreen> {
     );
   }
 
-  // ─── Helpers ──────────────────────────────────────────────────────────────
+  // --- Helpers --------------------------------------------------------------
 
   String _fmtRevenue(double n) {
     if (n >= 100000) return '₹${(n / 100000).toStringAsFixed(1)}L';

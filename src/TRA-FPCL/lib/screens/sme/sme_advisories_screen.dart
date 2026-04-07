@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart' as firebase_auth;
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../services/advisory_service.dart';
+import 'package:tra_fpcl_app/widgets/text_localized.dart';
 
 /// Screen for SME to manage advisories — view posted ones & create new
 class SmeAdvisoriesScreen extends StatefulWidget {
@@ -81,7 +82,7 @@ class _SmeAdvisoriesScreenState extends State<SmeAdvisoriesScreen> {
         onPressed: _showCreateDialog,
         backgroundColor: _purple,
         icon: const Icon(Icons.add, color: Colors.white),
-        label: const Text('New Advisory',
+        label: const TextLocalized('New Advisory',
             style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
       ),
     );
@@ -108,13 +109,13 @@ class _SmeAdvisoriesScreenState extends State<SmeAdvisoriesScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('Advisories & Alerts',
+                const TextLocalized('Advisories & Alerts',
                     style: TextStyle(
                         color: Colors.white,
                         fontSize: 20,
                         fontWeight: FontWeight.bold)),
                 const SizedBox(height: 2),
-                Text(
+                TextLocalized(
                     _smeDistrict.isNotEmpty
                         ? 'District: $_smeDistrict'
                         : 'Send alerts to RAEs in your district',
@@ -135,10 +136,10 @@ class _SmeAdvisoriesScreenState extends State<SmeAdvisoriesScreen> {
         children: [
           Icon(Icons.campaign_outlined, size: 64, color: Colors.grey[300]),
           const SizedBox(height: 16),
-          Text('No advisories posted yet',
+          TextLocalized('No advisories posted yet',
               style: TextStyle(fontSize: 16, color: Colors.grey[500])),
           const SizedBox(height: 8),
-          Text('Tap + to send your first advisory to RAEs',
+          TextLocalized('Tap + to send your first advisory to RAEs',
               style: TextStyle(fontSize: 13, color: Colors.grey[400])),
         ],
       ),
@@ -172,7 +173,7 @@ class _SmeAdvisoriesScreenState extends State<SmeAdvisoriesScreen> {
           Row(
             children: [
               Expanded(
-                child: Text(advisory.title,
+                child: TextLocalized(advisory.title,
                     style: const TextStyle(
                         fontSize: 16, fontWeight: FontWeight.bold)),
               ),
@@ -183,26 +184,26 @@ class _SmeAdvisoriesScreenState extends State<SmeAdvisoriesScreen> {
                 itemBuilder: (_) => const [
                   PopupMenuItem(
                       value: 'delete',
-                      child: Text('Delete',
+                      child: TextLocalized('Delete',
                           style: TextStyle(color: Colors.red))),
                 ],
               ),
             ],
           ),
           const SizedBox(height: 8),
-          Text(advisory.content,
+          TextLocalized(advisory.content,
               style: TextStyle(fontSize: 14, color: Colors.grey[700])),
           const SizedBox(height: 12),
           Row(
             children: [
               Icon(Icons.location_on, size: 14, color: Colors.grey[400]),
               const SizedBox(width: 4),
-              Text(advisory.district,
+              TextLocalized(advisory.district,
                   style: TextStyle(fontSize: 12, color: Colors.grey[500])),
               const Spacer(),
               Icon(Icons.access_time, size: 14, color: Colors.grey[400]),
               const SizedBox(width: 4),
-              Text(dateStr,
+              TextLocalized(dateStr,
                   style: TextStyle(fontSize: 12, color: Colors.grey[500])),
             ],
           ),
@@ -245,11 +246,11 @@ class _SmeAdvisoriesScreenState extends State<SmeAdvisoriesScreen> {
                         ),
                       ),
                       const SizedBox(height: 16),
-                      const Text('New Advisory',
+                      const TextLocalized('New Advisory',
                           style: TextStyle(
                               fontSize: 20, fontWeight: FontWeight.bold)),
                       const SizedBox(height: 4),
-                      Text(
+                      TextLocalized(
                         _smeDistrict.isNotEmpty
                             ? 'This will be visible to all RAEs in $_smeDistrict'
                             : 'Set your district in Profile first',
@@ -295,7 +296,7 @@ class _SmeAdvisoriesScreenState extends State<SmeAdvisoriesScreen> {
                                     Navigator.pop(ctx);
                                     ScaffoldMessenger.of(context).showSnackBar(
                                       const SnackBar(
-                                          content: Text(
+                                          content: TextLocalized(
                                               'Set your district in Profile first'),
                                           backgroundColor: Colors.red),
                                     );
@@ -314,7 +315,7 @@ class _SmeAdvisoriesScreenState extends State<SmeAdvisoriesScreen> {
                                       ScaffoldMessenger.of(context)
                                           .showSnackBar(const SnackBar(
                                         content:
-                                            Text('Advisory posted successfully'),
+                                            TextLocalized('Advisory posted successfully'),
                                         backgroundColor: Color(0xFF7B2FDC),
                                       ));
                                     }
@@ -324,7 +325,7 @@ class _SmeAdvisoriesScreenState extends State<SmeAdvisoriesScreen> {
                                     if (mounted) {
                                       ScaffoldMessenger.of(context)
                                           .showSnackBar(SnackBar(
-                                        content: Text('Error: $e'),
+                                        content: TextLocalized('Error: $e'),
                                         backgroundColor: Colors.red,
                                       ));
                                     }
@@ -337,7 +338,7 @@ class _SmeAdvisoriesScreenState extends State<SmeAdvisoriesScreen> {
                                   child: CircularProgressIndicator(
                                       strokeWidth: 2, color: Colors.white))
                               : const Icon(Icons.send, color: Colors.white),
-                          label: Text(
+                          label: TextLocalized(
                               saving ? 'Posting...' : 'Post Advisory',
                               style: const TextStyle(
                                   fontSize: 16,
@@ -365,12 +366,12 @@ class _SmeAdvisoriesScreenState extends State<SmeAdvisoriesScreen> {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Delete Advisory'),
-        content: Text('Delete "${advisory.title}"?'),
+        title: const TextLocalized('Delete Advisory'),
+        content: TextLocalized('Delete "${advisory.title}"?'),
         actions: [
           TextButton(
               onPressed: () => Navigator.pop(ctx),
-              child: const Text('Cancel')),
+              child: const TextLocalized('Cancel')),
           TextButton(
             onPressed: () async {
               Navigator.pop(ctx);
@@ -378,18 +379,18 @@ class _SmeAdvisoriesScreenState extends State<SmeAdvisoriesScreen> {
                 await _advisoryService.deleteAdvisory(advisory.id);
                 if (mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-                    content: Text('Advisory deleted'),
+                    content: TextLocalized('Advisory deleted'),
                     backgroundColor: Colors.red,
                   ));
                 }
               } catch (e) {
                 if (mounted) {
                   ScaffoldMessenger.of(context)
-                      .showSnackBar(SnackBar(content: Text('Error: $e')));
+                      .showSnackBar(SnackBar(content: TextLocalized('Error: $e')));
                 }
               }
             },
-            child: const Text('Delete', style: TextStyle(color: Colors.red)),
+            child: const TextLocalized('Delete', style: TextStyle(color: Colors.red)),
           ),
         ],
       ),

@@ -1,19 +1,24 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:flutter_localizations/flutter_localizations.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_auth/firebase_auth.dart' as firebase_auth;
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:provider/provider.dart';
 import 'firebase_options.dart';
 import 'dart:async';
 import 'services/auth_service.dart';
+import 'services/language_service.dart';
+import 'l10n/app_localizations.dart';
 import 'screens/admin/admin_dashboard.dart';
+import 'package:tra_fpcl_app/widgets/text_localized.dart';
 
-/// ─────────────────────────────────────────────────────────────────────────
+/// -------------------------------------------------------------------------
 /// FPCL Admin Web Portal — entry point
 ///
 /// Run:   flutter run -t lib/admin_main.dart -d chrome
 /// Build: flutter build web --target lib/admin_main.dart --output build/admin_web
-/// ─────────────────────────────────────────────────────────────────────────
+/// -------------------------------------------------------------------------
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -38,23 +43,36 @@ class AdminPortalApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MaterialApp(
-      navigatorKey: _navigatorKey,
-      title: 'FPCL Admin Portal',
-      debugShowCheckedModeBanner: false,
-      theme: ThemeData(
-        colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF2563EB)),
-        useMaterial3: true,
-        fontFamily: 'Roboto',
+    return ChangeNotifierProvider(
+      create: (_) => LanguageService(),
+      child: Consumer<LanguageService>(
+        builder: (context, languageService, _) => MaterialApp(
+          navigatorKey: _navigatorKey,
+          title: 'FPCL Admin Portal',
+          debugShowCheckedModeBanner: false,
+          theme: ThemeData(
+            colorScheme: ColorScheme.fromSeed(seedColor: const Color(0xFF2563EB)),
+            useMaterial3: true,
+            fontFamily: 'Roboto',
+          ),
+          localizationsDelegates: const [
+            AppLocalizations.delegate,
+            GlobalMaterialLocalizations.delegate,
+            GlobalWidgetsLocalizations.delegate,
+            GlobalCupertinoLocalizations.delegate,
+          ],
+          supportedLocales: AppLocalizations.supportedLocales,
+          locale: languageService.locale,
+          home: const AdminAuthWrapper(),
+        ),
       ),
-      home: const AdminAuthWrapper(),
     );
   }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
+// -----------------------------------------------------------------------------
 // Auth Wrapper — listens to Firebase, verifies ADMIN role, shows login if needed
-// ─────────────────────────────────────────────────────────────────────────────
+// -----------------------------------------------------------------------------
 
 class AdminAuthWrapper extends StatefulWidget {
   const AdminAuthWrapper({super.key});
@@ -148,7 +166,7 @@ class _AdminAuthWrapperState extends State<AdminAuthWrapper> {
             children: [
               const Icon(Icons.lock_outline, size: 64, color: Colors.grey),
               const SizedBox(height: 16),
-              Text(_roleError!,
+              TextLocalized(_roleError!,
                   style: const TextStyle(
                       fontSize: 16, fontWeight: FontWeight.w500)),
               const SizedBox(height: 24),
@@ -160,7 +178,7 @@ class _AdminAuthWrapperState extends State<AdminAuthWrapper> {
                   backgroundColor: const Color(0xFF2563EB),
                   foregroundColor: Colors.white,
                 ),
-                child: const Text('Sign Out'),
+                child: const TextLocalized('Sign Out'),
               ),
             ],
           ),
@@ -172,9 +190,9 @@ class _AdminAuthWrapperState extends State<AdminAuthWrapper> {
   }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
+// -----------------------------------------------------------------------------
 // Admin Login Screen — phone OTP, role hardcoded to ADMIN
-// ─────────────────────────────────────────────────────────────────────────────
+// -----------------------------------------------------------------------------
 
 class AdminLoginScreen extends StatefulWidget {
   const AdminLoginScreen({super.key});
@@ -221,7 +239,7 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(e.toString()), backgroundColor: Colors.red),
+          SnackBar(content: TextLocalized(e.toString()), backgroundColor: Colors.red),
         );
       }
     } finally {
@@ -260,7 +278,7 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
                           color: Colors.white, size: 36),
                     ),
                     const SizedBox(height: 20),
-                    const Text(
+                    const TextLocalized(
                       'FPCL Admin Portal',
                       style: TextStyle(
                         fontSize: 22,
@@ -269,7 +287,7 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
                       ),
                     ),
                     const SizedBox(height: 4),
-                    const Text(
+                    const TextLocalized(
                       'Sign in with your registered admin phone number',
                       textAlign: TextAlign.center,
                       style: TextStyle(
@@ -329,14 +347,14 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
                                     strokeWidth: 2,
                                     color: Colors.white),
                               )
-                            : const Text('Send OTP',
+                            : const TextLocalized('Send OTP',
                                 style: TextStyle(
                                     fontSize: 15,
                                     fontWeight: FontWeight.w600)),
                       ),
                     ),
                     const SizedBox(height: 16),
-                    const Text(
+                    const TextLocalized(
                       'Only registered FPCL Admin accounts can access this portal.',
                       textAlign: TextAlign.center,
                       style: TextStyle(
@@ -353,9 +371,9 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
   }
 }
 
-// ─────────────────────────────────────────────────────────────────────────────
+// -----------------------------------------------------------------------------
 // OTP Entry Screen (6-box style matching main app)
-// ─────────────────────────────────────────────────────────────────────────────
+// -----------------------------------------------------------------------------
 
 class AdminOtpScreen extends StatefulWidget {
   final String phoneNumber;
@@ -415,7 +433,7 @@ class _AdminOtpScreenState extends State<AdminOtpScreen> {
     final otp = _otp;
     if (otp.length < 6) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Enter all 6 digits')),
+        const SnackBar(content: TextLocalized('Enter all 6 digits')),
       );
       return;
     }
@@ -432,7 +450,7 @@ class _AdminOtpScreenState extends State<AdminOtpScreen> {
         setState(() => _isLoading = false);
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-              content: Text(e.toString()), backgroundColor: Colors.red),
+              content: TextLocalized(e.toString()), backgroundColor: Colors.red),
         );
       }
     }
@@ -457,13 +475,13 @@ class _AdminOtpScreenState extends State<AdminOtpScreen> {
                 children: [
                   const Icon(Icons.sms_outlined, size: 48, color: _blue),
                   const SizedBox(height: 16),
-                  const Text(
+                  const TextLocalized(
                     'Enter OTP',
                     style: TextStyle(
                         fontSize: 22, fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(height: 6),
-                  Text(
+                  TextLocalized(
                     'Sent to ${widget.phoneNumber}',
                     style: const TextStyle(
                         fontSize: 13, color: Color(0xFF6B7280)),
@@ -527,7 +545,7 @@ class _AdminOtpScreenState extends State<AdminOtpScreen> {
                               child: CircularProgressIndicator(
                                   strokeWidth: 2, color: Colors.white),
                             )
-                          : const Text('Verify & Sign In',
+                          : const TextLocalized('Verify & Sign In',
                               style: TextStyle(
                                   fontSize: 15,
                                   fontWeight: FontWeight.w600)),
@@ -542,7 +560,7 @@ class _AdminOtpScreenState extends State<AdminOtpScreen> {
                             _startTimer();
                           }
                         : null,
-                    child: Text(
+                    child: TextLocalized(
                       _canResend
                           ? 'Resend OTP'
                           : 'Resend in ${_resendTimer}s',

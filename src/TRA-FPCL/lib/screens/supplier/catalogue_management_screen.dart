@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../services/supplier_service.dart';
+import 'package:tra_fpcl_app/widgets/text_localized.dart';
 
 /// Catalogue Management Screen
 ///
@@ -21,12 +22,12 @@ class _CatalogueManagementScreenState
     extends State<CatalogueManagementScreen> {
   final _service = SupplierService();
 
-  // ── Colour palette ─────────────────────────────────────────────────────
+  // -- Colour palette -----------------------------------------------------
   static const _indigo = Color(0xFF4F46E5);
   static const _indigoDeep = Color(0xFF3730A3);
   static const _greenActive = Color(0xFF16A34A);
 
-  // ── State ──────────────────────────────────────────────────────────────
+  // -- State --------------------------------------------------------------
   List<SupplierProduct> _products = [];
   List<SupplierProduct> _filtered = [];
   bool _isLoading = true;
@@ -70,7 +71,7 @@ class _CatalogueManagementScreenState
       if (mounted) {
         setState(() => _isLoading = false);
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error loading products: $e')),
+          SnackBar(content: TextLocalized('Error loading products: $e')),
         );
       }
     }
@@ -87,7 +88,7 @@ class _CatalogueManagementScreenState
     }).toList();
   }
 
-  // ── Stats derived from products ─────────────────────────────────────────
+  // -- Stats derived from products -----------------------------------------
   int get _totalProducts => _products.length;
   int get _activeItems => _products.where((p) => p.isActive).length;
   int get _categoriesCount =>
@@ -135,9 +136,9 @@ class _CatalogueManagementScreenState
     );
   }
 
-  // ─────────────────────────────────────────────────────────────────────────
+  // -------------------------------------------------------------------------
   // Header
-  // ─────────────────────────────────────────────────────────────────────────
+  // -------------------------------------------------------------------------
 
   Widget _buildHeader(BuildContext context) {
     return Container(
@@ -160,7 +161,7 @@ class _CatalogueManagementScreenState
               children: [
                 Icon(Icons.arrow_back, color: Colors.white, size: 18),
                 SizedBox(width: 4),
-                Text(
+                TextLocalized(
                   'Back to Dashboard',
                   style: TextStyle(color: Colors.white70, fontSize: 14),
                 ),
@@ -168,7 +169,7 @@ class _CatalogueManagementScreenState
             ),
           ),
           const SizedBox(height: 8),
-          const Text(
+          const TextLocalized(
             'Catalogue Management',
             style: TextStyle(
               color: Colors.white,
@@ -177,7 +178,7 @@ class _CatalogueManagementScreenState
             ),
           ),
           const SizedBox(height: 2),
-          const Text(
+          const TextLocalized(
             'Manage your product inventory and pricing',
             style: TextStyle(color: Colors.white70, fontSize: 13),
           ),
@@ -186,9 +187,9 @@ class _CatalogueManagementScreenState
     );
   }
 
-  // ─────────────────────────────────────────────────────────────────────────
+  // -------------------------------------------------------------------------
   // Stat Cards
-  // ─────────────────────────────────────────────────────────────────────────
+  // -------------------------------------------------------------------------
 
   Widget _buildStatCards() {
     return Row(
@@ -235,7 +236,7 @@ class _CatalogueManagementScreenState
         ),
         child: Column(
           children: [
-            Text(
+            TextLocalized(
               value,
               style: TextStyle(
                 fontSize: 26,
@@ -244,7 +245,7 @@ class _CatalogueManagementScreenState
               ),
             ),
             const SizedBox(height: 2),
-            Text(
+            TextLocalized(
               label,
               textAlign: TextAlign.center,
               style: const TextStyle(fontSize: 11, color: Color(0xFF6B7280)),
@@ -255,9 +256,9 @@ class _CatalogueManagementScreenState
     );
   }
 
-  // ─────────────────────────────────────────────────────────────────────────
+  // -------------------------------------------------------------------------
   // Search + Add
-  // ─────────────────────────────────────────────────────────────────────────
+  // -------------------------------------------------------------------------
 
   Widget _buildSearchAndAdd(BuildContext context) {
     return Row(
@@ -296,9 +297,9 @@ class _CatalogueManagementScreenState
         ),
         const SizedBox(width: 10),
         ElevatedButton.icon(
-          onPressed: () => _showAddEditDialog(context, null),
+          onPressed: () => _showAddEditDialog(null),
           icon: const Icon(Icons.add, size: 18),
-          label: const Text('Add'),
+          label: const TextLocalized('Add'),
           style: ElevatedButton.styleFrom(
             backgroundColor: _indigo,
             foregroundColor: Colors.white,
@@ -312,9 +313,9 @@ class _CatalogueManagementScreenState
     );
   }
 
-  // ─────────────────────────────────────────────────────────────────────────
+  // -------------------------------------------------------------------------
   // Category Chips
-  // ─────────────────────────────────────────────────────────────────────────
+  // -------------------------------------------------------------------------
 
   Widget _buildCategoryChips() {
     return SingleChildScrollView(
@@ -325,7 +326,7 @@ class _CatalogueManagementScreenState
           return Padding(
             padding: const EdgeInsets.only(right: 8),
             child: ChoiceChip(
-              label: Text(cat),
+              label: TextLocalized(cat),
               selected: isSelected,
               onSelected: (_) {
                 setState(() {
@@ -352,9 +353,9 @@ class _CatalogueManagementScreenState
     );
   }
 
-  // ─────────────────────────────────────────────────────────────────────────
+  // -------------------------------------------------------------------------
   // Product Cards
-  // ─────────────────────────────────────────────────────────────────────────
+  // -------------------------------------------------------------------------
 
   List<Widget> _buildProductCards(BuildContext context) {
     return _filtered
@@ -379,7 +380,7 @@ class _CatalogueManagementScreenState
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // ── Product header ──────────────────────────────────────
+          // -- Product header --------------------------------------
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 14, 16, 0),
             child: Column(
@@ -392,7 +393,7 @@ class _CatalogueManagementScreenState
                       child: Row(
                         children: [
                           Flexible(
-                            child: Text(
+                            child: TextLocalized(
                               product.name,
                               style: const TextStyle(
                                 fontSize: 16,
@@ -412,7 +413,7 @@ class _CatalogueManagementScreenState
                                   : Colors.grey,
                               borderRadius: BorderRadius.circular(6),
                             ),
-                            child: Text(
+                            child: TextLocalized(
                               product.isActive ? 'active' : 'inactive',
                               style: const TextStyle(
                                   color: Colors.white,
@@ -426,7 +427,7 @@ class _CatalogueManagementScreenState
                     Column(
                       crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
-                        Text(
+                        TextLocalized(
                           '₹${product.price.toStringAsFixed(0)}',
                           style: const TextStyle(
                             fontSize: 18,
@@ -434,7 +435,7 @@ class _CatalogueManagementScreenState
                             color: _greenActive,
                           ),
                         ),
-                        Text(
+                        TextLocalized(
                           'per ${product.unit}',
                           style: const TextStyle(
                               fontSize: 11, color: Color(0xFF6B7280)),
@@ -445,7 +446,7 @@ class _CatalogueManagementScreenState
                 ),
                 if (product.description.isNotEmpty) ...[
                   const SizedBox(height: 4),
-                  Text(
+                  TextLocalized(
                     product.description,
                     style: const TextStyle(
                         fontSize: 13, color: Color(0xFF6B7280)),
@@ -459,16 +460,16 @@ class _CatalogueManagementScreenState
                     const Icon(Icons.label_outline,
                         size: 14, color: Color(0xFF6B7280)),
                     const SizedBox(width: 4),
-                    Text(
+                    TextLocalized(
                       product.category,
                       style: const TextStyle(
                           fontSize: 12, color: Color(0xFF6B7280)),
                     ),
-                    const Text(
+                    const TextLocalized(
                       ' • ',
                       style: TextStyle(color: Color(0xFF6B7280), fontSize: 12),
                     ),
-                    Text(
+                    TextLocalized(
                       'Stock: ${product.stockQuantity}',
                       style: const TextStyle(
                           fontSize: 12, color: Color(0xFF6B7280)),
@@ -480,7 +481,7 @@ class _CatalogueManagementScreenState
           ),
           const SizedBox(height: 12),
           const Divider(height: 1, color: Color(0xFFF3F4F6)),
-          // ── Details grid ────────────────────────────────────────
+          // -- Details grid ----------------------------------------
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 10, 16, 10),
             child: Row(
@@ -510,15 +511,14 @@ class _CatalogueManagementScreenState
             ),
           ),
           const Divider(height: 1, color: Color(0xFFF3F4F6)),
-          // ── Action buttons ────────────────────────────────────
+          // -- Action buttons ------------------------------------
           Padding(
             padding: const EdgeInsets.fromLTRB(12, 8, 12, 12),
             child: Row(
               children: [
                 Expanded(
                   child: OutlinedButton(
-                    onPressed: () =>
-                        _handleToggleActive(context, product),
+                    onPressed: () => _handleToggleActive(product),
                     style: OutlinedButton.styleFrom(
                       foregroundColor: const Color(0xFF374151),
                       side: const BorderSide(color: Color(0xFFD1D5DB)),
@@ -526,7 +526,7 @@ class _CatalogueManagementScreenState
                       shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(8)),
                     ),
-                    child: Text(
+                    child: TextLocalized(
                       product.isActive ? 'Deactivate' : 'Activate',
                       style: const TextStyle(fontSize: 13),
                     ),
@@ -535,10 +535,9 @@ class _CatalogueManagementScreenState
                 const SizedBox(width: 8),
                 Expanded(
                   child: OutlinedButton.icon(
-                    onPressed: () =>
-                        _showAddEditDialog(context, product),
+                    onPressed: () => _showAddEditDialog(product),
                     icon: const Icon(Icons.edit_outlined, size: 15),
-                    label: const Text('Edit', style: TextStyle(fontSize: 13)),
+                    label: const TextLocalized('Edit', style: TextStyle(fontSize: 13)),
                     style: OutlinedButton.styleFrom(
                       foregroundColor: const Color(0xFF374151),
                       side: const BorderSide(color: Color(0xFFD1D5DB)),
@@ -550,7 +549,7 @@ class _CatalogueManagementScreenState
                 ),
                 const SizedBox(width: 8),
                 OutlinedButton(
-                  onPressed: () => _handleDelete(context, product),
+                  onPressed: () => _handleDelete(product),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: Colors.red,
                     side: const BorderSide(color: Color(0xFFD1D5DB)),
@@ -586,79 +585,74 @@ class _CatalogueManagementScreenState
     );
   }
 
-  // ─────────────────────────────────────────────────────────────────────────
+  // -------------------------------------------------------------------------
   // Actions
-  // ─────────────────────────────────────────────────────────────────────────
+  // -------------------------------------------------------------------------
 
-  void _handleToggleActive(
-      BuildContext context, SupplierProduct product) async {
+  Future<void> _handleToggleActive(SupplierProduct product) async {
     try {
       await _service.toggleProductActive(product.id, !product.isActive);
       await _loadProducts();
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(product.isActive
-                ? '${product.name} deactivated'
-                : '${product.name} activated'),
-          ),
-        );
-      }
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: TextLocalized(product.isActive
+              ? '${product.name} deactivated'
+              : '${product.name} activated'),
+        ),
+      );
     } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red),
-        );
-      }
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: TextLocalized('Error: $e'), backgroundColor: Colors.red),
+      );
     }
   }
 
-  void _handleDelete(BuildContext context, SupplierProduct product) {
+  void _handleDelete(SupplierProduct product) {
     showDialog(
       context: context,
-      builder: (_) => AlertDialog(
-        title: const Text('Delete Product'),
-        content: Text(
+      builder: (dialogContext) => AlertDialog(
+        title: const TextLocalized('Delete Product'),
+        content: TextLocalized(
             'Are you sure you want to delete "${product.name}"? This cannot be undone.'),
         actions: [
           TextButton(
-            onPressed: () => Navigator.pop(context),
-            child: const Text('Cancel'),
+            onPressed: () => Navigator.pop(dialogContext),
+            child: const TextLocalized('Cancel'),
           ),
           TextButton(
             onPressed: () async {
-              Navigator.pop(context);
+              Navigator.pop(dialogContext);
               try {
                 await _service.deleteProduct(product.id);
                 await _loadProducts();
-                if (mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(content: Text('${product.name} deleted')),
-                  );
-                }
+                if (!mounted) return;
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(content: TextLocalized('${product.name} deleted')),
+                );
               } catch (e) {
-                if (mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    SnackBar(
-                        content: Text('Error: $e'),
-                        backgroundColor: Colors.red),
-                  );
-                }
+                if (!mounted) return;
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                      content: TextLocalized('Error: $e'),
+                      backgroundColor: Colors.red),
+                );
               }
             },
             style: TextButton.styleFrom(foregroundColor: Colors.red),
-            child: const Text('Delete'),
+            child: const TextLocalized('Delete'),
           ),
         ],
       ),
     );
   }
 
-  // ─────────────────────────────────────────────────────────────────────────
+  // -------------------------------------------------------------------------
   // Add / Edit Dialog
-  // ─────────────────────────────────────────────────────────────────────────
+  // -------------------------------------------------------------------------
 
-  void _showAddEditDialog(BuildContext context, SupplierProduct? product) {
+  void _showAddEditDialog(SupplierProduct? product) {
     final isEdit = product != null;
     final nameCtrl = TextEditingController(text: product?.name ?? '');
     final descCtrl = TextEditingController(text: product?.description ?? '');
@@ -675,7 +669,7 @@ class _CatalogueManagementScreenState
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setS) => AlertDialog(
-          title: Text(isEdit ? 'Edit Product' : 'Add New Product'),
+          title: TextLocalized(isEdit ? 'Edit Product' : 'Add New Product'),
           insetPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
           content: SingleChildScrollView(
             child: Form(
@@ -703,7 +697,7 @@ class _CatalogueManagementScreenState
                     items: _categories
                         .where((c) => c != 'All')
                         .map((c) =>
-                            DropdownMenuItem(value: c, child: Text(c)))
+                            DropdownMenuItem(value: c, child: TextLocalized(c)))
                         .toList(),
                     onChanged: (v) {
                       if (v != null) setS(() => selectedCat = v);
@@ -757,7 +751,7 @@ class _CatalogueManagementScreenState
           actions: [
             TextButton(
               onPressed: () => Navigator.pop(ctx),
-              child: const Text('Cancel'),
+              child: const TextLocalized('Cancel'),
             ),
             ElevatedButton(
               onPressed: isLoading
@@ -790,25 +784,23 @@ class _CatalogueManagementScreenState
                         }
                         if (ctx.mounted) Navigator.pop(ctx);
                         await _loadProducts();
-                        if (mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text(isEdit
-                                  ? 'Product updated'
-                                  : 'Product added'),
-                              backgroundColor: const Color(0xFF16A34A),
-                            ),
-                          );
-                        }
+                        if (!mounted) return;
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: TextLocalized(isEdit
+                                ? 'Product updated'
+                                : 'Product added'),
+                            backgroundColor: const Color(0xFF16A34A),
+                          ),
+                        );
                       } catch (e) {
                         setS(() => isLoading = false);
-                        if (ctx.mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                                content: Text('Error: $e'),
-                                backgroundColor: Colors.red),
-                          );
-                        }
+                        if (!mounted) return;
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                              content: TextLocalized('Error: $e'),
+                              backgroundColor: Colors.red),
+                        );
                       }
                     },
               style: ElevatedButton.styleFrom(
@@ -822,7 +814,7 @@ class _CatalogueManagementScreenState
                       child:
                           CircularProgressIndicator(strokeWidth: 2, color: Colors.white),
                     )
-                  : Text(isEdit ? 'Save Changes' : 'Add Product'),
+                  : TextLocalized(isEdit ? 'Save Changes' : 'Add Product'),
             ),
           ],
         ),
@@ -878,7 +870,7 @@ class _CatalogueManagementScreenState
             Icon(Icons.inventory_2_outlined,
                 size: 48, color: Colors.grey[400]),
             const SizedBox(height: 10),
-            Text(
+            TextLocalized(
               _searchQuery.isNotEmpty
                   ? 'No products match "$_searchQuery"'
                   : 'No products in this category',

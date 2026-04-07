@@ -920,7 +920,6 @@ class AdminService {
     for (final order in orders) {
       // Extract bulk_po_id from notes
       String groupKey;
-      final notes = order.supplierApprovedBy != null ? 'supplier' : 'ungrouped';
       final notesRaw = await _getBulkPoIdFromOrder(order.id);
       groupKey = notesRaw ?? 'SINGLE-${order.id.substring(0, 8)}';
       groups.putIfAbsent(groupKey, () => []).add(order);

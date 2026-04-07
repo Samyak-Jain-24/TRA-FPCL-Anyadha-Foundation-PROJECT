@@ -1,7 +1,9 @@
-import 'package:flutter/material.dart';
+﻿import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'dart:async';
 import 'package:tra_fpcl_app/services/auth_service.dart';
+import 'package:tra_fpcl_app/l10n/app_localizations.dart';
+import 'package:tra_fpcl_app/widgets/text_localized.dart';
 
 class OTPVerificationScreen extends StatefulWidget {
   final String phoneNumber;
@@ -33,15 +35,21 @@ class _OTPVerificationScreenState extends State<OTPVerificationScreen> {
   Timer? _timer;
 
   // Map internal role code to display label
-  String get _roleLabel {
-    const map = {
-      'RAE': 'RAE (Rural Agripreneur Executive)',
-      'SME': 'SME / District Advisor',
-      'ADMIN': 'FPCL Admin',
-      'SUPPLIER': 'Input Supplier',
-      'DELIVERY_PARTNER': 'Delivery Partner',
-    };
-    return map[widget.selectedRole] ?? widget.selectedRole;
+  String _roleLabel(AppLocalizations loc) {
+    switch (widget.selectedRole) {
+      case 'RAE':
+        return loc.t('roleRAE');
+      case 'SME':
+        return loc.t('roleSME');
+      case 'ADMIN':
+        return loc.t('roleAdmin');
+      case 'SUPPLIER':
+        return loc.t('roleSupplier');
+      case 'DELIVERY_PARTNER':
+        return loc.t('roleDeliveryPartner');
+      default:
+        return widget.selectedRole;
+    }
   }
 
   @override
@@ -78,9 +86,11 @@ class _OTPVerificationScreenState extends State<OTPVerificationScreen> {
   String get _otp => _controllers.map((c) => c.text).join();
 
   Future<void> _verifyOTP() async {
+    final loc = AppLocalizations.of(context);
+
     if (_otp.length != 6) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Please enter all 6 digits'),
+        SnackBar(content: TextLocalized(loc.t('pleaseEnterAll6Digits')),
             backgroundColor: Colors.orange),
       );
       return;
@@ -95,7 +105,7 @@ class _OTPVerificationScreenState extends State<OTPVerificationScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Verification failed: $e'),
+          SnackBar(content: TextLocalized(loc.tp('verificationFailed', {'error': '$e'})),
               backgroundColor: Colors.red),
         );
       }
@@ -105,18 +115,23 @@ class _OTPVerificationScreenState extends State<OTPVerificationScreen> {
   }
 
   Future<void> _resendOTP() async {
+    final loc = AppLocalizations.of(context);
+
     try {
       await _authService.sendOTP(widget.phoneNumber);
       _startResendTimer();
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('OTP resent'), backgroundColor: Colors.green),
+          SnackBar(
+              content: TextLocalized(loc.t('otpResent')), backgroundColor: Colors.green),
         );
       }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Failed to resend: $e'), backgroundColor: Colors.red),
+          SnackBar(
+              content: TextLocalized(loc.tp('failedToResend', {'error': '$e'})),
+              backgroundColor: Colors.red),
         );
       }
     }
@@ -124,6 +139,8 @@ class _OTPVerificationScreenState extends State<OTPVerificationScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final loc = AppLocalizations.of(context);
+
     return Scaffold(
       backgroundColor: _greenLight,
       body: SafeArea(
@@ -143,8 +160,8 @@ class _OTPVerificationScreenState extends State<OTPVerificationScreen> {
                     color: Colors.white, size: 36),
               ),
               const SizedBox(height: 18),
-              const Text(
-                'Verify OTP',
+              TextLocalized(
+                loc.t('verifyOtp'),
                 style: TextStyle(
                   fontSize: 26,
                   fontWeight: FontWeight.bold,
@@ -152,8 +169,8 @@ class _OTPVerificationScreenState extends State<OTPVerificationScreen> {
                 ),
               ),
               const SizedBox(height: 4),
-              const Text(
-                'Enter the 6-digit code sent to your mobile',
+              TextLocalized(
+                loc.t('enterOtpSubtitle'),
                 textAlign: TextAlign.center,
                 style: TextStyle(fontSize: 14, color: Color(0xFF43A047)),
               ),
@@ -188,9 +205,9 @@ class _OTPVerificationScreenState extends State<OTPVerificationScreen> {
                           style: const TextStyle(
                               fontSize: 13, color: Color(0xFF1A3C6E)),
                           children: [
-                            const TextSpan(text: 'Logging in as: '),
+                            TextSpan(text: loc.t('loggingInAs')),
                             TextSpan(
-                              text: _roleLabel,
+                              text: _roleLabel(loc),
                               style: const TextStyle(
                                   fontWeight: FontWeight.bold,
                                   color: Color(0xFF1565C0)),
@@ -269,10 +286,10 @@ class _OTPVerificationScreenState extends State<OTPVerificationScreen> {
                                 child: CircularProgressIndicator(
                                     strokeWidth: 2, color: Colors.white),
                               )
-                            : const Row(
+                            : Row(
                                 mainAxisAlignment: MainAxisAlignment.center,
                                 children: [
-                                  Text('Verify & Continue',
+                                  TextLocalized(loc.t('verifyContinue'),
                                       style: TextStyle(
                                           fontSize: 16,
                                           fontWeight: FontWeight.w600)),
@@ -287,10 +304,10 @@ class _OTPVerificationScreenState extends State<OTPVerificationScreen> {
                     // Resend link
                     GestureDetector(
                       onTap: _canResend ? _resendOTP : null,
-                      child: Text(
+                      child: TextLocalized(
                         _canResend
-                            ? "Didn't receive OTP? Resend"
-                            : "Resend OTP in ${_resendTimer}s",
+                            ? '${loc.t('didNotReceiveOtp')} ${loc.t('resendOtp')}'
+                            : loc.tp('resendIn', {'seconds': '$_resendTimer'}),
                         style: TextStyle(
                           fontSize: 13,
                           fontWeight: FontWeight.w500,

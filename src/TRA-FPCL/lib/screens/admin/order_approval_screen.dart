@@ -4,7 +4,7 @@ import 'package:pdf/pdf.dart';
 import 'package:pdf/widgets.dart' as pw;
 import 'package:printing/printing.dart';
 import '../../services/admin_service.dart';
-import 'create_bulk_order_screen.dart';
+import 'package:tra_fpcl_app/widgets/text_localized.dart';
 
 /// Order Approval Screen
 ///
@@ -111,7 +111,7 @@ class _OrderApprovalScreenState extends State<OrderApprovalScreen> {
     );
   }
 
-  // ─── Header ───────────────────────────────────────────────────────────────
+  // --- Header ---------------------------------------------------------------
 
   Widget _buildHeader(BuildContext context) {
     return Container(
@@ -127,7 +127,7 @@ class _OrderApprovalScreenState extends State<OrderApprovalScreen> {
               children: [
                 Icon(Icons.arrow_back, color: Colors.white, size: 20),
                 SizedBox(width: 8),
-                Text(
+                TextLocalized(
                   'Order Approval',
                   style: TextStyle(
                     color: Colors.white,
@@ -143,7 +143,7 @@ class _OrderApprovalScreenState extends State<OrderApprovalScreen> {
     );
   }
 
-  // ─── Tab Bar ──────────────────────────────────────────────────────────────
+  // --- Tab Bar --------------------------------------------------------------
 
   Widget _buildTabBar() {
     return Container(
@@ -185,7 +185,7 @@ class _OrderApprovalScreenState extends State<OrderApprovalScreen> {
               : null,
         ),
         child: Center(
-          child: Text(
+          child: TextLocalized(
             loading ? label : '$label ($count)',
             style: TextStyle(
               fontWeight:
@@ -201,7 +201,7 @@ class _OrderApprovalScreenState extends State<OrderApprovalScreen> {
     );
   }
 
-  // ─── Payment Completed List (Pending Admin Approval) ──────────────────────
+  // --- Payment Completed List (Pending Admin Approval) ----------------------
 
   Widget _buildPaymentCompletedList() {
     if (_loadingPaymentCompleted) {
@@ -238,7 +238,7 @@ class _OrderApprovalScreenState extends State<OrderApprovalScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // ── Order header ──────────────────────────────────────
+          // -- Order header --------------------------------------
           Padding(
             padding: const EdgeInsets.fromLTRB(16, 14, 16, 4),
             child: Row(
@@ -248,7 +248,7 @@ class _OrderApprovalScreenState extends State<OrderApprovalScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
+                      TextLocalized(
                         order.displayId,
                         style: const TextStyle(
                           fontSize: 16,
@@ -256,12 +256,12 @@ class _OrderApprovalScreenState extends State<OrderApprovalScreen> {
                           color: Color(0xFF111827),
                         ),
                       ),
-                      Text(
+                      TextLocalized(
                         '${order.raeName} (${order.raeCode})',
                         style: const TextStyle(
                             fontSize: 13, color: Color(0xFF374151)),
                       ),
-                      Text(
+                      TextLocalized(
                         '${order.district} • ${_fmtDate(order.createdAt)}',
                         style: const TextStyle(
                             fontSize: 12, color: Color(0xFF6B7280)),
@@ -283,7 +283,7 @@ class _OrderApprovalScreenState extends State<OrderApprovalScreen> {
                   Icon(Icons.remove_red_eye_outlined,
                       size: 16, color: Color(0xFF6B7280)),
                   SizedBox(width: 6),
-                  Text(
+                  TextLocalized(
                     'View Details',
                     style: TextStyle(
                         fontSize: 13,
@@ -295,7 +295,7 @@ class _OrderApprovalScreenState extends State<OrderApprovalScreen> {
             ),
           ),
           const Divider(height: 1, color: Color(0xFFF3F4F6)),
-          // ── Buttons ────────────────────────────────────────────
+          // -- Buttons --------------------------------------------
           Padding(
             padding: const EdgeInsets.fromLTRB(12, 10, 12, 12),
             child: Row(
@@ -305,7 +305,7 @@ class _OrderApprovalScreenState extends State<OrderApprovalScreen> {
                   child: ElevatedButton.icon(
                     onPressed: () => _handleApprove(order),
                     icon: const Icon(Icons.check_circle_outline, size: 18),
-                    label: const Text('Approve'),
+                    label: const TextLocalized('Approve'),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: _green,
                       foregroundColor: Colors.white,
@@ -321,7 +321,7 @@ class _OrderApprovalScreenState extends State<OrderApprovalScreen> {
                   child: OutlinedButton.icon(
                     onPressed: () => _handleReject(order),
                     icon: const Icon(Icons.cancel_outlined, size: 18),
-                    label: const Text('Reject'),
+                    label: const TextLocalized('Reject'),
                     style: OutlinedButton.styleFrom(
                       foregroundColor: const Color(0xFF374151),
                       padding: const EdgeInsets.symmetric(vertical: 12),
@@ -380,7 +380,7 @@ class _OrderApprovalScreenState extends State<OrderApprovalScreen> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
+                  TextLocalized(
                     order.displayId,
                     style: const TextStyle(
                       fontSize: 16,
@@ -388,18 +388,18 @@ class _OrderApprovalScreenState extends State<OrderApprovalScreen> {
                       color: Color(0xFF111827),
                     ),
                   ),
-                  Text(
+                  TextLocalized(
                     order.raeName,
                     style: const TextStyle(
                         fontSize: 13, color: Color(0xFF374151)),
                   ),
-                  Text(
+                  TextLocalized(
                     order.district,
                     style: const TextStyle(
                         fontSize: 12, color: Color(0xFF6B7280)),
                   ),
                   if (order.supplierApprovedBy != null)
-                    Text(
+                    TextLocalized(
                       'Supplier: ${order.supplierApprovedBy}',
                       style: const TextStyle(
                           fontSize: 12, color: Color(0xFF6B7280)),
@@ -417,7 +417,7 @@ class _OrderApprovalScreenState extends State<OrderApprovalScreen> {
                     borderRadius: BorderRadius.circular(20),
                     border: Border.all(color: const Color(0xFFBFDBFE)),
                   ),
-                  child: const Text(
+                  child: const TextLocalized(
                     'In Transit',
                     style: TextStyle(
                         color: Color(0xFF1D4ED8),
@@ -426,7 +426,7 @@ class _OrderApprovalScreenState extends State<OrderApprovalScreen> {
                   ),
                 ),
                 const SizedBox(height: 8),
-                Text(
+                TextLocalized(
                   '\u20b9${order.totalAmount.toStringAsFixed(0)}',
                   style: const TextStyle(
                       fontWeight: FontWeight.bold,
@@ -441,7 +441,7 @@ class _OrderApprovalScreenState extends State<OrderApprovalScreen> {
     );
   }
 
-  // ─── Admin Approved List ──────────────────────────────────────────────────
+  // --- Admin Approved List --------------------------------------------------
 
   Widget _buildAdminApprovedList() {
     if (_loadingAdminApproved) {
@@ -487,7 +487,7 @@ class _OrderApprovalScreenState extends State<OrderApprovalScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
+                      TextLocalized(
                         order.displayId,
                         style: const TextStyle(
                           fontSize: 16,
@@ -495,12 +495,12 @@ class _OrderApprovalScreenState extends State<OrderApprovalScreen> {
                           color: Color(0xFF111827),
                         ),
                       ),
-                      Text(
+                      TextLocalized(
                         order.raeName,
                         style: const TextStyle(
                             fontSize: 13, color: Color(0xFF374151)),
                       ),
-                      Text(
+                      TextLocalized(
                         order.district,
                         style: const TextStyle(
                             fontSize: 12, color: Color(0xFF6B7280)),
@@ -535,12 +535,12 @@ class _OrderApprovalScreenState extends State<OrderApprovalScreen> {
                   ),
                 ),
                 const SizedBox(height: 2),
-                Text(
+                TextLocalized(
                   'Approved by: ${order.adminApprovedBy ?? 'Admin User'}',
                   style: const TextStyle(
                       fontSize: 12, color: Color(0xFF374151)),
                 ),
-                Text(
+                TextLocalized(
                   'Date: ${_fmtDate(order.adminApprovedAt ?? order.createdAt)}',
                   style: const TextStyle(
                       fontSize: 12, color: Color(0xFF374151)),
@@ -557,7 +557,7 @@ class _OrderApprovalScreenState extends State<OrderApprovalScreen> {
                   child: OutlinedButton.icon(
                     onPressed: () => _showOrderDetails(order),
                     icon: const Icon(Icons.remove_red_eye_outlined, size: 18),
-                    label: const Text('View Details'),
+                    label: const TextLocalized('View Details'),
                     style: OutlinedButton.styleFrom(
                       foregroundColor: const Color(0xFF374151),
                       padding: const EdgeInsets.symmetric(vertical: 12),
@@ -573,7 +573,7 @@ class _OrderApprovalScreenState extends State<OrderApprovalScreen> {
                   child: ElevatedButton.icon(
                     onPressed: () => _showAssignSupplierDialog(order),
                     icon: const Icon(Icons.swap_horiz, size: 18),
-                    label: const Text('Assign / Reassign Supplier'),
+                    label: const TextLocalized('Assign / Reassign Supplier'),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: _blue,
                       foregroundColor: Colors.white,
@@ -591,7 +591,7 @@ class _OrderApprovalScreenState extends State<OrderApprovalScreen> {
     );
   }
 
-  // ─── Supplier Approved List ───────────────────────────────────────────────
+  // --- Supplier Approved List -----------------------------------------------
 
   Widget _buildSupplierApprovedList() {
     if (_loadingSupplierApproved) {
@@ -637,7 +637,7 @@ class _OrderApprovalScreenState extends State<OrderApprovalScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
+                      TextLocalized(
                         order.displayId,
                         style: const TextStyle(
                           fontSize: 16,
@@ -645,18 +645,18 @@ class _OrderApprovalScreenState extends State<OrderApprovalScreen> {
                           color: Color(0xFF111827),
                         ),
                       ),
-                      Text(
+                      TextLocalized(
                         '${order.raeName} (${order.raeCode})',
                         style: const TextStyle(
                             fontSize: 13, color: Color(0xFF374151)),
                       ),
-                      Text(
+                      TextLocalized(
                         order.district,
                         style: const TextStyle(
                             fontSize: 12, color: Color(0xFF6B7280)),
                       ),
                       if (order.supplierApprovedBy != null)
-                        Text(
+                        TextLocalized(
                           'Supplier: ${order.supplierApprovedBy}',
                           style: const TextStyle(
                               fontSize: 12, color: Color(0xFF6B7280)),
@@ -671,7 +671,7 @@ class _OrderApprovalScreenState extends State<OrderApprovalScreen> {
                     borderRadius: BorderRadius.circular(20),
                     border: Border.all(color: const Color(0xFFBBF7D0)),
                   ),
-                  child: const Text(
+                  child: const TextLocalized(
                     'Ready',
                     style: TextStyle(
                         color: Color(0xFF16A34A),
@@ -711,7 +711,7 @@ class _OrderApprovalScreenState extends State<OrderApprovalScreen> {
                   child: OutlinedButton.icon(
                     onPressed: () => _showOrderDetails(order),
                     icon: const Icon(Icons.remove_red_eye_outlined, size: 18),
-                    label: const Text('View Details'),
+                    label: const TextLocalized('View Details'),
                     style: OutlinedButton.styleFrom(
                       foregroundColor: const Color(0xFF374151),
                       padding: const EdgeInsets.symmetric(vertical: 12),
@@ -727,7 +727,7 @@ class _OrderApprovalScreenState extends State<OrderApprovalScreen> {
                   child: ElevatedButton.icon(
                     onPressed: () => _showGeneratePO(order),
                     icon: const Icon(Icons.description_outlined, size: 18),
-                    label: const Text('Generate PO'),
+                    label: const TextLocalized('Generate PO'),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: _blue,
                       foregroundColor: Colors.white,
@@ -745,25 +745,25 @@ class _OrderApprovalScreenState extends State<OrderApprovalScreen> {
     );
   }
 
-  // ─── Actions ──────────────────────────────────────────────────────────────
+  // --- Actions --------------------------------------------------------------
 
   void _handleApprove(OrderSummary order) async {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (_) => AlertDialog(
-        title: const Text('Approve Order'),
-        content: Text(
+        title: const TextLocalized('Approve Order'),
+        content: TextLocalized(
             'Approve ${order.displayId} from ${order.raeName}?\n\nAmount: ₹${order.totalAmount.toStringAsFixed(0)}'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
+            child: const TextLocalized('Cancel'),
           ),
           ElevatedButton(
             onPressed: () => Navigator.pop(context, true),
             style: ElevatedButton.styleFrom(
                 backgroundColor: _green, foregroundColor: Colors.white),
-            child: const Text('Approve'),
+            child: const TextLocalized('Approve'),
           ),
         ],
       ),
@@ -775,7 +775,7 @@ class _OrderApprovalScreenState extends State<OrderApprovalScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('${order.displayId} approved by Admin'),
+            content: TextLocalized('${order.displayId} approved by Admin'),
             backgroundColor: _green,
           ),
         );
@@ -785,7 +785,7 @@ class _OrderApprovalScreenState extends State<OrderApprovalScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-              content: Text('Error: $e'), backgroundColor: Colors.red),
+              content: TextLocalized('Error: $e'), backgroundColor: Colors.red),
         );
       }
     }
@@ -797,12 +797,12 @@ class _OrderApprovalScreenState extends State<OrderApprovalScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (_) => AlertDialog(
-        title: const Text('Reject Order'),
+        title: const TextLocalized('Reject Order'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Reject ${order.displayId} from ${order.raeName}?'),
+            TextLocalized('Reject ${order.displayId} from ${order.raeName}?'),
             if (order.paymentStatus == 'completed') ...[
               const SizedBox(height: 8),
               Container(
@@ -818,7 +818,7 @@ class _OrderApprovalScreenState extends State<OrderApprovalScreen> {
                          color: Color(0xFFF97316), size: 20),
                     SizedBox(width: 8),
                     Expanded(
-                      child: Text(
+                      child: TextLocalized(
                         'Payment was completed. Refund will be automatically initiated.',
                         style: TextStyle(
                           fontSize: 12,
@@ -846,12 +846,12 @@ class _OrderApprovalScreenState extends State<OrderApprovalScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
+            child: const TextLocalized('Cancel'),
           ),
           TextButton(
             onPressed: () => Navigator.pop(context, true),
             style: TextButton.styleFrom(foregroundColor: Colors.red),
-            child: const Text('Reject'),
+            child: const TextLocalized('Reject'),
           ),
         ],
       ),
@@ -863,7 +863,7 @@ class _OrderApprovalScreenState extends State<OrderApprovalScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('Please provide a rejection reason'),
+            content: TextLocalized('Please provide a rejection reason'),
             backgroundColor: Colors.red,
           ),
         );
@@ -887,7 +887,7 @@ class _OrderApprovalScreenState extends State<OrderApprovalScreen> {
         
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text(message),
+            content: TextLocalized(message),
             duration: const Duration(seconds: 4),
           ),
         );
@@ -897,18 +897,10 @@ class _OrderApprovalScreenState extends State<OrderApprovalScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-              content: Text('Error: $e'), backgroundColor: Colors.red),
+              content: TextLocalized('Error: $e'), backgroundColor: Colors.red),
         );
       }
     }
-  }
-
-  void _navigateToBulkOrder() async {
-    final result = await Navigator.push<bool>(
-      context,
-      MaterialPageRoute(builder: (_) => const CreateBulkOrderScreen()),
-    );
-    if (result == true) _loadAll();
   }
 
   void _showOrderDetails(OrderSummary order) {
@@ -936,7 +928,7 @@ class _OrderApprovalScreenState extends State<OrderApprovalScreen> {
                 ),
               ),
               const SizedBox(height: 12),
-              Text(order.displayId,
+              TextLocalized(order.displayId,
                   style: const TextStyle(
                       fontSize: 18, fontWeight: FontWeight.bold)),
               const SizedBox(height: 4),
@@ -947,7 +939,7 @@ class _OrderApprovalScreenState extends State<OrderApprovalScreen> {
               _detailRow('Total:', '₹${order.totalAmount.toStringAsFixed(0)}'),
               _detailRow('Status:', order.status.toUpperCase()),
               const SizedBox(height: 12),
-              const Text('Items',
+              const TextLocalized('Items',
                   style: TextStyle(
                       fontWeight: FontWeight.bold, fontSize: 15)),
               const Divider(),
@@ -960,7 +952,7 @@ class _OrderApprovalScreenState extends State<OrderApprovalScreen> {
                     }
                     final items = snap.data!;
                     if (items.isEmpty) {
-                      return const Text('No items found.',
+                      return const TextLocalized('No items found.',
                           style: TextStyle(color: Colors.grey));
                     }
                     return ListView.separated(
@@ -982,18 +974,18 @@ class _OrderApprovalScreenState extends State<OrderApprovalScreen> {
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Text(name,
+                                    TextLocalized(name,
                                         style: const TextStyle(
                                             fontWeight: FontWeight.w500,
                                             fontSize: 13)),
-                                    Text('₹${ppu.toStringAsFixed(0)} × $qty',
+                                    TextLocalized('₹${ppu.toStringAsFixed(0)} × $qty',
                                         style: const TextStyle(
                                             color: Color(0xFF6B7280),
                                             fontSize: 12)),
                                   ],
                                 ),
                               ),
-                              Text('₹${total.toStringAsFixed(0)}',
+                              TextLocalized('₹${total.toStringAsFixed(0)}',
                                   style: const TextStyle(
                                       fontWeight: FontWeight.w600,
                                       fontSize: 14)),
@@ -1043,7 +1035,7 @@ class _OrderApprovalScreenState extends State<OrderApprovalScreen> {
                       color: _blue, size: 22),
                   const SizedBox(width: 8),
                   Expanded(
-                    child: Text(
+                    child: TextLocalized(
                       'Purchase Order — ${order.displayId}',
                       style: const TextStyle(
                           fontSize: 16, fontWeight: FontWeight.bold),
@@ -1061,7 +1053,7 @@ class _OrderApprovalScreenState extends State<OrderApprovalScreen> {
               if (order.adminApprovedBy != null)
                 _detailRow('Approved by:', order.adminApprovedBy!),
               const SizedBox(height: 12),
-              const Text('Line Items',
+              const TextLocalized('Line Items',
                   style: TextStyle(
                       fontWeight: FontWeight.bold, fontSize: 15)),
               const Divider(),
@@ -1097,18 +1089,18 @@ class _OrderApprovalScreenState extends State<OrderApprovalScreen> {
                                       child: Column(
                                         crossAxisAlignment: CrossAxisAlignment.start,
                                         children: [
-                                          Text(name,
+                                          TextLocalized(name,
                                               style: const TextStyle(
                                                   fontWeight: FontWeight.w500,
                                                   fontSize: 13)),
-                                          Text('₹${ppu.toStringAsFixed(0)} × $qty',
+                                          TextLocalized('₹${ppu.toStringAsFixed(0)} × $qty',
                                               style: const TextStyle(
                                                   color: Color(0xFF6B7280),
                                                   fontSize: 11)),
                                         ],
                                       ),
                                     ),
-                                    Text('₹${total.toStringAsFixed(0)}',
+                                    TextLocalized('₹${total.toStringAsFixed(0)}',
                                         style: const TextStyle(
                                             fontWeight: FontWeight.w600,
                                             fontSize: 13)),
@@ -1122,10 +1114,10 @@ class _OrderApprovalScreenState extends State<OrderApprovalScreen> {
                         Row(
                           mainAxisAlignment: MainAxisAlignment.spaceBetween,
                           children: [
-                            const Text('Total',
+                            const TextLocalized('Total',
                                 style: TextStyle(
                                     fontWeight: FontWeight.bold, fontSize: 15)),
-                            Text('₹${subtotal.toStringAsFixed(0)}',
+                            TextLocalized('₹${subtotal.toStringAsFixed(0)}',
                                 style: const TextStyle(
                                     fontWeight: FontWeight.bold,
                                     fontSize: 15,
@@ -1142,7 +1134,7 @@ class _OrderApprovalScreenState extends State<OrderApprovalScreen> {
                             },
                             icon: const Icon(Icons.picture_as_pdf_outlined,
                                 size: 18),
-                            label: const Text('Export as PDF'),
+                            label: const TextLocalized('Export as PDF'),
                             style: ElevatedButton.styleFrom(
                               backgroundColor: _blue,
                               foregroundColor: Colors.white,
@@ -1172,7 +1164,7 @@ class _OrderApprovalScreenState extends State<OrderApprovalScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(
-            content: Text('No supplier accounts found. Create supplier profile first.'),
+            content: TextLocalized('No supplier accounts found. Create supplier profile first.'),
             backgroundColor: Colors.red,
           ),
         );
@@ -1188,12 +1180,12 @@ class _OrderApprovalScreenState extends State<OrderApprovalScreen> {
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) {
           return AlertDialog(
-            title: Text('Assign Supplier for ${order.displayId}'),
+            title: TextLocalized('Assign Supplier for ${order.displayId}'),
             content: Column(
               mainAxisSize: MainAxisSize.min,
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('${order.raeName} • ${order.district}'),
+                TextLocalized('${order.raeName} • ${order.district}'),
                 const SizedBox(height: 10),
                 DropdownButtonFormField<String>(
                   value: suppliers.any((s) => s['uid'] == selectedUid)
@@ -1206,7 +1198,7 @@ class _OrderApprovalScreenState extends State<OrderApprovalScreen> {
                   items: suppliers
                       .map((s) => DropdownMenuItem<String>(
                             value: s['uid'],
-                            child: Text(
+                            child: TextLocalized(
                               '${s['name'] ?? 'Supplier'}${(s['district'] ?? '').toString().isNotEmpty ? ' (${s['district']})' : ''}',
                               overflow: TextOverflow.ellipsis,
                             ),
@@ -1219,7 +1211,7 @@ class _OrderApprovalScreenState extends State<OrderApprovalScreen> {
                         },
                 ),
                 const SizedBox(height: 8),
-                const Text(
+                const TextLocalized(
                   'Use this when supplier reports stock unavailability and order must be redirected.',
                   style: TextStyle(fontSize: 12, color: Color(0xFF6B7280)),
                 ),
@@ -1228,7 +1220,7 @@ class _OrderApprovalScreenState extends State<OrderApprovalScreen> {
             actions: [
               TextButton(
                 onPressed: assigning ? null : () => Navigator.pop(ctx),
-                child: const Text('Cancel'),
+                child: const TextLocalized('Cancel'),
               ),
               ElevatedButton(
                 onPressed: assigning
@@ -1237,7 +1229,7 @@ class _OrderApprovalScreenState extends State<OrderApprovalScreen> {
                         if (selectedUid == null || selectedUid!.isEmpty) {
                           ScaffoldMessenger.of(context).showSnackBar(
                             const SnackBar(
-                              content: Text('Please select a supplier.'),
+                              content: TextLocalized('Please select a supplier.'),
                               backgroundColor: Colors.red,
                             ),
                           );
@@ -1262,7 +1254,7 @@ class _OrderApprovalScreenState extends State<OrderApprovalScreen> {
                           Navigator.pop(ctx);
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
-                              content: Text(
+                              content: TextLocalized(
                                   '${order.displayId} assigned to $supplierName'),
                               backgroundColor: _green,
                             ),
@@ -1273,7 +1265,7 @@ class _OrderApprovalScreenState extends State<OrderApprovalScreen> {
                           setDialogState(() => assigning = false);
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
-                              content: Text('Failed to assign supplier: $e'),
+                              content: TextLocalized('Failed to assign supplier: $e'),
                               backgroundColor: Colors.red,
                             ),
                           );
@@ -1292,7 +1284,7 @@ class _OrderApprovalScreenState extends State<OrderApprovalScreen> {
                           color: Colors.white,
                         ),
                       )
-                    : const Text('Assign Supplier'),
+                    : const TextLocalized('Assign Supplier'),
               ),
             ],
           );
@@ -1301,7 +1293,7 @@ class _OrderApprovalScreenState extends State<OrderApprovalScreen> {
     );
   }
 
-  // ─── PDF Export ───────────────────────────────────────────────────────────
+  // --- PDF Export -----------------------------------------------------------
 
   Future<void> _exportPO(
       OrderSummary order, List<Map<String, dynamic>> items) async {
@@ -1319,7 +1311,7 @@ class _OrderApprovalScreenState extends State<OrderApprovalScreen> {
           pageFormat: PdfPageFormat.a4,
           margin: const pw.EdgeInsets.all(40),
           build: (pw.Context ctx) => [
-            // ── Logo / Title row ──────────────────────────────────────────
+            // -- Logo / Title row ------------------------------------------
             pw.Row(
               mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
               children: [
@@ -1327,7 +1319,7 @@ class _OrderApprovalScreenState extends State<OrderApprovalScreen> {
                   crossAxisAlignment: pw.CrossAxisAlignment.start,
                   children: [
                     pw.Text(
-                      'FPCL — Purchase Order',
+                      'FPCL - Purchase Order',
                       style: pw.TextStyle(
                         fontSize: 20,
                         fontWeight: pw.FontWeight.bold,
@@ -1364,7 +1356,7 @@ class _OrderApprovalScreenState extends State<OrderApprovalScreen> {
             pw.SizedBox(height: 20),
             pw.Divider(color: PdfColors.blue800, thickness: 1.5),
             pw.SizedBox(height: 12),
-            // ── Party Details ─────────────────────────────────────────────
+            // -- Party Details ---------------------------------------------
             pw.Row(
               crossAxisAlignment: pw.CrossAxisAlignment.start,
               children: [
@@ -1372,16 +1364,16 @@ class _OrderApprovalScreenState extends State<OrderApprovalScreen> {
                   child: pw.Column(
                     crossAxisAlignment: pw.CrossAxisAlignment.start,
                     children: [
-                      pw.Text('Bill To:',
+                        pw.Text('Bill To:',
                           style:
                               pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 11)),
                       pw.SizedBox(height: 4),
-                      pw.Text(order.raeName,
+                        pw.Text(order.raeName,
                           style: const pw.TextStyle(fontSize: 11)),
-                      pw.Text(order.raeCode,
+                        pw.Text(order.raeCode,
                           style: const pw.TextStyle(
                               fontSize: 10, color: PdfColors.grey700)),
-                      pw.Text('District: ${order.district}',
+                        pw.Text('District: ${order.district}',
                           style: const pw.TextStyle(
                               fontSize: 10, color: PdfColors.grey700)),
                     ],
@@ -1412,7 +1404,7 @@ class _OrderApprovalScreenState extends State<OrderApprovalScreen> {
               ],
             ),
             pw.SizedBox(height: 20),
-            // ── Line Items Table ──────────────────────────────────────────
+            // -- Line Items Table ------------------------------------------
             pw.Text('Line Items',
                 style:
                     pw.TextStyle(fontWeight: pw.FontWeight.bold, fontSize: 13)),
@@ -1434,8 +1426,8 @@ class _OrderApprovalScreenState extends State<OrderApprovalScreen> {
                   children: [
                     _pdfCell('Product', isHeader: true),
                     _pdfCell('Qty', isHeader: true, align: pw.Alignment.centerRight),
-                    _pdfCell('Rate (₹)', isHeader: true, align: pw.Alignment.centerRight),
-                    _pdfCell('Amount (₹)', isHeader: true, align: pw.Alignment.centerRight),
+                    _pdfCell('Rate (Rs)', isHeader: true, align: pw.Alignment.centerRight),
+                    _pdfCell('Amount (Rs)', isHeader: true, align: pw.Alignment.centerRight),
                   ],
                 ),
                 // Items
@@ -1457,7 +1449,7 @@ class _OrderApprovalScreenState extends State<OrderApprovalScreen> {
               ],
             ),
             pw.SizedBox(height: 12),
-            // ── Totals ────────────────────────────────────────────────────
+            // -- Totals ----------------------------------------------------
             pw.Align(
               alignment: pw.Alignment.centerRight,
               child: pw.Container(
@@ -1492,7 +1484,7 @@ class _OrderApprovalScreenState extends State<OrderApprovalScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-              content: Text('PDF export failed: $e'),
+              content: TextLocalized('PDF export failed: $e'),
               backgroundColor: Colors.red),
         );
       }
@@ -1534,7 +1526,7 @@ class _OrderApprovalScreenState extends State<OrderApprovalScreen> {
             ),
           ),
           pw.Text(
-            '₹${amount.toStringAsFixed(2)}',
+            'Rs ${amount.toStringAsFixed(2)}',
             style: pw.TextStyle(
               fontSize: isTotal ? 12 : 10,
               fontWeight:
@@ -1547,7 +1539,7 @@ class _OrderApprovalScreenState extends State<OrderApprovalScreen> {
     );
   }
 
-  // ─── Helpers ──────────────────────────────────────────────────────────────
+  // --- Helpers --------------------------------------------------------------
 
   Widget _pendingBadge() => Container(
         padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
@@ -1556,7 +1548,7 @@ class _OrderApprovalScreenState extends State<OrderApprovalScreen> {
           borderRadius: BorderRadius.circular(20),
           border: Border.all(color: const Color(0xFFFED7AA)),
         ),
-        child: const Text(
+        child: const TextLocalized(
           'Pending',
           style: TextStyle(
               color: Color(0xFFF97316),
@@ -1572,7 +1564,7 @@ class _OrderApprovalScreenState extends State<OrderApprovalScreen> {
           borderRadius: BorderRadius.circular(20),
           border: Border.all(color: const Color(0xFFBBF7D0)),
         ),
-        child: const Text(
+        child: const TextLocalized(
           'Approved',
           style: TextStyle(
               color: Color(0xFF16A34A),
@@ -1603,7 +1595,7 @@ class _OrderApprovalScreenState extends State<OrderApprovalScreen> {
           children: [
             Icon(icon, size: 48, color: Colors.grey[400]),
             const SizedBox(height: 12),
-            Text(message,
+            TextLocalized(message,
                 style: TextStyle(color: Colors.grey[500], fontSize: 15)),
           ],
         ),

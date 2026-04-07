@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:firebase_auth/firebase_auth.dart' as firebase_auth;
+import 'package:tra_fpcl_app/widgets/text_localized.dart';
 
 class EarningsScreen extends StatefulWidget {
   const EarningsScreen({super.key});
@@ -30,7 +31,7 @@ class _EarningsScreenState extends State<EarningsScreen>
     super.dispose();
   }
 
-  // ── Demo data ──────────────────────────────────────────────────────────
+  // -- Demo data ----------------------------------------------------------
 
   static const _monthlyData = [
     {
@@ -154,7 +155,7 @@ class _EarningsScreenState extends State<EarningsScreen>
     );
   }
 
-  // ── Header ─────────────────────────────────────────────────────────────
+  // -- Header -------------------------------------------------------------
 
   Widget _buildHeader(BuildContext context) {
     return Container(
@@ -167,7 +168,7 @@ class _EarningsScreenState extends State<EarningsScreen>
             onPressed: () => Navigator.pop(context),
           ),
           const Expanded(
-            child: Text(
+            child: TextLocalized(
               'Earnings & Incentives',
               style: TextStyle(
                   color: Colors.white,
@@ -180,7 +181,7 @@ class _EarningsScreenState extends State<EarningsScreen>
     );
   }
 
-  // ── Top stat cards ────────────────────────────────────────────────────
+  // -- Top stat cards ----------------------------------------------------
 
   Widget _buildTopCards(double thisMonth, double totalEarnings) {
     return Row(
@@ -195,19 +196,19 @@ class _EarningsScreenState extends State<EarningsScreen>
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('This Month',
+                const TextLocalized('This Month',
                     style: TextStyle(
                         color: Colors.white70,
                         fontSize: 12,
                         fontWeight: FontWeight.w500)),
                 const SizedBox(height: 8),
-                Text('₹${_fmt(thisMonth)}',
+                TextLocalized('₹${_fmt(thisMonth)}',
                     style: const TextStyle(
                         color: Colors.white,
                         fontSize: 24,
                         fontWeight: FontWeight.bold)),
                 const SizedBox(height: 4),
-                const Text('Commission + Incentives',
+                const TextLocalized('Commission + Incentives',
                     style: TextStyle(color: Colors.white70, fontSize: 11)),
               ],
             ),
@@ -226,7 +227,7 @@ class _EarningsScreenState extends State<EarningsScreen>
               children: [
                 Row(
                   children: const [
-                    Text('Total Earnings',
+                    TextLocalized('Total Earnings',
                         style: TextStyle(
                             color: Colors.white70,
                             fontSize: 12,
@@ -236,13 +237,13 @@ class _EarningsScreenState extends State<EarningsScreen>
                   ],
                 ),
                 const SizedBox(height: 8),
-                Text('₹${_fmt(totalEarnings > 0 ? totalEarnings : 49460)}',
+                TextLocalized('₹${_fmt(totalEarnings > 0 ? totalEarnings : 49460)}',
                     style: const TextStyle(
                         color: Colors.white,
                         fontSize: 24,
                         fontWeight: FontWeight.bold)),
                 const SizedBox(height: 4),
-                const Text('All time earnings',
+                const TextLocalized('All time earnings',
                     style: TextStyle(color: Colors.white70, fontSize: 11)),
               ],
             ),
@@ -252,7 +253,7 @@ class _EarningsScreenState extends State<EarningsScreen>
     );
   }
 
-  // ── Small cards row ───────────────────────────────────────────────────
+  // -- Small cards row ---------------------------------------------------
 
   Widget _buildSmallCards(int totalOrders, double avgCommission) {
     return Row(
@@ -283,11 +284,11 @@ class _EarningsScreenState extends State<EarningsScreen>
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Text(label,
+          TextLocalized(label,
               style:
                   const TextStyle(fontSize: 12, color: Color(0xFF9E9E9E))),
           const SizedBox(height: 6),
-          Text(value,
+          TextLocalized(value,
               style: TextStyle(
                   fontSize: 20,
                   fontWeight: FontWeight.bold,
@@ -297,7 +298,7 @@ class _EarningsScreenState extends State<EarningsScreen>
     );
   }
 
-  // ── Tab bar ───────────────────────────────────────────────────────────
+  // -- Tab bar -----------------------------------------------------------
 
   Widget _buildTabBar() {
     return Container(
@@ -329,7 +330,7 @@ class _EarningsScreenState extends State<EarningsScreen>
     );
   }
 
-  // ── Breakdown list ────────────────────────────────────────────────────
+  // -- Breakdown list ----------------------------------------------------
 
   Widget _buildBreakdownList() {
     final isMonthly = _tabController.index == 0;
@@ -370,19 +371,19 @@ class _EarningsScreenState extends State<EarningsScreen>
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(label,
+                        TextLocalized(label,
                             style: const TextStyle(
                                 fontSize: 14,
                                 fontWeight: FontWeight.w700)),
                         const SizedBox(height: 2),
-                        Text('$orders orders',
+                        TextLocalized('$orders orders',
                             style: const TextStyle(
                                 fontSize: 12,
                                 color: Color(0xFF9E9E9E))),
                       ],
                     ),
                   ),
-                  Text('₹${_fmt(total)}',
+                  TextLocalized('₹${_fmt(total)}',
                       style: const TextStyle(
                           fontSize: 16,
                           fontWeight: FontWeight.bold,
@@ -413,32 +414,32 @@ class _EarningsScreenState extends State<EarningsScreen>
           decoration: const BoxDecoration(
               color: Color(0xFF9E9E9E), shape: BoxShape.circle),
         ),
-        Text(label,
+        TextLocalized(label,
             style: const TextStyle(
                 fontSize: 13, color: Color(0xFF666666))),
         const Spacer(),
-        Text('₹${_fmt(amount)}',
+        TextLocalized('₹${_fmt(amount)}',
             style: const TextStyle(
                 fontSize: 13, fontWeight: FontWeight.w600)),
       ],
     );
   }
 
-  // ── Download button ───────────────────────────────────────────────────
+  // -- Download button ---------------------------------------------------
 
   Widget _buildDownloadButton() {
     return SizedBox(
       width: double.infinity,
       child: ElevatedButton.icon(
         icon: const Icon(Icons.download, color: Colors.white),
-        label: const Text('Download Income Statement',
+        label: const TextLocalized('Download Income Statement',
             style: TextStyle(
                 color: Colors.white,
                 fontSize: 15,
                 fontWeight: FontWeight.w600)),
         onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
-                content: Text('Download feature – coming soon'))),
+                content: TextLocalized('Download feature – coming soon'))),
         style: ElevatedButton.styleFrom(
           backgroundColor: _green,
           padding: const EdgeInsets.symmetric(vertical: 16),
@@ -449,7 +450,7 @@ class _EarningsScreenState extends State<EarningsScreen>
     );
   }
 
-  // ── Helpers ───────────────────────────────────────────────────────────
+  // -- Helpers -----------------------------------------------------------
 
   String _fmt(double v) {
     if (v >= 100000) return '${(v / 100000).toStringAsFixed(1)}L';

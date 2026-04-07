@@ -9,6 +9,7 @@ import 'rae_management_screen.dart';
 import 'suppliers_screen.dart';
 import 'delivery_partners_screen.dart';
 import '../profile/profile_screen.dart';
+import 'package:tra_fpcl_app/widgets/text_localized.dart';
 
 /// FPCL Admin Dashboard — Web Portal
 ///
@@ -70,7 +71,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
     );
   }
 
-  // ─── Header ───────────────────────────────────────────────────────────────
+  // --- Header ---------------------------------------------------------------
 
   Widget _buildHeader() {
     return FutureBuilder<Map<String, String>>(
@@ -83,7 +84,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
           child: const Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
+              TextLocalized(
                 'FPCL Admin Dashboard',
                 style: TextStyle(
                   color: Colors.white,
@@ -92,7 +93,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
                 ),
               ),
               SizedBox(height: 4),
-              Text(
+              TextLocalized(
                 'Order Management & Oversight',
                 style: TextStyle(color: Colors.white70, fontSize: 14),
               ),
@@ -103,7 +104,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
     );
   }
 
-  // ─── Stat Cards ───────────────────────────────────────────────────────────
+  // --- Stat Cards -----------------------------------------------------------
 
   Widget _buildStatCards() {
     return FutureBuilder<AdminStats>(
@@ -187,7 +188,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
             crossAxisAlignment: CrossAxisAlignment.start,
             mainAxisAlignment: MainAxisAlignment.center,
             children: [
-              Text(
+              TextLocalized(
                 value,
                 style: const TextStyle(
                   fontSize: 20,
@@ -195,7 +196,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
                   color: Color(0xFF111827),
                 ),
               ),
-              Text(
+              TextLocalized(
                 label,
                 style: const TextStyle(fontSize: 11, color: Color(0xFF6B7280)),
               ),
@@ -206,7 +207,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
     );
   }
 
-  // ─── Quick Actions ────────────────────────────────────────────────────────
+  // --- Quick Actions --------------------------------------------------------
 
   Widget _buildQuickActions(BuildContext context) {
     return Container(
@@ -225,7 +226,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
+          const TextLocalized(
             'Quick Actions',
             style: TextStyle(
               fontSize: 16,
@@ -343,7 +344,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
             Icon(icon, size: 18, color: const Color(0xFF374151)),
             const SizedBox(width: 8),
             Flexible(
-              child: Text(
+              child: TextLocalized(
                 label,
                 style: const TextStyle(
                     fontSize: 13, color: Color(0xFF374151)),
@@ -356,7 +357,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
     );
   }
 
-  // ─── Pending Approvals ────────────────────────────────────────────────────
+  // --- Pending Approvals ----------------------------------------------------
 
   Widget _buildPendingApprovals(BuildContext context) {
     return Column(
@@ -364,7 +365,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
       children: [
         Row(
           children: [
-            const Text(
+            const TextLocalized(
               'Pending Approvals',
               style: TextStyle(
                 fontSize: 16,
@@ -386,7 +387,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
                   color: const Color(0xFF111827),
                   borderRadius: BorderRadius.circular(8),
                 ),
-                child: const Text(
+                child: const TextLocalized(
                   'View All',
                   style: TextStyle(
                     color: Colors.white,
@@ -418,7 +419,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
                 ),
                 padding: const EdgeInsets.all(24),
                 child: const Center(
-                  child: Text('No pending orders',
+                  child: TextLocalized('No pending orders',
                       style: TextStyle(color: Color(0xFF6B7280))),
                 ),
               );
@@ -469,7 +470,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(
+                        TextLocalized(
                           order.displayId,
                           style: const TextStyle(
                             fontSize: 14,
@@ -477,7 +478,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
                             color: Color(0xFF111827),
                           ),
                         ),
-                        Text(
+                        TextLocalized(
                           order.raeName,
                           style: const TextStyle(
                               fontSize: 12, color: Color(0xFF374151)),
@@ -488,7 +489,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
                   Column(
                     crossAxisAlignment: CrossAxisAlignment.end,
                     children: [
-                      Text(
+                      TextLocalized(
                         '₹${order.totalAmount.toStringAsFixed(0)}',
                         style: const TextStyle(
                           fontSize: 14,
@@ -496,7 +497,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
                           color: Color(0xFF16A34A),
                         ),
                       ),
-                      Text(
+                      TextLocalized(
                         '${order.itemCount} items',
                         style: const TextStyle(
                             fontSize: 11, color: Color(0xFF6B7280)),
@@ -514,7 +515,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
                       onPressed: () =>
                           _handleApproveDashboard(context, order),
                       icon: const Icon(Icons.check_circle_outline, size: 16),
-                      label: const Text('Approve',
+                      label: const TextLocalized('Approve',
                           style: TextStyle(fontSize: 13)),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: _green,
@@ -533,7 +534,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
                       onPressed: () =>
                           _handleRejectDashboard(context, order),
                       icon: const Icon(Icons.cancel_outlined, size: 16),
-                      label: const Text('Reject',
+                      label: const TextLocalized('Reject',
                           style: TextStyle(fontSize: 13)),
                       style: OutlinedButton.styleFrom(
                         foregroundColor: const Color(0xFF374151),
@@ -567,7 +568,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('${order.displayId} approved'),
+            content: TextLocalized('${order.displayId} approved'),
             backgroundColor: _green,
           ),
         );
@@ -577,7 +578,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-              content: Text('Error: $e'), backgroundColor: Colors.red),
+              content: TextLocalized('Error: $e'), backgroundColor: Colors.red),
         );
       }
     }
@@ -589,7 +590,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
       await _service.rejectOrder(order.id, '');
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('${order.displayId} rejected')),
+          SnackBar(content: TextLocalized('${order.displayId} rejected')),
         );
         setState(() {});
       }
@@ -597,13 +598,13 @@ class _AdminDashboardState extends State<AdminDashboard> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-              content: Text('Error: $e'), backgroundColor: Colors.red),
+              content: TextLocalized('Error: $e'), backgroundColor: Colors.red),
         );
       }
     }
   }
 
-  // ─── District Performance ──────────────────────────────────────────────────
+  // --- District Performance --------------------------------------------------
 
   Widget _buildDistrictPerformance() {
     return FutureBuilder<List<DistrictStat>>(
@@ -631,7 +632,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
                 children: [
                   Icon(Icons.trending_up, size: 18, color: Color(0xFF374151)),
                   SizedBox(width: 8),
-                  Text(
+                  TextLocalized(
                     'District Performance',
                     style: TextStyle(
                       fontSize: 16,
@@ -649,7 +650,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
                   child: CircularProgressIndicator(),
                 ))
               else if (stats.isEmpty)
-                const Text('No data available',
+                const TextLocalized('No data available',
                     style: TextStyle(color: Color(0xFF6B7280)))
               else
                 ...stats.map((s) => _districtRow(s)),
@@ -666,13 +667,13 @@ class _AdminDashboardState extends State<AdminDashboard> {
       child: Row(
         children: [
           Expanded(
-            child: Text(
+            child: TextLocalized(
               stat.district,
               style: const TextStyle(
                   fontSize: 14, color: Color(0xFF374151)),
             ),
           ),
-          Text(
+          TextLocalized(
             '${stat.orderCount} orders',
             style: const TextStyle(
               fontSize: 14,
@@ -685,7 +686,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
     );
   }
 
-  // ─── FAB ──────────────────────────────────────────────────────────────────
+  // --- FAB ------------------------------------------------------------------
 
   Widget _buildFab(BuildContext context) {
     return FloatingActionButton(
@@ -717,7 +718,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
             ListTile(
               leading:
                   const Icon(Icons.check_circle_outline, color: _green),
-              title: const Text('Approve Orders'),
+              title: const TextLocalized('Approve Orders'),
               onTap: () {
                 Navigator.pop(context);
                 Navigator.push(
@@ -730,7 +731,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
             ListTile(
               leading:
                   const Icon(Icons.playlist_add_check, color: _blue),
-              title: const Text('Create Bulk Order'),
+              title: const TextLocalized('Create Bulk Order'),
               onTap: () {
                 Navigator.pop(context);
                 Navigator.push(
@@ -742,7 +743,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
             ),
             ListTile(
               leading: const Icon(Icons.bar_chart),
-              title: const Text('Reports'),
+              title: const TextLocalized('Reports'),
               onTap: () {
                 Navigator.pop(context);
                 Navigator.push(
@@ -754,7 +755,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
             ),
             ListTile(
               leading: const Icon(Icons.people_outline),
-              title: const Text('RAE Management'),
+              title: const TextLocalized('RAE Management'),
               onTap: () {
                 Navigator.pop(context);
                 Navigator.push(
@@ -766,7 +767,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
             ),
             ListTile(
               leading: const Icon(Icons.local_shipping_outlined),
-              title: const Text('Delivery Partners'),
+              title: const TextLocalized('Delivery Partners'),
               onTap: () {
                 Navigator.pop(context);
                 Navigator.push(
@@ -778,7 +779,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
             ),
             ListTile(
               leading: const Icon(Icons.manage_accounts_outlined),
-              title: const Text('My Profile'),
+              title: const TextLocalized('My Profile'),
               onTap: () {
                 Navigator.pop(context);
                 Navigator.push(
@@ -792,7 +793,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
             ListTile(
               leading:
                   const Icon(Icons.logout, color: Colors.red),
-              title: const Text('Sign Out',
+              title: const TextLocalized('Sign Out',
                   style: TextStyle(color: Colors.red)),
               onTap: () async {
                 Navigator.pop(context);
@@ -806,7 +807,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
     );
   }
 
-  // ─── Helpers ────────────────────────────────────────────────────────────
+  // --- Helpers ------------------------------------------------------------
 
   String _fmtNumber(int n) {
     if (n >= 1000) {

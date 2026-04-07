@@ -3,6 +3,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../services/sme_service.dart';
 import '../../services/admin_service.dart';
+import 'package:tra_fpcl_app/widgets/text_localized.dart';
 
 /// SME Order Approval Screen - Stage 1 of multi-stage approval
 /// 
@@ -19,7 +20,6 @@ class _SmeOrderApprovalScreenState extends State<SmeOrderApprovalScreen> {
   static const _green = Color(0xFF16A34A);
 
   final _smeService = SmeService();
-  final _adminService = AdminService();
   final _supabase = Supabase.instance.client;
   final _firebaseUser = FirebaseAuth.instance.currentUser;
 
@@ -126,7 +126,7 @@ class _SmeOrderApprovalScreenState extends State<SmeOrderApprovalScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
+                const TextLocalized(
                   'Order Approvals',
                   style: TextStyle(
                     color: Colors.white,
@@ -134,7 +134,7 @@ class _SmeOrderApprovalScreenState extends State<SmeOrderApprovalScreen> {
                     fontWeight: FontWeight.bold,
                   ),
                 ),
-                Text(
+                TextLocalized(
                   '$_smeDistrict District • $_smeName',
                   style: const TextStyle(
                     color: Colors.white70,
@@ -150,7 +150,7 @@ class _SmeOrderApprovalScreenState extends State<SmeOrderApprovalScreen> {
               color: Colors.white.withOpacity(0.2),
               borderRadius: BorderRadius.circular(12),
             ),
-            child: Text(
+            child: TextLocalized(
               '${_pendingOrders.length}',
               style: const TextStyle(
                 color: Colors.white,
@@ -178,7 +178,7 @@ class _SmeOrderApprovalScreenState extends State<SmeOrderApprovalScreen> {
       child: ListView.separated(
         padding: const EdgeInsets.all(16),
         itemCount: _pendingOrders.length,
-        separatorBuilder: (_, __) => const SizedBox(height: 12),
+        separatorBuilder: (context, index) => const SizedBox(height: 12),
         itemBuilder: (context, index) => _buildOrderCard(_pendingOrders[index]),
       ),
     );
@@ -191,12 +191,12 @@ class _SmeOrderApprovalScreenState extends State<SmeOrderApprovalScreen> {
         children: [
           Icon(Icons.check_circle_outline, size: 80, color: Colors.grey[300]),
           const SizedBox(height: 16),
-          Text(
+          TextLocalized(
             'No pending orders',
             style: TextStyle(fontSize: 16, color: Colors.grey[500]),
           ),
           const SizedBox(height: 8),
-          Text(
+          TextLocalized(
             'All orders from your district have been processed',
             textAlign: TextAlign.center,
             style: TextStyle(fontSize: 13, color: Colors.grey[400]),
@@ -241,7 +241,7 @@ class _SmeOrderApprovalScreenState extends State<SmeOrderApprovalScreen> {
                     color: _purple,
                     borderRadius: BorderRadius.circular(6),
                   ),
-                  child: Text(
+                  child: TextLocalized(
                     order.displayId,
                     style: const TextStyle(
                       color: Colors.white,
@@ -255,7 +255,7 @@ class _SmeOrderApprovalScreenState extends State<SmeOrderApprovalScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(
+                      TextLocalized(
                         order.raeName,
                         style: const TextStyle(
                           fontSize: 15,
@@ -263,7 +263,7 @@ class _SmeOrderApprovalScreenState extends State<SmeOrderApprovalScreen> {
                           color: Color(0xFF111827),
                         ),
                       ),
-                      Text(
+                      TextLocalized(
                         order.raeCode,
                         style: const TextStyle(
                           fontSize: 12,
@@ -293,14 +293,14 @@ class _SmeOrderApprovalScreenState extends State<SmeOrderApprovalScreen> {
                 Row(
                   mainAxisAlignment: MainAxisAlignment.spaceBetween,
                   children: [
-                    const Text(
+                    const TextLocalized(
                       'Total Amount',
                       style: TextStyle(
                         fontSize: 14,
                         color: Color(0xFF6B7280),
                       ),
                     ),
-                    Text(
+                    TextLocalized(
                       '₹${order.totalAmount.toStringAsFixed(2)}',
                       style: const TextStyle(
                         fontSize: 18,
@@ -323,7 +323,7 @@ class _SmeOrderApprovalScreenState extends State<SmeOrderApprovalScreen> {
                   child: OutlinedButton.icon(
                     onPressed: () => _handleReject(order),
                     icon: const Icon(Icons.close, size: 18),
-                    label: const Text('Reject'),
+                    label: const TextLocalized('Reject'),
                     style: OutlinedButton.styleFrom(
                       foregroundColor: Colors.red[700],
                       padding: const EdgeInsets.symmetric(vertical: 12),
@@ -340,7 +340,7 @@ class _SmeOrderApprovalScreenState extends State<SmeOrderApprovalScreen> {
                   child: ElevatedButton.icon(
                     onPressed: () => _handleApprove(order),
                     icon: const Icon(Icons.check_circle, size: 18),
-                    label: const Text('Approve Order'),
+                    label: const TextLocalized('Approve Order'),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: _green,
                       foregroundColor: Colors.white,
@@ -365,7 +365,7 @@ class _SmeOrderApprovalScreenState extends State<SmeOrderApprovalScreen> {
       children: [
         Icon(icon, size: 16, color: const Color(0xFF6B7280)),
         const SizedBox(width: 8),
-        Text(
+        TextLocalized(
           '$label: ',
           style: const TextStyle(
             fontSize: 13,
@@ -373,7 +373,7 @@ class _SmeOrderApprovalScreenState extends State<SmeOrderApprovalScreen> {
           ),
         ),
         Expanded(
-          child: Text(
+          child: TextLocalized(
             value,
             style: const TextStyle(
               fontSize: 13,
@@ -403,8 +403,8 @@ class _SmeOrderApprovalScreenState extends State<SmeOrderApprovalScreen> {
     final confirm = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Approve Order'),
-        content: Text(
+        title: const TextLocalized('Approve Order'),
+        content: TextLocalized(
           'Approve order ${order.displayId} for ${order.raeName}?\n\n'
           'Amount: ₹${order.totalAmount.toStringAsFixed(2)}\n'
           'District: ${order.district}',
@@ -412,12 +412,12 @@ class _SmeOrderApprovalScreenState extends State<SmeOrderApprovalScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
+            child: const TextLocalized('Cancel'),
           ),
           ElevatedButton(
             onPressed: () => Navigator.pop(context, true),
             style: ElevatedButton.styleFrom(backgroundColor: _green),
-            child: const Text('Approve'),
+            child: const TextLocalized('Approve'),
           ),
         ],
       ),
@@ -435,7 +435,7 @@ class _SmeOrderApprovalScreenState extends State<SmeOrderApprovalScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('✅ ${order.displayId} approved - Pending payment'),
+            content: TextLocalized('✅ ${order.displayId} approved - Pending payment'),
             backgroundColor: _green,
           ),
         );
@@ -445,7 +445,7 @@ class _SmeOrderApprovalScreenState extends State<SmeOrderApprovalScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Error: $e'),
+            content: TextLocalized('Error: $e'),
             backgroundColor: Colors.red,
           ),
         );
@@ -459,12 +459,12 @@ class _SmeOrderApprovalScreenState extends State<SmeOrderApprovalScreen> {
     final confirm = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
-        title: const Text('Reject Order'),
+        title: const TextLocalized('Reject Order'),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('Order ${order.displayId} will be cancelled.'),
+            TextLocalized('Order ${order.displayId} will be cancelled.'),
             const SizedBox(height: 16),
             TextField(
               controller: reasonController,
@@ -479,12 +479,12 @@ class _SmeOrderApprovalScreenState extends State<SmeOrderApprovalScreen> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
+            child: const TextLocalized('Cancel'),
           ),
           ElevatedButton(
             onPressed: () => Navigator.pop(context, true),
             style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
-            child: const Text('Reject'),
+            child: const TextLocalized('Reject'),
           ),
         ],
       ),
@@ -502,7 +502,7 @@ class _SmeOrderApprovalScreenState extends State<SmeOrderApprovalScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('${order.displayId} rejected'),
+            content: TextLocalized('${order.displayId} rejected'),
             backgroundColor: Colors.orange,
           ),
         );
@@ -512,7 +512,7 @@ class _SmeOrderApprovalScreenState extends State<SmeOrderApprovalScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Error: $e'),
+            content: TextLocalized('Error: $e'),
             backgroundColor: Colors.red,
           ),
         );

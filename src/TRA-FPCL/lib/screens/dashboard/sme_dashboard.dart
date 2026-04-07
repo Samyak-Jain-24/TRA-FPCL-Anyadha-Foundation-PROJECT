@@ -10,6 +10,7 @@ import '../sme/sme_my_raes_screen.dart';
 import '../sme/onboard_rae_screen.dart';
 import '../sme/sme_order_approval_screen.dart';
 import '../../services/advisory_service.dart';
+import 'package:tra_fpcl_app/widgets/text_localized.dart';
 
 /// SME District Advisor Dashboard
 ///
@@ -54,7 +55,7 @@ class _SMEDashboardState extends State<SMEDashboard> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              // ── Purple header ──────────────────────────────────────
+              // -- Purple header --------------------------------------
               _buildHeader(),
 
               const SizedBox(height: 16),
@@ -63,47 +64,47 @@ class _SMEDashboardState extends State<SMEDashboard> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // ── Stat cards grid ────────────────────────────
+                    // -- Stat cards grid ----------------------------
                     _buildStatCardsGrid(),
 
                     const SizedBox(height: 20),
 
-                    // ── Pending Order Approvals ────────────────────
+                    // -- Pending Order Approvals --------------------
                     _buildPendingOrdersSection(),
 
                     const SizedBox(height: 20),
 
-                    // ── My RAEs ────────────────────────────────────
+                    // -- My RAEs ------------------------------------
                     _buildMyRaesSection(),
 
                     const SizedBox(height: 20),
 
-                    // ── Pending Advisory Requests ──────────────────
+                    // -- Pending Advisory Requests ------------------
                     _buildPendingRequestsSection(),
 
                     const SizedBox(height: 20),
 
-                    // ── Active Conversations ───────────────────────
+                    // -- Active Conversations -----------------------
                     _buildConversationsSection(),
 
                     const SizedBox(height: 20),
 
-                    // ── Recent Issues & Complaints ─────────────────
+                    // -- Recent Issues & Complaints -----------------
                     _buildIssuesSection(),
 
                     const SizedBox(height: 20),
 
-                    // ── District Performance Overview ──────────────
+                    // -- District Performance Overview --------------
                     _buildDistrictPerformanceSection(),
 
                     const SizedBox(height: 20),
 
-                    // ── My Activity Log ────────────────────────────
+                    // -- My Activity Log ----------------------------
                     _buildActivityLogSection(),
 
                     const SizedBox(height: 20),
 
-                    // ── My Advisories ──────────────────────────────
+                    // -- My Advisories ------------------------------
                     _buildAdvisoriesSection(),
 
                     // Bottom padding so FAB doesn't cover last card
@@ -148,7 +149,7 @@ class _SMEDashboardState extends State<SMEDashboard> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    const Text(
+                    const TextLocalized(
                       'District Advisor Portal',
                       style: TextStyle(
                         color: Colors.white,
@@ -157,7 +158,7 @@ class _SMEDashboardState extends State<SMEDashboard> {
                       ),
                     ),
                     const SizedBox(height: 4),
-                    Text(
+                    TextLocalized(
                       '$name - $district',
                       style: const TextStyle(
                         color: Colors.white70,
@@ -180,7 +181,7 @@ class _SMEDashboardState extends State<SMEDashboard> {
                     ),
                     onPressed: () {
                       ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(content: Text('Notifications – Coming Soon')),
+                        const SnackBar(content: TextLocalized('Notifications – Coming Soon')),
                       );
                     },
                   ),
@@ -299,7 +300,7 @@ class _SMEDashboardState extends State<SMEDashboard> {
                     color: data.color,
                   ),
                 )
-              : Text(
+              : TextLocalized(
                   '${data.count}',
                   style: const TextStyle(
                     fontSize: 28,
@@ -307,7 +308,7 @@ class _SMEDashboardState extends State<SMEDashboard> {
                   ),
                 ),
           // Label
-          Text(
+          TextLocalized(
             data.label,
             style: TextStyle(
               fontSize: 12,
@@ -389,7 +390,7 @@ class _SMEDashboardState extends State<SMEDashboard> {
                           child: Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
-                              const Text(
+                              const TextLocalized(
                                 'Orders Pending Approval',
                                 style: TextStyle(
                                   color: Colors.white,
@@ -398,7 +399,7 @@ class _SMEDashboardState extends State<SMEDashboard> {
                                 ),
                               ),
                               const SizedBox(height: 4),
-                              Text(
+                              TextLocalized(
                                 '$count order${count > 1 ? "s" : ""} from $district district',
                                 style: const TextStyle(
                                   color: Colors.white70,
@@ -417,7 +418,7 @@ class _SMEDashboardState extends State<SMEDashboard> {
                             color: Colors.white,
                             borderRadius: BorderRadius.circular(20),
                           ),
-                          child: Text(
+                          child: TextLocalized(
                             '$count',
                             style: const TextStyle(
                               color: Color(0xFFFF9800),
@@ -461,7 +462,7 @@ class _SMEDashboardState extends State<SMEDashboard> {
               children: [
                 const Icon(Icons.people_outline, size: 18, color: _purpleDeep),
                 const SizedBox(width: 8),
-                const Text(
+                const TextLocalized(
                   'My RAEs',
                   style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                 ),
@@ -473,7 +474,7 @@ class _SMEDashboardState extends State<SMEDashboard> {
                       MaterialPageRoute(
                           builder: (_) => const SmeMyRaesScreen()),
                     ),
-                    child: const Text(
+                    child: const TextLocalized(
                       'View All',
                       style: TextStyle(fontSize: 13, color: _purpleDeep),
                     ),
@@ -516,7 +517,7 @@ class _SMEDashboardState extends State<SMEDashboard> {
                         );
                       },
                       icon: const Icon(Icons.person_add, size: 18),
-                      label: const Text('Onboard New RAE'),
+                      label: const TextLocalized('Onboard New RAE'),
                       style: OutlinedButton.styleFrom(
                         foregroundColor: _purpleDeep,
                         side: const BorderSide(color: _purpleDeep),
@@ -554,7 +555,7 @@ class _SMEDashboardState extends State<SMEDashboard> {
         children: [
           Icon(Icons.people_outline, size: 40, color: Colors.grey[300]),
           const SizedBox(height: 10),
-          Text(
+          TextLocalized(
             'No RAEs onboarded yet',
             style: TextStyle(fontSize: 14, color: Colors.grey[500]),
           ),
@@ -574,7 +575,7 @@ class _SMEDashboardState extends State<SMEDashboard> {
               );
             },
             icon: const Icon(Icons.person_add, size: 18),
-            label: const Text('Onboard Your First RAE'),
+            label: const TextLocalized('Onboard Your First RAE'),
             style: ElevatedButton.styleFrom(
               backgroundColor: _purpleDeep,
               foregroundColor: Colors.white,
@@ -611,7 +612,7 @@ class _SMEDashboardState extends State<SMEDashboard> {
           CircleAvatar(
             radius: 20,
             backgroundColor: _purpleDeep.withOpacity(0.1),
-            child: Text(
+            child: TextLocalized(
               rae.name.isNotEmpty ? rae.name[0].toUpperCase() : 'R',
               style: const TextStyle(
                 fontSize: 15,
@@ -625,7 +626,7 @@ class _SMEDashboardState extends State<SMEDashboard> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(rae.name,
+                TextLocalized(rae.name,
                     style: const TextStyle(
                         fontSize: 14, fontWeight: FontWeight.w600)),
                 const SizedBox(height: 2),
@@ -634,7 +635,7 @@ class _SMEDashboardState extends State<SMEDashboard> {
                     Icon(Icons.phone_outlined,
                         size: 12, color: Colors.grey[400]),
                     const SizedBox(width: 4),
-                    Text(rae.phone,
+                    TextLocalized(rae.phone,
                         style:
                             TextStyle(fontSize: 11, color: Colors.grey[500])),
                     const SizedBox(width: 10),
@@ -642,7 +643,7 @@ class _SMEDashboardState extends State<SMEDashboard> {
                         size: 12, color: Colors.grey[400]),
                     const SizedBox(width: 4),
                     Expanded(
-                      child: Text(rae.district,
+                      child: TextLocalized(rae.district,
                           style: TextStyle(
                               fontSize: 11, color: Colors.grey[500]),
                           overflow: TextOverflow.ellipsis),
@@ -660,7 +661,7 @@ class _SMEDashboardState extends State<SMEDashboard> {
                   : Colors.green.shade50,
               borderRadius: BorderRadius.circular(6),
             ),
-            child: Text(
+            child: TextLocalized(
               isPreRegistered ? 'Pending' : 'Active',
               style: TextStyle(
                 fontSize: 10,
@@ -695,7 +696,7 @@ class _SMEDashboardState extends State<SMEDashboard> {
               children: [
                 const Icon(Icons.chat_bubble_outline, size: 18),
                 const SizedBox(width: 8),
-                const Text(
+                const TextLocalized(
                   'Active Conversations',
                   style: TextStyle(
                     fontSize: 18,
@@ -710,7 +711,7 @@ class _SMEDashboardState extends State<SMEDashboard> {
                       color: Colors.black87,
                       borderRadius: BorderRadius.circular(20),
                     ),
-                    child: Text(
+                    child: TextLocalized(
                       '$newCount New',
                       style: const TextStyle(
                         color: Colors.white,
@@ -799,7 +800,7 @@ class _SMEDashboardState extends State<SMEDashboard> {
               child: Column(
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
-                  Text(
+                  TextLocalized(
                     convo.raeName,
                     style: TextStyle(
                       fontSize: 15,
@@ -808,12 +809,12 @@ class _SMEDashboardState extends State<SMEDashboard> {
                     ),
                   ),
                   const SizedBox(height: 2),
-                  Text(
+                  TextLocalized(
                     convo.raeCode,
                     style: TextStyle(fontSize: 12, color: Colors.grey[500]),
                   ),
                   const SizedBox(height: 4),
-                  Text(
+                  TextLocalized(
                     convo.lastMessage,
                     style: TextStyle(fontSize: 13, color: Colors.grey[600]),
                     maxLines: 1,
@@ -827,7 +828,7 @@ class _SMEDashboardState extends State<SMEDashboard> {
             Column(
               crossAxisAlignment: CrossAxisAlignment.end,
               children: [
-                Text(
+                TextLocalized(
                   timeStr,
                   style: TextStyle(fontSize: 12, color: Colors.grey[500]),
                 ),
@@ -841,7 +842,7 @@ class _SMEDashboardState extends State<SMEDashboard> {
                       shape: BoxShape.circle,
                     ),
                     child: Center(
-                      child: Text(
+                      child: TextLocalized(
                         '${convo.unreadCount}',
                         style: const TextStyle(
                           color: Colors.white,
@@ -890,7 +891,7 @@ class _SMEDashboardState extends State<SMEDashboard> {
                   children: [
                     const Icon(Icons.pending_actions, size: 18, color: Colors.orange),
                     const SizedBox(width: 8),
-                    const Text(
+                    const TextLocalized(
                       'Pending Advisory Requests',
                       style: TextStyle(
                         fontSize: 18,
@@ -904,7 +905,7 @@ class _SMEDashboardState extends State<SMEDashboard> {
                         color: Colors.orange.shade600,
                         borderRadius: BorderRadius.circular(20),
                       ),
-                      child: Text(
+                      child: TextLocalized(
                         '${pendingRequests.length}',
                         style: const TextStyle(
                           color: Colors.white,
@@ -971,7 +972,7 @@ class _SMEDashboardState extends State<SMEDashboard> {
               children: [
                 Row(
                   children: [
-                    Text(
+                    TextLocalized(
                       request.raeName,
                       style: const TextStyle(
                         fontSize: 15,
@@ -985,7 +986,7 @@ class _SMEDashboardState extends State<SMEDashboard> {
                         color: Colors.orange.shade100,
                         borderRadius: BorderRadius.circular(4),
                       ),
-                      child: Text(
+                      child: TextLocalized(
                         request.raeDistrict,
                         style: TextStyle(
                           fontSize: 10,
@@ -997,19 +998,19 @@ class _SMEDashboardState extends State<SMEDashboard> {
                   ],
                 ),
                 const SizedBox(height: 2),
-                Text(
+                TextLocalized(
                   request.raeCode,
                   style: TextStyle(fontSize: 12, color: Colors.grey[500]),
                 ),
                 const SizedBox(height: 6),
-                Text(
+                TextLocalized(
                   request.lastMessage,
                   style: TextStyle(fontSize: 13, color: Colors.grey[700]),
                   maxLines: 2,
                   overflow: TextOverflow.ellipsis,
                 ),
                 const SizedBox(height: 8),
-                Text(
+                TextLocalized(
                   timeStr,
                   style: TextStyle(fontSize: 11, color: Colors.grey[400]),
                 ),
@@ -1028,7 +1029,7 @@ class _SMEDashboardState extends State<SMEDashboard> {
                 borderRadius: BorderRadius.circular(8),
               ),
             ),
-            child: const Text(
+            child: const TextLocalized(
               'Accept',
               style: TextStyle(
                 fontSize: 13,
@@ -1068,7 +1069,7 @@ class _SMEDashboardState extends State<SMEDashboard> {
       // Show success and navigate to chat
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('✅ Request accepted! Chat started.'),
+          content: TextLocalized('✅ Request accepted! Chat started.'),
           backgroundColor: Color(0xFF27AE60),
           duration: Duration(seconds: 2),
         ),
@@ -1091,7 +1092,7 @@ class _SMEDashboardState extends State<SMEDashboard> {
 
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Error: ${e.toString()}'),
+          content: TextLocalized('Error: ${e.toString()}'),
           backgroundColor: Colors.red,
         ),
       );
@@ -1115,7 +1116,7 @@ class _SMEDashboardState extends State<SMEDashboard> {
               children: const [
                 Icon(Icons.description_outlined, size: 18),
                 SizedBox(width: 8),
-                Text(
+                TextLocalized(
                   'Recent Issues & Complaints',
                   style: TextStyle(
                     fontSize: 18,
@@ -1181,7 +1182,7 @@ class _SMEDashboardState extends State<SMEDashboard> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
+                    TextLocalized(
                       issue.raeName,
                       style: const TextStyle(
                         fontSize: 15,
@@ -1189,7 +1190,7 @@ class _SMEDashboardState extends State<SMEDashboard> {
                       ),
                     ),
                     const SizedBox(height: 4),
-                    Text(
+                    TextLocalized(
                       issue.title,
                       style: TextStyle(
                         fontSize: 13,
@@ -1211,7 +1212,7 @@ class _SMEDashboardState extends State<SMEDashboard> {
                       color: statusColor,
                       borderRadius: BorderRadius.circular(20),
                     ),
-                    child: Text(
+                    child: TextLocalized(
                       isOpen ? 'Open' : 'Resolved',
                       style: const TextStyle(
                         color: Colors.white,
@@ -1229,7 +1230,7 @@ class _SMEDashboardState extends State<SMEDashboard> {
                       border: Border.all(color: Colors.grey[300]!),
                       borderRadius: BorderRadius.circular(20),
                     ),
-                    child: Text(
+                    child: TextLocalized(
                       _capitalize(issue.priority),
                       style: TextStyle(
                         fontSize: 11,
@@ -1252,14 +1253,14 @@ class _SMEDashboardState extends State<SMEDashboard> {
                 showDialog(
                   context: context,
                   builder: (ctx) => AlertDialog(
-                    title: Text(issue.title),
+                    title: TextLocalized(issue.title),
                     content: Column(
                       mainAxisSize: MainAxisSize.min,
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text('RAE: ${issue.raeName}'),
+                        TextLocalized('RAE: ${issue.raeName}'),
                         const SizedBox(height: 8),
-                        Text(issue.description.isNotEmpty
+                        TextLocalized(issue.description.isNotEmpty
                             ? issue.description
                             : 'No description provided.'),
                       ],
@@ -1274,7 +1275,7 @@ class _SMEDashboardState extends State<SMEDashboard> {
                               if (mounted) {
                                 ScaffoldMessenger.of(context).showSnackBar(
                                   const SnackBar(
-                                    content: Text('Issue marked as resolved'),
+                                    content: TextLocalized('Issue marked as resolved'),
                                     backgroundColor: Color(0xFF27AE60),
                                   ),
                                 );
@@ -1282,16 +1283,16 @@ class _SMEDashboardState extends State<SMEDashboard> {
                             } catch (e) {
                               if (mounted) {
                                 ScaffoldMessenger.of(context).showSnackBar(
-                                  SnackBar(content: Text('Error: $e')),
+                                  SnackBar(content: TextLocalized('Error: $e')),
                                 );
                               }
                             }
                           },
-                          child: const Text('Mark Resolved'),
+                          child: const TextLocalized('Mark Resolved'),
                         ),
                       TextButton(
                         onPressed: () => Navigator.pop(ctx),
-                        child: const Text('Close'),
+                        child: const TextLocalized('Close'),
                       ),
                     ],
                   ),
@@ -1304,7 +1305,7 @@ class _SMEDashboardState extends State<SMEDashboard> {
                 ),
                 padding: const EdgeInsets.symmetric(vertical: 10),
               ),
-              child: const Text(
+              child: const TextLocalized(
                 'View Details',
                 style: TextStyle(fontSize: 13),
               ),
@@ -1353,7 +1354,7 @@ class _SMEDashboardState extends State<SMEDashboard> {
                 children: const [
                   Icon(Icons.trending_up, size: 18),
                   SizedBox(width: 8),
-                  Text(
+                  TextLocalized(
                     'District Performance Overview',
                     style: TextStyle(
                       fontSize: 16,
@@ -1377,12 +1378,12 @@ class _SMEDashboardState extends State<SMEDashboard> {
       child: Row(
         children: [
           Expanded(
-            child: Text(
+            child: TextLocalized(
               row.label,
               style: TextStyle(fontSize: 14, color: Colors.grey[700]),
             ),
           ),
-          Text(
+          TextLocalized(
             row.value,
             style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
           ),
@@ -1424,7 +1425,7 @@ class _SMEDashboardState extends State<SMEDashboard> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
+              const TextLocalized(
                 'My Activity Log',
                 style: TextStyle(
                   fontSize: 16,
@@ -1436,7 +1437,7 @@ class _SMEDashboardState extends State<SMEDashboard> {
                 children: [
                   const Icon(Icons.bar_chart, size: 14, color: Colors.blue),
                   const SizedBox(width: 6),
-                  Text(
+                  TextLocalized(
                     'Activity logs help calculate your honorarium',
                     style: TextStyle(
                       fontSize: 12,
@@ -1472,7 +1473,7 @@ class _SMEDashboardState extends State<SMEDashboard> {
               children: [
                 const Icon(Icons.campaign_outlined, size: 18, color: Color(0xFF7B2FDC)),
                 const SizedBox(width: 8),
-                const Text(
+                const TextLocalized(
                   'My Advisories',
                   style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
                 ),
@@ -1482,7 +1483,7 @@ class _SMEDashboardState extends State<SMEDashboard> {
                     context,
                     MaterialPageRoute(builder: (_) => const SmeAdvisoriesScreen()),
                   ),
-                  child: Text(
+                  child: TextLocalized(
                     advisories.isEmpty ? 'Post One' : 'View All',
                     style: const TextStyle(fontSize: 13, color: Color(0xFF7B2FDC)),
                   ),
@@ -1533,11 +1534,11 @@ class _SMEDashboardState extends State<SMEDashboard> {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Text(a.title,
+                                  TextLocalized(a.title,
                                       style: const TextStyle(
                                           fontSize: 14, fontWeight: FontWeight.w600)),
                                   const SizedBox(height: 4),
-                                  Text(a.content,
+                                  TextLocalized(a.content,
                                       maxLines: 2,
                                       overflow: TextOverflow.ellipsis,
                                       style: TextStyle(
@@ -1546,7 +1547,7 @@ class _SMEDashboardState extends State<SMEDashboard> {
                               ),
                             ),
                             const SizedBox(width: 8),
-                            Text(timeStr,
+                            TextLocalized(timeStr,
                                 style: TextStyle(
                                     fontSize: 11, color: Colors.grey[400])),
                           ],
@@ -1585,7 +1586,7 @@ class _SMEDashboardState extends State<SMEDashboard> {
         children: [
           Icon(icon, size: 40, color: Colors.grey[300]),
           const SizedBox(height: 10),
-          Text(
+          TextLocalized(
             message,
             style: TextStyle(fontSize: 14, color: Colors.grey[500]),
           ),
@@ -1620,12 +1621,12 @@ class _SMEDashboardState extends State<SMEDashboard> {
             children: [
               ListTile(
                 leading: const Icon(Icons.dashboard),
-                title: const Text('Dashboard'),
+                title: const TextLocalized('Dashboard'),
                 onTap: () => Navigator.pop(ctx),
               ),
               ListTile(
                 leading: const Icon(Icons.people_outline),
-                title: const Text('My RAEs'),
+                title: const TextLocalized('My RAEs'),
                 onTap: () {
                   Navigator.pop(ctx);
                   Navigator.push(
@@ -1637,27 +1638,27 @@ class _SMEDashboardState extends State<SMEDashboard> {
               ),
               ListTile(
                 leading: const Icon(Icons.chat_bubble_outline),
-                title: const Text('All Conversations'),
+                title: const TextLocalized('All Conversations'),
                 onTap: () {
                   Navigator.pop(ctx);
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('All Conversations – Coming Soon')),
+                    const SnackBar(content: TextLocalized('All Conversations – Coming Soon')),
                   );
                 },
               ),
               ListTile(
                 leading: const Icon(Icons.description_outlined),
-                title: const Text('All Issues'),
+                title: const TextLocalized('All Issues'),
                 onTap: () {
                   Navigator.pop(ctx);
                   ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('All Issues – Coming Soon')),
+                    const SnackBar(content: TextLocalized('All Issues – Coming Soon')),
                   );
                 },
               ),
               ListTile(
                 leading: const Icon(Icons.campaign_outlined),
-                title: const Text('Advisories'),
+                title: const TextLocalized('Advisories'),
                 onTap: () {
                   Navigator.pop(ctx);
                   Navigator.push(
@@ -1669,7 +1670,7 @@ class _SMEDashboardState extends State<SMEDashboard> {
               ),
               ListTile(
                 leading: const Icon(Icons.person_outline),
-                title: const Text('My Profile'),
+                title: const TextLocalized('My Profile'),
                 onTap: () {
                   Navigator.pop(ctx);
                   Navigator.push(
@@ -1682,22 +1683,22 @@ class _SMEDashboardState extends State<SMEDashboard> {
               const Divider(),
               ListTile(
                 leading: const Icon(Icons.logout, color: Colors.red),
-                title: const Text('Sign Out', style: TextStyle(color: Colors.red)),
+                title: const TextLocalized('Sign Out', style: TextStyle(color: Colors.red)),
                 onTap: () async {
                   Navigator.pop(ctx);
                   final confirmed = await showDialog<bool>(
                     context: context,
                     builder: (dCtx) => AlertDialog(
-                      title: const Text('Sign Out'),
-                      content: const Text('Are you sure you want to sign out?'),
+                      title: const TextLocalized('Sign Out'),
+                      content: const TextLocalized('Are you sure you want to sign out?'),
                       actions: [
                         TextButton(
                           onPressed: () => Navigator.pop(dCtx, false),
-                          child: const Text('Cancel'),
+                          child: const TextLocalized('Cancel'),
                         ),
                         TextButton(
                           onPressed: () => Navigator.pop(dCtx, true),
-                          child: const Text('Sign Out'),
+                          child: const TextLocalized('Sign Out'),
                         ),
                       ],
                     ),

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart' as firebase_auth;
 import '../../services/admin_service.dart';
+import 'package:tra_fpcl_app/widgets/text_localized.dart';
 
 /// Create Bulk Order Screen
 ///
@@ -100,13 +101,13 @@ class _CreateBulkOrderScreenState extends State<CreateBulkOrderScreen> {
   void _nextStep() {
     if (_step == 0 && _selectedOrderIds.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Select at least one order')),
+        const SnackBar(content: TextLocalized('Select at least one order')),
       );
       return;
     }
     if (_step == 1 && _selectedSupplierUid == null) {
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Choose a supplier')),
+        const SnackBar(content: TextLocalized('Choose a supplier')),
       );
       return;
     }
@@ -140,20 +141,20 @@ class _CreateBulkOrderScreenState extends State<CreateBulkOrderScreen> {
             children: [
               const Icon(Icons.check_circle, color: Color(0xFF16A34A), size: 28),
               const SizedBox(width: 10),
-              const Text('Bulk Order Created'),
+              const TextLocalized('Bulk Order Created'),
             ],
           ),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text('Bulk PO: $bulkPoId'),
+              TextLocalized('Bulk PO: $bulkPoId'),
               const SizedBox(height: 8),
-              Text('${_selectedOrderIds.length} orders approved & grouped'),
+              TextLocalized('${_selectedOrderIds.length} orders approved & grouped'),
               const SizedBox(height: 4),
-              Text('Assigned to: $_selectedSupplierName'),
+              TextLocalized('Assigned to: $_selectedSupplierName'),
               const SizedBox(height: 4),
-              Text('Total Value: ₹${_selectedTotal.toStringAsFixed(0)}'),
+              TextLocalized('Total Value: ₹${_selectedTotal.toStringAsFixed(0)}'),
             ],
           ),
           actions: [
@@ -166,7 +167,7 @@ class _CreateBulkOrderScreenState extends State<CreateBulkOrderScreen> {
                 backgroundColor: _blue,
                 foregroundColor: Colors.white,
               ),
-              child: const Text('Done'),
+              child: const TextLocalized('Done'),
             ),
           ],
         ),
@@ -175,7 +176,7 @@ class _CreateBulkOrderScreenState extends State<CreateBulkOrderScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: Text('Error: ${e.toString()}'),
+          content: TextLocalized('Error: ${e.toString()}'),
           backgroundColor: Colors.red,
         ),
       );
@@ -210,7 +211,7 @@ class _CreateBulkOrderScreenState extends State<CreateBulkOrderScreen> {
     );
   }
 
-  // ─── Header ───────────────────────────────────────────────────────────────
+  // --- Header ---------------------------------------------------------------
 
   Widget _buildHeader() {
     return Container(
@@ -226,7 +227,7 @@ class _CreateBulkOrderScreenState extends State<CreateBulkOrderScreen> {
               children: [
                 Icon(Icons.arrow_back, color: Colors.white, size: 20),
                 SizedBox(width: 8),
-                Text(
+                TextLocalized(
                   'Create Bulk Order',
                   style: TextStyle(
                     color: Colors.white,
@@ -242,7 +243,7 @@ class _CreateBulkOrderScreenState extends State<CreateBulkOrderScreen> {
     );
   }
 
-  // ─── Step Indicator ───────────────────────────────────────────────────────
+  // --- Step Indicator -------------------------------------------------------
 
   Widget _buildStepper() {
     const labels = ['Select Orders', 'Choose Supplier', 'Review & Confirm'];
@@ -281,7 +282,7 @@ class _CreateBulkOrderScreenState extends State<CreateBulkOrderScreen> {
                         child: isDone
                             ? const Icon(Icons.check,
                                 color: Colors.white, size: 16)
-                            : Text(
+                            : TextLocalized(
                                 '${i + 1}',
                                 style: TextStyle(
                                   color: isActive
@@ -294,7 +295,7 @@ class _CreateBulkOrderScreenState extends State<CreateBulkOrderScreen> {
                       ),
                     ),
                     const SizedBox(height: 4),
-                    Text(
+                    TextLocalized(
                       labels[i],
                       style: TextStyle(
                         fontSize: 10,
@@ -322,7 +323,7 @@ class _CreateBulkOrderScreenState extends State<CreateBulkOrderScreen> {
     );
   }
 
-  // ─── Step 0: Select Orders ────────────────────────────────────────────────
+  // --- Step 0: Select Orders ------------------------------------------------
 
   Widget _buildStep0SelectOrders() {
     if (_loadingOrders) {
@@ -335,7 +336,7 @@ class _CreateBulkOrderScreenState extends State<CreateBulkOrderScreen> {
           children: [
             Icon(Icons.inbox_outlined, size: 56, color: Colors.grey[400]),
             const SizedBox(height: 12),
-            Text('No pending orders available',
+            TextLocalized('No pending orders available',
                 style: TextStyle(color: Colors.grey[500], fontSize: 15)),
           ],
         ),
@@ -362,7 +363,7 @@ class _CreateBulkOrderScreenState extends State<CreateBulkOrderScreen> {
                       size: 22,
                     ),
                     const SizedBox(width: 8),
-                    Text(
+                    TextLocalized(
                       _selectedOrderIds.length == _pendingOrders.length
                           ? 'Deselect All'
                           : 'Select All',
@@ -373,7 +374,7 @@ class _CreateBulkOrderScreenState extends State<CreateBulkOrderScreen> {
                 ),
               ),
               const Spacer(),
-              Text(
+              TextLocalized(
                 '${_selectedOrderIds.length} selected',
                 style: const TextStyle(
                     fontSize: 13,
@@ -382,7 +383,7 @@ class _CreateBulkOrderScreenState extends State<CreateBulkOrderScreen> {
               ),
               if (_selectedOrderIds.isNotEmpty) ...[
                 const SizedBox(width: 8),
-                Text(
+                TextLocalized(
                   '₹${_selectedTotal.toStringAsFixed(0)}',
                   style: const TextStyle(
                     fontSize: 14,
@@ -447,7 +448,7 @@ class _CreateBulkOrderScreenState extends State<CreateBulkOrderScreen> {
                   children: [
                     Row(
                       children: [
-                        Text(
+                        TextLocalized(
                           order.displayId,
                           style: const TextStyle(
                             fontSize: 14,
@@ -463,7 +464,7 @@ class _CreateBulkOrderScreenState extends State<CreateBulkOrderScreen> {
                             color: Colors.orange.shade50,
                             borderRadius: BorderRadius.circular(4),
                           ),
-                          child: Text(
+                          child: TextLocalized(
                             '${order.itemCount} items',
                             style: TextStyle(
                               fontSize: 10,
@@ -475,12 +476,12 @@ class _CreateBulkOrderScreenState extends State<CreateBulkOrderScreen> {
                       ],
                     ),
                     const SizedBox(height: 4),
-                    Text(
+                    TextLocalized(
                       '${order.raeName} (${order.raeCode})',
                       style: const TextStyle(
                           fontSize: 13, color: Color(0xFF374151)),
                     ),
-                    Text(
+                    TextLocalized(
                       '${order.district} • ${_fmtDate(order.createdAt)}',
                       style: const TextStyle(
                           fontSize: 12, color: Color(0xFF6B7280)),
@@ -488,7 +489,7 @@ class _CreateBulkOrderScreenState extends State<CreateBulkOrderScreen> {
                   ],
                 ),
               ),
-              Text(
+              TextLocalized(
                 '₹${order.totalAmount.toStringAsFixed(0)}',
                 style: const TextStyle(
                   fontSize: 15,
@@ -503,7 +504,7 @@ class _CreateBulkOrderScreenState extends State<CreateBulkOrderScreen> {
     );
   }
 
-  // ─── Step 1: Choose Supplier ──────────────────────────────────────────────
+  // --- Step 1: Choose Supplier ----------------------------------------------
 
   Widget _buildStep1ChooseSupplier() {
     if (_loadingSuppliers) {
@@ -516,7 +517,7 @@ class _CreateBulkOrderScreenState extends State<CreateBulkOrderScreen> {
           children: [
             Icon(Icons.store_outlined, size: 56, color: Colors.grey[400]),
             const SizedBox(height: 12),
-            Text('No suppliers available',
+            TextLocalized('No suppliers available',
                 style: TextStyle(color: Colors.grey[500], fontSize: 15)),
           ],
         ),
@@ -528,7 +529,7 @@ class _CreateBulkOrderScreenState extends State<CreateBulkOrderScreen> {
       children: [
         Padding(
           padding: const EdgeInsets.fromLTRB(16, 16, 16, 8),
-          child: Text(
+          child: TextLocalized(
             'Choose a supplier for ${_selectedOrderIds.length} orders '
             '(₹${_selectedTotal.toStringAsFixed(0)})',
             style: const TextStyle(fontSize: 14, color: Color(0xFF374151)),
@@ -586,7 +587,7 @@ class _CreateBulkOrderScreenState extends State<CreateBulkOrderScreen> {
                       CircleAvatar(
                         radius: 22,
                         backgroundColor: Colors.indigo.shade50,
-                        child: Text(
+                        child: TextLocalized(
                           name.isNotEmpty ? name[0].toUpperCase() : 'S',
                           style: TextStyle(
                             fontSize: 16,
@@ -600,7 +601,7 @@ class _CreateBulkOrderScreenState extends State<CreateBulkOrderScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Text(
+                            TextLocalized(
                               name,
                               style: const TextStyle(
                                 fontSize: 15,
@@ -614,7 +615,7 @@ class _CreateBulkOrderScreenState extends State<CreateBulkOrderScreen> {
                                 const Icon(Icons.location_on_outlined,
                                     size: 13, color: Color(0xFF9CA3AF)),
                                 const SizedBox(width: 4),
-                                Text(
+                                TextLocalized(
                                   district.isNotEmpty
                                       ? district
                                       : 'No district',
@@ -641,7 +642,7 @@ class _CreateBulkOrderScreenState extends State<CreateBulkOrderScreen> {
     );
   }
 
-  // ─── Step 2: Review & Confirm ─────────────────────────────────────────────
+  // --- Step 2: Review & Confirm ---------------------------------------------
 
   Widget _buildStep2ReviewConfirm() {
     final orders = _selectedOrders;
@@ -671,7 +672,7 @@ class _CreateBulkOrderScreenState extends State<CreateBulkOrderScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text(
+                const TextLocalized(
                   'Bulk Order Summary',
                   style: TextStyle(
                     color: Colors.white,
@@ -709,7 +710,7 @@ class _CreateBulkOrderScreenState extends State<CreateBulkOrderScreen> {
                 CircleAvatar(
                   radius: 20,
                   backgroundColor: Colors.indigo.shade50,
-                  child: Text(
+                  child: TextLocalized(
                     (_selectedSupplierName ?? 'S')[0].toUpperCase(),
                     style: TextStyle(
                       fontWeight: FontWeight.bold,
@@ -722,10 +723,10 @@ class _CreateBulkOrderScreenState extends State<CreateBulkOrderScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text('Assigned Supplier',
+                      const TextLocalized('Assigned Supplier',
                           style: TextStyle(
                               fontSize: 12, color: Color(0xFF6B7280))),
-                      Text(_selectedSupplierName ?? '',
+                      TextLocalized(_selectedSupplierName ?? '',
                           style: const TextStyle(
                               fontSize: 15, fontWeight: FontWeight.w600)),
                     ],
@@ -738,7 +739,7 @@ class _CreateBulkOrderScreenState extends State<CreateBulkOrderScreen> {
           const SizedBox(height: 20),
 
           // Orders by district
-          const Text(
+          const TextLocalized(
             'Orders Included',
             style: TextStyle(
                 fontSize: 16,
@@ -776,12 +777,12 @@ class _CreateBulkOrderScreenState extends State<CreateBulkOrderScreen> {
                         const Icon(Icons.location_on_outlined,
                             size: 16, color: Color(0xFF6B7280)),
                         const SizedBox(width: 6),
-                        Text(district,
+                        TextLocalized(district,
                             style: const TextStyle(
                                 fontWeight: FontWeight.w600,
                                 fontSize: 14)),
                         const Spacer(),
-                        Text(
+                        TextLocalized(
                           '${distOrders.length} orders • ₹${distTotal.toStringAsFixed(0)}',
                           style: const TextStyle(
                               fontSize: 12, color: Color(0xFF6B7280)),
@@ -803,11 +804,11 @@ class _CreateBulkOrderScreenState extends State<CreateBulkOrderScreen> {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Text(o.displayId,
+                                  TextLocalized(o.displayId,
                                       style: const TextStyle(
                                           fontSize: 13,
                                           fontWeight: FontWeight.w600)),
-                                  Text(
+                                  TextLocalized(
                                     '${o.raeName} • ${o.itemCount} items',
                                     style: const TextStyle(
                                         fontSize: 12,
@@ -816,7 +817,7 @@ class _CreateBulkOrderScreenState extends State<CreateBulkOrderScreen> {
                                 ],
                               ),
                             ),
-                            Text(
+                            TextLocalized(
                               '₹${o.totalAmount.toStringAsFixed(0)}',
                               style: const TextStyle(
                                 fontWeight: FontWeight.bold,
@@ -840,19 +841,19 @@ class _CreateBulkOrderScreenState extends State<CreateBulkOrderScreen> {
   Widget _summaryItem(String value, String label) {
     return Column(
       children: [
-        Text(value,
+        TextLocalized(value,
             style: const TextStyle(
                 color: Colors.white,
                 fontSize: 22,
                 fontWeight: FontWeight.bold)),
         const SizedBox(height: 4),
-        Text(label,
+        TextLocalized(label,
             style: const TextStyle(color: Colors.white70, fontSize: 12)),
       ],
     );
   }
 
-  // ─── Bottom Bar ───────────────────────────────────────────────────────────
+  // --- Bottom Bar -----------------------------------------------------------
 
   Widget _buildBottomBar() {
     return Container(
@@ -879,7 +880,7 @@ class _CreateBulkOrderScreenState extends State<CreateBulkOrderScreen> {
                   shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(10)),
                 ),
-                child: const Text('Back',
+                child: const TextLocalized('Back',
                     style: TextStyle(
                         fontSize: 15, color: Color(0xFF374151))),
               ),
@@ -908,7 +909,7 @@ class _CreateBulkOrderScreenState extends State<CreateBulkOrderScreen> {
                       child: CircularProgressIndicator(
                           strokeWidth: 2, color: Colors.white),
                     )
-                  : Text(
+                  : TextLocalized(
                       _step == 0
                           ? 'Next: Choose Supplier'
                           : _step == 1
@@ -924,7 +925,7 @@ class _CreateBulkOrderScreenState extends State<CreateBulkOrderScreen> {
     );
   }
 
-  // ─── Helpers ──────────────────────────────────────────────────────────────
+  // --- Helpers --------------------------------------------------------------
 
   String _fmtDate(DateTime dt) =>
       '${dt.year}-${dt.month.toString().padLeft(2, '0')}-${dt.day.toString().padLeft(2, '0')}';

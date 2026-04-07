@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart' as firebase_auth;
 import '../../services/farmer_service.dart';
+import 'package:tra_fpcl_app/widgets/text_localized.dart';
 
 /// Screen for RAE to view registered farmers and add new ones
 class FarmerListScreen extends StatefulWidget {
@@ -53,7 +54,7 @@ class _FarmerListScreenState extends State<FarmerListScreen> {
                       Expanded(
                         child: farmers.isEmpty
                             ? Center(
-                                child: Text('No farmers match "$_search"',
+                                child: TextLocalized('No farmers match "$_search"',
                                     style: TextStyle(
                                         color: Colors.grey[500],
                                         fontSize: 14)))
@@ -77,13 +78,13 @@ class _FarmerListScreenState extends State<FarmerListScreen> {
         onPressed: () => _showAddEditDialog(null),
         backgroundColor: _green,
         icon: const Icon(Icons.person_add, color: Colors.white),
-        label: const Text('Register Farmer',
+        label: const TextLocalized('Register Farmer',
             style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
       ),
     );
   }
 
-  // ── Header ──
+  // -- Header --
 
   Widget _buildHeader() {
     return Container(
@@ -100,13 +101,13 @@ class _FarmerListScreenState extends State<FarmerListScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text('My Farmers',
+                TextLocalized('My Farmers',
                     style: TextStyle(
                         color: Colors.white,
                         fontSize: 20,
                         fontWeight: FontWeight.bold)),
                 SizedBox(height: 2),
-                Text('Manage registered farmers',
+                TextLocalized('Manage registered farmers',
                     style: TextStyle(color: Colors.white70, fontSize: 13)),
               ],
             ),
@@ -116,7 +117,7 @@ class _FarmerListScreenState extends State<FarmerListScreen> {
     );
   }
 
-  // ── Stats Row ──
+  // -- Stats Row --
 
   Widget _buildStatsRow(List<Farmer> farmers) {
     final villages = farmers.map((f) => f.village).toSet().length;
@@ -155,10 +156,10 @@ class _FarmerListScreenState extends State<FarmerListScreen> {
           children: [
             Icon(icon, color: color, size: 20),
             const SizedBox(height: 4),
-            Text(value,
+            TextLocalized(value,
                 style:
                     const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-            Text(label,
+            TextLocalized(label,
                 style: TextStyle(fontSize: 11, color: Colors.grey[600])),
           ],
         ),
@@ -166,7 +167,7 @@ class _FarmerListScreenState extends State<FarmerListScreen> {
     );
   }
 
-  // ── Search ──
+  // -- Search --
 
   Widget _buildSearchBar() {
     return Padding(
@@ -188,7 +189,7 @@ class _FarmerListScreenState extends State<FarmerListScreen> {
     );
   }
 
-  // ── Farmer Card ──
+  // -- Farmer Card --
 
   Widget _buildFarmerCard(Farmer farmer) {
     return Container(
@@ -213,7 +214,7 @@ class _FarmerListScreenState extends State<FarmerListScreen> {
               CircleAvatar(
                 radius: 22,
                 backgroundColor: _green.withOpacity(0.12),
-                child: Text(
+                child: TextLocalized(
                   farmer.name.isNotEmpty ? farmer.name[0].toUpperCase() : '?',
                   style: TextStyle(
                       color: _green,
@@ -226,7 +227,7 @@ class _FarmerListScreenState extends State<FarmerListScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(farmer.name,
+                    TextLocalized(farmer.name,
                         style: const TextStyle(
                             fontSize: 16, fontWeight: FontWeight.bold)),
                     const SizedBox(height: 2),
@@ -235,7 +236,7 @@ class _FarmerListScreenState extends State<FarmerListScreen> {
                         Icon(Icons.location_on,
                             size: 13, color: Colors.grey[500]),
                         const SizedBox(width: 4),
-                        Text(farmer.village.isNotEmpty
+                        TextLocalized(farmer.village.isNotEmpty
                                 ? farmer.village
                                 : 'No village',
                             style: TextStyle(
@@ -252,10 +253,10 @@ class _FarmerListScreenState extends State<FarmerListScreen> {
                   if (action == 'delete') _confirmDelete(farmer);
                 },
                 itemBuilder: (_) => const [
-                  PopupMenuItem(value: 'edit', child: Text('Edit')),
+                  PopupMenuItem(value: 'edit', child: TextLocalized('Edit')),
                   PopupMenuItem(
                       value: 'delete',
-                      child: Text('Delete',
+                      child: TextLocalized('Delete',
                           style: TextStyle(color: Colors.red))),
                 ],
               ),
@@ -294,14 +295,14 @@ class _FarmerListScreenState extends State<FarmerListScreen> {
         children: [
           Icon(icon, size: 14, color: Colors.grey[600]),
           const SizedBox(width: 6),
-          Text(text,
+          TextLocalized(text,
               style: TextStyle(fontSize: 12, color: Colors.grey[700])),
         ],
       ),
     );
   }
 
-  // ── Empty State ──
+  // -- Empty State --
 
   Widget _buildEmptyState() {
     return Center(
@@ -310,17 +311,17 @@ class _FarmerListScreenState extends State<FarmerListScreen> {
         children: [
           Icon(Icons.people_outline, size: 64, color: Colors.grey[300]),
           const SizedBox(height: 16),
-          Text('No farmers registered yet',
+          TextLocalized('No farmers registered yet',
               style: TextStyle(fontSize: 16, color: Colors.grey[500])),
           const SizedBox(height: 8),
-          Text('Tap the button below to register your first farmer',
+          TextLocalized('Tap the button below to register your first farmer',
               style: TextStyle(fontSize: 13, color: Colors.grey[400])),
         ],
       ),
     );
   }
 
-  // ── Add / Edit Dialog ──
+  // -- Add / Edit Dialog --
 
   void _showAddEditDialog(Farmer? existing) {
     final isEdit = existing != null;
@@ -377,7 +378,7 @@ class _FarmerListScreenState extends State<FarmerListScreen> {
                         ),
                       ),
                       const SizedBox(height: 16),
-                      Text(
+                      TextLocalized(
                         isEdit ? 'Edit Farmer' : 'Register New Farmer',
                         style: const TextStyle(
                             fontSize: 20, fontWeight: FontWeight.bold),
@@ -422,7 +423,7 @@ class _FarmerListScreenState extends State<FarmerListScreen> {
                       Row(
                         mainAxisAlignment: MainAxisAlignment.spaceBetween,
                         children: [
-                          const Text(
+                          const TextLocalized(
                             'Crops & Land Area',
                             style: TextStyle(
                                 fontSize: 16, fontWeight: FontWeight.bold),
@@ -437,7 +438,7 @@ class _FarmerListScreenState extends State<FarmerListScreen> {
                               });
                             },
                             icon: const Icon(Icons.add_circle_outline, size: 18),
-                            label: const Text('Add Crop'),
+                            label: const TextLocalized('Add Crop'),
                             style: TextButton.styleFrom(
                               foregroundColor: _green,
                             ),
@@ -569,7 +570,7 @@ class _FarmerListScreenState extends State<FarmerListScreen> {
                                     if (mounted) {
                                       ScaffoldMessenger.of(context)
                                           .showSnackBar(SnackBar(
-                                        content: Text(isEdit
+                                        content: TextLocalized(isEdit
                                             ? 'Farmer updated'
                                             : 'Farmer registered successfully'),
                                         backgroundColor: _green,
@@ -580,7 +581,7 @@ class _FarmerListScreenState extends State<FarmerListScreen> {
                                     if (mounted) {
                                       ScaffoldMessenger.of(context)
                                           .showSnackBar(SnackBar(
-                                        content: Text('Error: $e'),
+                                        content: TextLocalized('Error: $e'),
                                         backgroundColor: Colors.red,
                                       ));
                                     }
@@ -597,7 +598,7 @@ class _FarmerListScreenState extends State<FarmerListScreen> {
                                   height: 22,
                                   child: CircularProgressIndicator(
                                       strokeWidth: 2, color: Colors.white))
-                              : Text(
+                              : TextLocalized(
                                   isEdit ? 'Save Changes' : 'Register Farmer',
                                   style: const TextStyle(
                                       fontSize: 16,
@@ -617,18 +618,18 @@ class _FarmerListScreenState extends State<FarmerListScreen> {
     );
   }
 
-  // ── Delete Confirmation ──
+  // -- Delete Confirmation --
 
   void _confirmDelete(Farmer farmer) {
     showDialog(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Delete Farmer'),
-        content: Text('Remove ${farmer.name} from your registered farmers?'),
+        title: const TextLocalized('Delete Farmer'),
+        content: TextLocalized('Remove ${farmer.name} from your registered farmers?'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx),
-            child: const Text('Cancel'),
+            child: const TextLocalized('Cancel'),
           ),
           TextButton(
             onPressed: () async {
@@ -637,18 +638,18 @@ class _FarmerListScreenState extends State<FarmerListScreen> {
                 await _farmerService.deleteFarmer(farmer.id);
                 if (mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(const SnackBar(
-                    content: Text('Farmer removed'),
+                    content: TextLocalized('Farmer removed'),
                     backgroundColor: Colors.red,
                   ));
                 }
               } catch (e) {
                 if (mounted) {
                   ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(content: Text('Error: $e')));
+                      SnackBar(content: TextLocalized('Error: $e')));
                 }
               }
             },
-            child: const Text('Delete', style: TextStyle(color: Colors.red)),
+            child: const TextLocalized('Delete', style: TextStyle(color: Colors.red)),
           ),
         ],
       ),

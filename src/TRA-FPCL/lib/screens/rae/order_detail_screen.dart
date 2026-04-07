@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:tra_fpcl_app/widgets/text_localized.dart';
 
 /// Full order detail screen for RAE users.
 /// Shows 4-step progress stepper, item list, supplier info, and admin notes.
@@ -132,7 +133,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     }
   }
 
-  // ─── Step index helpers ────────────────────────────────────────────────────
+  // --- Step index helpers ----------------------------------------------------
 
   int get _currentStep {
     switch (_status) {
@@ -147,7 +148,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
 
   bool _stepDone(int step) => _currentStep >= step && _currentStep >= 0;
 
-  // ─── Build ─────────────────────────────────────────────────────────────────
+  // --- Build -----------------------------------------------------------------
 
   @override
   Widget build(BuildContext context) {
@@ -169,12 +170,12 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                       children: [
                         const Icon(Icons.error_outline, size: 48, color: Colors.red),
                         const SizedBox(height: 12),
-                        Text(_error!, textAlign: TextAlign.center),
+                        TextLocalized(_error!, textAlign: TextAlign.center),
                         const SizedBox(height: 16),
                         ElevatedButton(
                           onPressed: _loadOrder,
                           style: ElevatedButton.styleFrom(backgroundColor: _green),
-                          child: const Text('Retry', style: TextStyle(color: Colors.white)),
+                          child: const TextLocalized('Retry', style: TextStyle(color: Colors.white)),
                         ),
                       ],
                     ),
@@ -212,7 +213,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     );
   }
 
-  // ─── Header ────────────────────────────────────────────────────────────────
+  // --- Header ----------------------------------------------------------------
 
   Widget _buildHeader(BuildContext context) {
     return Container(
@@ -228,7 +229,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
+                TextLocalized(
                   widget.displayId,
                   style: const TextStyle(
                       color: Colors.white,
@@ -236,7 +237,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                       fontWeight: FontWeight.bold),
                 ),
                 if (_createdAt.isNotEmpty)
-                  Text(
+                  TextLocalized(
                     'Placed on $_createdAt',
                     style: const TextStyle(color: Colors.white70, fontSize: 12),
                   ),
@@ -258,7 +259,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: Colors.white54),
       ),
-      child: Text(
+      child: TextLocalized(
         label,
         style: const TextStyle(
             color: Colors.white,
@@ -268,7 +269,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     );
   }
 
-  // ─── 4-Step Progress Stepper ──────────────────────────────────────────────
+  // --- 4-Step Progress Stepper ----------------------------------------------
 
   Widget _buildStatusStepper() {
     if (_status == 'cancelled') {
@@ -284,7 +285,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
           children: [
             Icon(Icons.cancel_outlined, color: Colors.red, size: 22),
             SizedBox(width: 8),
-            Text('This order was cancelled.',
+            TextLocalized('This order was cancelled.',
                 style: TextStyle(color: Colors.red, fontWeight: FontWeight.w600)),
           ],
         ),
@@ -331,7 +332,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text('Order Progress',
+          const TextLocalized('Order Progress',
               style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
           const SizedBox(height: 20),
           Row(
@@ -348,7 +349,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
             children: [
               for (int i = 0; i < steps.length; i++) ...[
                 Expanded(
-                  child: Text(
+                  child: TextLocalized(
                     steps[i].label,
                     textAlign: TextAlign.center,
                     style: TextStyle(
@@ -372,7 +373,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                 color: _green.withOpacity(0.08),
                 borderRadius: BorderRadius.circular(8),
               ),
-              child: Text(
+              child: TextLocalized(
                 steps[_currentStep].detail!,
                 style: const TextStyle(fontSize: 12, color: _green),
                 textAlign: TextAlign.center,
@@ -423,7 +424,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     );
   }
 
-  // ─── Items Card ────────────────────────────────────────────────────────────
+  // --- Items Card ------------------------------------------------------------
 
   Widget _buildItemsCard() {
     return Container(
@@ -445,7 +446,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
             children: [
               const Icon(Icons.inventory_2_outlined, size: 18, color: _green),
               const SizedBox(width: 8),
-              Text(
+              TextLocalized(
                 'Order Items (${_items.length})',
                 style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
               ),
@@ -453,7 +454,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
           ),
           const SizedBox(height: 12),
           if (_items.isEmpty)
-            const Text('No item details available.',
+            const TextLocalized('No item details available.',
                 style: TextStyle(color: Color(0xFF9E9E9E), fontSize: 13))
           else
             for (final item in _items) ...[
@@ -486,16 +487,16 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(name,
+              TextLocalized(name,
                   style: const TextStyle(
                       fontSize: 13, fontWeight: FontWeight.w500)),
-              Text('₹${ppu.toStringAsFixed(0)} × $qty',
+              TextLocalized('₹${ppu.toStringAsFixed(0)} × $qty',
                   style: const TextStyle(
                       fontSize: 12, color: Color(0xFF9E9E9E))),
             ],
           ),
         ),
-        Text(
+        TextLocalized(
           '₹${total.toStringAsFixed(0)}',
           style: const TextStyle(
               fontSize: 14,
@@ -506,7 +507,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     );
   }
 
-  // ─── Amount Card ───────────────────────────────────────────────────────────
+  // --- Amount Card -----------------------------------------------------------
 
   Widget _buildAmountCard() {
     return Container(
@@ -528,7 +529,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
             children: [
               Icon(Icons.receipt_outlined, size: 18, color: _green),
               SizedBox(width: 8),
-              Text('Bill Summary',
+              TextLocalized('Bill Summary',
                   style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15)),
             ],
           ),
@@ -551,11 +552,11 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     return Row(
       mainAxisAlignment: MainAxisAlignment.spaceBetween,
       children: [
-        Text(label,
+        TextLocalized(label,
             style: TextStyle(
                 fontSize: 13,
                 color: isSubtle ? const Color(0xFF9E9E9E) : const Color(0xFF212121))),
-        Text(value,
+        TextLocalized(value,
             style: TextStyle(
                 fontSize: isBold ? 16 : 13,
                 fontWeight: isBold ? FontWeight.bold : FontWeight.w500,
@@ -564,7 +565,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     );
   }
 
-  // ─── Approval Info Card ────────────────────────────────────────────────────
+  // --- Approval Info Card ----------------------------------------------------
 
   Widget _buildApprovalCard() {
     return Container(
@@ -595,21 +596,21 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                const Text('Order Approved',
+                const TextLocalized('Order Approved',
                     style: TextStyle(
                         fontWeight: FontWeight.w600,
                         fontSize: 14,
                         color: _green)),
                 if (_approvedBy != null)
-                  Text('Approved by: $_approvedBy',
+                  TextLocalized('Approved by: $_approvedBy',
                       style: const TextStyle(
                           fontSize: 12, color: Color(0xFF374151))),
                 if (_approvedAt != null)
-                  Text('Date: $_approvedAt',
+                  TextLocalized('Date: $_approvedAt',
                       style: const TextStyle(
                           fontSize: 12, color: Color(0xFF6B7280))),
                 if (_supplierName != null)
-                  Text('Assigned to: $_supplierName',
+                  TextLocalized('Assigned to: $_supplierName',
                       style: const TextStyle(
                           fontSize: 12,
                           color: Color(0xFF374151),
@@ -622,7 +623,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     );
   }
 
-  // ─── Dispatch/Delivery Info Card ──────────────────────────────────────────
+  // --- Dispatch/Delivery Info Card ------------------------------------------
 
   Widget _buildDispatchCard() {
     return Container(
@@ -646,7 +647,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
               Icon(Icons.local_shipping_outlined,
                   size: 18, color: Color(0xFF1565C0)),
               SizedBox(width: 8),
-              Text('Dispatch Details',
+              TextLocalized('Dispatch Details',
                   style: TextStyle(
                       fontWeight: FontWeight.bold,
                       fontSize: 15,
@@ -672,11 +673,11 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
         children: [
           Icon(icon, size: 16, color: const Color(0xFF6B7280)),
           const SizedBox(width: 8),
-          Text('$label: ',
+          TextLocalized('$label: ',
               style: const TextStyle(
                   fontSize: 13, color: Color(0xFF6B7280))),
           Expanded(
-            child: Text(value,
+            child: TextLocalized(value,
                 style: const TextStyle(
                     fontSize: 13,
                     fontWeight: FontWeight.w500,
@@ -687,7 +688,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     );
   }
 
-  // ─── Helpers ──────────────────────────────────────────────────────────────
+  // --- Helpers --------------------------------------------------------------
 
   String _statusLabel(String status) {
     switch (status) {

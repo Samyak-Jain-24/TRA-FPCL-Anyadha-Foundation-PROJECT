@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
+import 'package:provider/provider.dart';
 import 'package:tra_fpcl_app/services/auth_service.dart';
+import 'package:tra_fpcl_app/l10n/app_localizations.dart';
+import 'package:tra_fpcl_app/services/language_service.dart';
 import 'otp_verification_screen.dart';
+import 'package:tra_fpcl_app/widgets/text_localized.dart';
 
 class PhoneLoginScreen extends StatefulWidget {
   const PhoneLoginScreen({super.key});
@@ -11,7 +15,6 @@ class PhoneLoginScreen extends StatefulWidget {
 }
 
 class _PhoneLoginScreenState extends State<PhoneLoginScreen> {
-  static const _green = Color(0xFF2E7D32);
   static const _greenLight = Color(0xFFE8F5E9);
   static const _greenButton = Color(0xFF43A047);
 
@@ -23,16 +26,16 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen> {
   bool _isLoading = false;
 
   // Display label → internal role code
-  static const _roleMap = {
-    'RAE (Rural Agripreneur Executive)': 'RAE',
-    'SME / District Advisor': 'SME',
-    'Input Supplier': 'SUPPLIER',
-    'Delivery Partner': 'DELIVERY_PARTNER',
-  };
+  Map<String, String> _roleMap(AppLocalizations loc) => {
+        loc.t('roleRAE'): 'RAE',
+        loc.t('roleSME'): 'SME',
+        loc.t('roleSupplier'): 'SUPPLIER',
+        loc.t('roleDeliveryPartner'): 'DELIVERY_PARTNER',
+      };
 
-  static Color _roleColor(String label) {
-    if (label.startsWith('RAE')) return const Color(0xFF2E7D32);
-    if (label.startsWith('Delivery')) return const Color(0xFFE65100);
+  static Color _roleColor(String roleCode) {
+    if (roleCode == 'RAE') return const Color(0xFF2E7D32);
+    if (roleCode == 'DELIVERY_PARTNER') return const Color(0xFFE65100);
     return const Color(0xFF6A1B9A);
   }
 
@@ -65,7 +68,7 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error: ${e.toString()}'), backgroundColor: Colors.red),
+          SnackBar(content: TextLocalized(e.toString()), backgroundColor: Colors.red),
         );
       }
     } finally {
@@ -75,6 +78,10 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final loc = AppLocalizations.of(context);
+    final languageService = context.watch<LanguageService>();
+    final roleMap = _roleMap(loc);
+
     return Scaffold(
       backgroundColor: _greenLight,
       body: SafeArea(
@@ -82,6 +89,39 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen> {
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 32),
           child: Column(
             children: [
+              Align(
+                alignment: Alignment.centerRight,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 10),
+                  decoration: BoxDecoration(
+                    color: Colors.white,
+                    borderRadius: BorderRadius.circular(10),
+                    border: Border.all(color: const Color(0xFFDFE6DD)),
+                  ),
+                  child: DropdownButtonHideUnderline(
+                    child: DropdownButton<String>(
+                      value: languageService.locale.languageCode,
+                      onChanged: (code) {
+                        if (code != null) {
+                          languageService.setLanguage(code);
+                        }
+                      },
+                      items: [
+                        DropdownMenuItem(
+                          value: 'en',
+                          child: TextLocalized(loc.t('english')),
+                        ),
+                        DropdownMenuItem(
+                          value: 'te',
+                          child: TextLocalized(loc.t('telugu')),
+                        ),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+              const SizedBox(height: 12),
+
               // Phone icon circle
               Container(
                 width: 70,
@@ -93,8 +133,8 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen> {
                 child: const Icon(Icons.phone, color: Colors.white, size: 36),
               ),
               const SizedBox(height: 18),
-              const Text(
-                'Welcome Back',
+              TextLocalized(
+                loc.t('welcomeBack'),
                 style: TextStyle(
                   fontSize: 26,
                   fontWeight: FontWeight.bold,
@@ -102,8 +142,8 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen> {
                 ),
               ),
               const SizedBox(height: 4),
-              const Text(
-                'Login to continue',
+              TextLocalized(
+                loc.t('loginToContinue'),
                 style: TextStyle(fontSize: 14, color: Color(0xFF43A047)),
               ),
               const SizedBox(height: 28),
@@ -128,8 +168,8 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen> {
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
                       // Role label
-                      const Text(
-                        'Select Your Role *',
+                      TextLocalized(
+                        loc.t('selectYourRole'),
                         style: TextStyle(
                           fontSize: 15,
                           fontWeight: FontWeight.w700,
@@ -139,7 +179,7 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen> {
                       const SizedBox(height: 10),
 
                       // Role list
-                      ..._roleMap.entries.map((entry) {
+                      ...roleMap.entries.map((entry) {
                         final label = entry.key;
                         final code = entry.value;
                         final selected = _selectedRole == code;
@@ -152,12 +192,12 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen> {
                             decoration: BoxDecoration(
                               border: Border.all(
                                 color: selected
-                                    ? _roleColor(label)
+                                    ? _roleColor(code)
                                     : const Color(0xFFE0E0E0),
                               ),
                               borderRadius: BorderRadius.circular(10),
                               color: selected
-                                  ? _roleColor(label).withOpacity(0.04)
+                                  ? _roleColor(code).withOpacity(0.04)
                                   : Colors.white,
                             ),
                             child: Row(
@@ -168,19 +208,19 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen> {
                                       : Icons.radio_button_unchecked,
                                   size: 18,
                                   color: selected
-                                      ? _roleColor(label)
+                                    ? _roleColor(code)
                                       : Colors.grey,
                                 ),
                                 const SizedBox(width: 10),
                                 Flexible(
-                                  child: Text(
+                                  child: TextLocalized(
                                     label,
                                     style: TextStyle(
                                       fontSize: 14,
                                       fontWeight: selected
                                           ? FontWeight.w600
                                           : FontWeight.w400,
-                                      color: _roleColor(label),
+                                      color: _roleColor(code),
                                     ),
                                     overflow: TextOverflow.ellipsis,
                                   ),
@@ -192,8 +232,8 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen> {
                       }),
 
                       const SizedBox(height: 14),
-                      Text(
-                        'Mobile Number *',
+                      TextLocalized(
+                        loc.t('mobileNumber'),
                         style: const TextStyle(
                           fontSize: 14,
                           fontWeight: FontWeight.w600,
@@ -209,7 +249,7 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen> {
                           LengthLimitingTextInputFormatter(10),
                         ],
                         decoration: InputDecoration(
-                          hintText: 'Enter 10 digit mobile number',
+                          hintText: loc.t('enter10DigitMobile'),
                           hintStyle: const TextStyle(color: Color(0xFFBDBDBD)),
                           filled: true,
                           fillColor: const Color(0xFFF5F5F5),
@@ -222,10 +262,10 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen> {
                         ),
                         validator: (value) {
                           if (value == null || value.isEmpty) {
-                            return 'Please enter your mobile number';
+                            return loc.t('pleaseEnterMobile');
                           }
                           if (value.length != 10) {
-                            return 'Mobile number must be 10 digits';
+                            return loc.t('mobileMustBe10Digits');
                           }
                           return null;
                         },
@@ -253,11 +293,11 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen> {
                                   child: CircularProgressIndicator(
                                       strokeWidth: 2, color: Colors.white),
                                 )
-                              : const Row(
+                              : Row(
                                   mainAxisAlignment: MainAxisAlignment.center,
                                   children: [
-                                    Text(
-                                      'Send OTP',
+                                    TextLocalized(
+                                      loc.t('sendOtp'),
                                       style: TextStyle(
                                         fontSize: 16,
                                         fontWeight: FontWeight.w600,
@@ -270,11 +310,11 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen> {
                         ),
                       ),
                       const SizedBox(height: 14),
-                      const Center(
-                        child: Text(
-                          'You will receive an OTP on your registered mobile number',
+                      Center(
+                        child: TextLocalized(
+                          loc.t('otpInfo'),
                           textAlign: TextAlign.center,
-                          style: TextStyle(
+                          style: const TextStyle(
                             fontSize: 12,
                             color: Color(0xFF9E9E9E),
                           ),

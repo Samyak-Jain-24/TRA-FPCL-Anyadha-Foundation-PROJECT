@@ -3,6 +3,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:provider/provider.dart';
 import '../../services/cart_service.dart';
 import 'shopping_cart_screen.dart';
+import 'package:tra_fpcl_app/widgets/text_localized.dart';
 
 class ProductCatalogScreen extends StatefulWidget {
   const ProductCatalogScreen({super.key});
@@ -42,7 +43,7 @@ class _ProductCatalogScreenState extends State<ProductCatalogScreen> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Error loading products: $e'),
+            content: TextLocalized('Error loading products: $e'),
             backgroundColor: Colors.red,
           ),
         );
@@ -95,7 +96,7 @@ class _ProductCatalogScreenState extends State<ProductCatalogScreen> {
                               Icon(Icons.inventory_2_outlined,
                                   size: 80, color: Colors.grey[400]),
                               const SizedBox(height: 16),
-                              Text('No products found',
+                              TextLocalized('No products found',
                                   style: TextStyle(
                                       fontSize: 18,
                                       color: Colors.grey[600])),
@@ -134,7 +135,7 @@ class _ProductCatalogScreenState extends State<ProductCatalogScreen> {
                   onPressed: () => Navigator.pop(context),
                 ),
                 const Expanded(
-                  child: Text(
+                  child: TextLocalized(
                     'Product Catalog',
                     style: TextStyle(
                         color: Colors.white,
@@ -161,7 +162,7 @@ class _ProductCatalogScreenState extends State<ProductCatalogScreen> {
                           padding: const EdgeInsets.all(3),
                           decoration: const BoxDecoration(
                               color: Colors.red, shape: BoxShape.circle),
-                          child: Text(
+                          child: TextLocalized(
                             '${cartService.itemCount}',
                             style: const TextStyle(
                                 color: Colors.white,
@@ -216,7 +217,7 @@ class _ProductCatalogScreenState extends State<ProductCatalogScreen> {
                 value: _selectedCategory,
                 isDense: true,
                 items: _categories
-                    .map((c) => DropdownMenuItem(value: c, child: Text(c)))
+                    .map((c) => DropdownMenuItem(value: c, child: TextLocalized(c)))
                     .toList(),
                 onChanged: (v) =>
                     setState(() => _selectedCategory = v ?? 'All'),
@@ -290,23 +291,23 @@ class _ProductCatalogScreenState extends State<ProductCatalogScreen> {
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(name,
+                    TextLocalized(name,
                         style: const TextStyle(
                             fontSize: 15,
                             fontWeight: FontWeight.bold)),
                     const SizedBox(height: 2),
-                    Text(category,
+                    TextLocalized(category,
                         style: const TextStyle(
                             fontSize: 12, color: Color(0xFF9E9E9E))),
                     const SizedBox(height: 6),
                     Row(
                       children: [
-                        Text('₹${price.toStringAsFixed(0)}',
+                        TextLocalized('₹${price.toStringAsFixed(0)}',
                             style: const TextStyle(
                                 fontSize: 18,
                                 fontWeight: FontWeight.bold,
                                 color: _green)),
-                        Text(' / $unit',
+                        TextLocalized(' / $unit',
                             style: const TextStyle(
                                 fontSize: 12,
                                 color: Color(0xFF9E9E9E))),
@@ -325,7 +326,7 @@ class _ProductCatalogScreenState extends State<ProductCatalogScreen> {
                       : const Color(0xFF9E9E9E),
                   borderRadius: BorderRadius.circular(20),
                 ),
-                child: Text(
+                child: TextLocalized(
                   isInStock ? 'Available' : 'Out of Stock',
                   style: const TextStyle(
                       color: Colors.white,
@@ -343,7 +344,7 @@ class _ProductCatalogScreenState extends State<ProductCatalogScreen> {
                   const Icon(Icons.store_outlined,
                       size: 13, color: Color(0xFF9E9E9E)),
                   const SizedBox(width: 4),
-                  Text(supplier,
+                  TextLocalized(supplier,
                       style: const TextStyle(
                           fontSize: 12, color: Color(0xFF666666))),
                   const Spacer(),
@@ -354,7 +355,7 @@ class _ProductCatalogScreenState extends State<ProductCatalogScreen> {
                       color: const Color(0xFFE8F5E9),
                       borderRadius: BorderRadius.circular(4),
                     ),
-                    child: const Text('Certified',
+                    child: const TextLocalized('Certified',
                         style: TextStyle(
                             fontSize: 10,
                             color: _green,
@@ -381,7 +382,7 @@ class _ProductCatalogScreenState extends State<ProductCatalogScreen> {
                           color: _green.withOpacity(0.1),
                           borderRadius: BorderRadius.circular(8),
                         ),
-                        child: Text(
+                        child: TextLocalized(
                           '$quantityInCart in cart',
                           style: const TextStyle(
                               fontWeight: FontWeight.bold, color: _green),
@@ -412,7 +413,7 @@ class _ProductCatalogScreenState extends State<ProductCatalogScreen> {
                             );
                             ScaffoldMessenger.of(context).showSnackBar(
                               SnackBar(
-                                content: Text('$name added to cart'),
+                                content: TextLocalized('$name added to cart'),
                                 duration: const Duration(seconds: 1),
                                 behavior: SnackBarBehavior.floating,
                               ),
@@ -420,7 +421,7 @@ class _ProductCatalogScreenState extends State<ProductCatalogScreen> {
                           }
                         : null,
                     icon: const Icon(Icons.add_shopping_cart, size: 18),
-                    label: const Text('Add to Cart'),
+                    label: const TextLocalized('Add to Cart'),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: _green,
                       foregroundColor: Colors.white,

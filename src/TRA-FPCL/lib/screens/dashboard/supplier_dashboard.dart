@@ -5,6 +5,7 @@ import '../../services/auth_service.dart';
 import '../../services/fcm_sender_service.dart';
 import '../supplier/catalogue_management_screen.dart';
 import '../profile/profile_screen.dart';
+import 'package:tra_fpcl_app/widgets/text_localized.dart';
 
 /// Supplier Portal Dashboard
 ///
@@ -26,7 +27,7 @@ class _SupplierDashboardState extends State<SupplierDashboard> {
   final _service = SupplierService();
   final _firebaseUser = firebase_auth.FirebaseAuth.instance.currentUser;
 
-  // ── Colour palette ────────────────────────────────────────────────────────
+  // -- Colour palette --------------------------------------------------------
   static const _indigo = Color(0xFF4F46E5);
   static const _indigoDeep = Color(0xFF3730A3);
   static const _greenFab = Color(0xFF16A34A);
@@ -74,9 +75,9 @@ class _SupplierDashboardState extends State<SupplierDashboard> {
     );
   }
 
-  // ─────────────────────────────────────────────────────────────────────────
+  // -------------------------------------------------------------------------
   // Header
-  // ─────────────────────────────────────────────────────────────────────────
+  // -------------------------------------------------------------------------
 
   Widget _buildHeader() {
     return FutureBuilder<Map<String, String>>(
@@ -98,7 +99,7 @@ class _SupplierDashboardState extends State<SupplierDashboard> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
+              const TextLocalized(
                 'Supplier Portal',
                 style: TextStyle(
                   color: Colors.white,
@@ -107,7 +108,7 @@ class _SupplierDashboardState extends State<SupplierDashboard> {
                 ),
               ),
               const SizedBox(height: 4),
-              Text(
+              TextLocalized(
                 '$name - Supplier ID: $supplierId',
                 style: const TextStyle(
                   color: Colors.white70,
@@ -121,9 +122,9 @@ class _SupplierDashboardState extends State<SupplierDashboard> {
     );
   }
 
-  // ─────────────────────────────────────────────────────────────────────────
+  // -------------------------------------------------------------------------
   // Stat Cards
-  // ─────────────────────────────────────────────────────────────────────────
+  // -------------------------------------------------------------------------
 
   Widget _buildStatCards() {
     return FutureBuilder<SupplierStats>(
@@ -207,7 +208,7 @@ class _SupplierDashboardState extends State<SupplierDashboard> {
             child: Icon(icon, color: iconColor, size: 22),
           ),
           const Spacer(),
-          Text(
+          TextLocalized(
             value,
             style: const TextStyle(
               fontSize: 28,
@@ -215,7 +216,7 @@ class _SupplierDashboardState extends State<SupplierDashboard> {
               color: Color(0xFF111827),
             ),
           ),
-          Text(
+          TextLocalized(
             label,
             style: const TextStyle(fontSize: 13, color: Color(0xFF6B7280)),
           ),
@@ -224,9 +225,9 @@ class _SupplierDashboardState extends State<SupplierDashboard> {
     );
   }
 
-  // ─────────────────────────────────────────────────────────────────────────
+  // -------------------------------------------------------------------------
   // Quick Actions
-  // ─────────────────────────────────────────────────────────────────────────
+  // -------------------------------------------------------------------------
 
   Widget _buildQuickActions(BuildContext context) {
     return Container(
@@ -249,7 +250,7 @@ class _SupplierDashboardState extends State<SupplierDashboard> {
             children: [
               Icon(Icons.inventory_2_outlined, size: 20, color: Color(0xFF374151)),
               SizedBox(width: 8),
-              Text(
+              TextLocalized(
                 'Quick Actions',
                 style: TextStyle(
                   fontSize: 16,
@@ -271,7 +272,7 @@ class _SupplierDashboardState extends State<SupplierDashboard> {
                     ),
                   ),
                   icon: const Icon(Icons.inventory_2_outlined, size: 18),
-                  label: const Text('Manage Catalogue'),
+                  label: const TextLocalized('Manage Catalogue'),
                   style: ElevatedButton.styleFrom(
                     backgroundColor: _indigo,
                     foregroundColor: Colors.white,
@@ -286,10 +287,10 @@ class _SupplierDashboardState extends State<SupplierDashboard> {
               Expanded(
                 child: OutlinedButton.icon(
                   onPressed: () => ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('Reports – Coming Soon')),
+                    const SnackBar(content: TextLocalized('Reports – Coming Soon')),
                   ),
                   icon: const Icon(Icons.description_outlined, size: 18),
-                  label: const Text('View Reports'),
+                  label: const TextLocalized('View Reports'),
                   style: OutlinedButton.styleFrom(
                     foregroundColor: const Color(0xFF374151),
                     padding: const EdgeInsets.symmetric(vertical: 12),
@@ -307,9 +308,9 @@ class _SupplierDashboardState extends State<SupplierDashboard> {
     );
   }
 
-  // ─────────────────────────────────────────────────────────────────────────
+  // -------------------------------------------------------------------------
   // Bulk Purchase Orders
-  // ─────────────────────────────────────────────────────────────────────────
+  // -------------------------------------------------------------------------
 
   Widget _buildBulkOrdersSection() {
     return Column(
@@ -319,7 +320,7 @@ class _SupplierDashboardState extends State<SupplierDashboard> {
           children: [
             const Icon(Icons.description_outlined, size: 20, color: Color(0xFF374151)),
             const SizedBox(width: 8),
-            const Text(
+            const TextLocalized(
               'Bulk Purchase Orders',
               style: TextStyle(
                 fontSize: 16,
@@ -334,7 +335,7 @@ class _SupplierDashboardState extends State<SupplierDashboard> {
                 color: _blueBadge,
                 borderRadius: BorderRadius.circular(20),
               ),
-              child: const Text(
+              child: const TextLocalized(
                 'Consolidated POs',
                 style: TextStyle(color: Colors.white, fontSize: 11, fontWeight: FontWeight.w600),
               ),
@@ -385,7 +386,7 @@ class _SupplierDashboardState extends State<SupplierDashboard> {
       ),
       child: Column(
         children: [
-          // ── PO Header ──────────────────────────────────────────────
+          // -- PO Header ----------------------------------------------
           InkWell(
             onTap: () => setState(() {
               if (isExpanded) {
@@ -403,7 +404,7 @@ class _SupplierDashboardState extends State<SupplierDashboard> {
                   Row(
                     children: [
                       Expanded(
-                        child: Text(
+                        child: TextLocalized(
                           po.bulkPoId,
                           style: const TextStyle(
                             fontSize: 16,
@@ -416,7 +417,7 @@ class _SupplierDashboardState extends State<SupplierDashboard> {
                     ],
                   ),
                   const SizedBox(height: 4),
-                  Text(
+                  TextLocalized(
                     '${po.district} • ${_fmtDate(po.date)}',
                     style: const TextStyle(fontSize: 13, color: Color(0xFF6B7280)),
                   ),
@@ -452,14 +453,14 @@ class _SupplierDashboardState extends State<SupplierDashboard> {
             ),
           ),
 
-          // ── Expanded: Individual RAE Orders ───────────────────────
+          // -- Expanded: Individual RAE Orders -----------------------
           if (isExpanded) ...[
             const Divider(height: 1, color: Color(0xFFE5E7EB)),
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
               child: Row(
                 children: [
-                  const Text(
+                  const TextLocalized(
                     'Individual RAE Orders',
                     style: TextStyle(
                       fontSize: 14,
@@ -474,7 +475,7 @@ class _SupplierDashboardState extends State<SupplierDashboard> {
                       border: Border.all(color: const Color(0xFFD1D5DB)),
                       borderRadius: BorderRadius.circular(12),
                     ),
-                    child: Text(
+                    child: TextLocalized(
                       '${po.raeOrders.length} Orders',
                       style: const TextStyle(fontSize: 12, color: Color(0xFF374151)),
                     ),
@@ -496,7 +497,7 @@ class _SupplierDashboardState extends State<SupplierDashboard> {
               ),
             ),
             const SizedBox(height: 12),
-            // ── Action Buttons ────────────────────────────────────
+            // -- Action Buttons ------------------------------------
             Padding(
               padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
               child: Column(
@@ -553,7 +554,7 @@ class _SupplierDashboardState extends State<SupplierDashboard> {
                 padding: const EdgeInsets.fromLTRB(16, 0, 16, 12),
                 child: Row(
                   children: [
-                    Text(
+                    TextLocalized(
                       'Individual RAE Orders',
                       style: TextStyle(
                         fontSize: 13,
@@ -567,7 +568,7 @@ class _SupplierDashboardState extends State<SupplierDashboard> {
                         border: Border.all(color: const Color(0xFFD1D5DB)),
                         borderRadius: BorderRadius.circular(10),
                       ),
-                      child: Text(
+                      child: TextLocalized(
                         '${po.raeOrders.length} Orders',
                         style: const TextStyle(fontSize: 12, color: Color(0xFF6B7280)),
                       ),
@@ -593,7 +594,7 @@ class _SupplierDashboardState extends State<SupplierDashboard> {
           Row(
             children: [
               Expanded(
-                child: Text(
+                child: TextLocalized(
                   entry.raeName,
                   style: const TextStyle(
                     fontSize: 14,
@@ -602,7 +603,7 @@ class _SupplierDashboardState extends State<SupplierDashboard> {
                   ),
                 ),
               ),
-              Text(
+              TextLocalized(
                 '₹${_fmtAmount(entry.totalAmount)}',
                 style: const TextStyle(
                   fontSize: 14,
@@ -615,18 +616,18 @@ class _SupplierDashboardState extends State<SupplierDashboard> {
           const SizedBox(height: 2),
           Row(
             children: [
-              Text(
+              TextLocalized(
                 '${entry.raeCode} • ${entry.village}',
                 style: const TextStyle(fontSize: 12, color: Color(0xFF6B7280)),
               ),
               const Spacer(),
-              Text(
+              TextLocalized(
                 '${entry.itemCount} items',
                 style: const TextStyle(fontSize: 12, color: Color(0xFF6B7280)),
               ),
             ],
           ),
-          Text(
+          TextLocalized(
             'Order: ${entry.orderId}',
             style: const TextStyle(fontSize: 12, color: Color(0xFF6B7280)),
           ),
@@ -638,7 +639,7 @@ class _SupplierDashboardState extends State<SupplierDashboard> {
                 color: const Color(0xFF16A34A),
                 borderRadius: BorderRadius.circular(6),
               ),
-              child: const Text(
+              child: const TextLocalized(
                 'Invoice Generated',
                 style: TextStyle(
                   color: Colors.white,
@@ -654,12 +655,12 @@ class _SupplierDashboardState extends State<SupplierDashboard> {
               padding: const EdgeInsets.only(top: 2),
               child: Row(
                 children: [
-                  Text(
+                  TextLocalized(
                     '• ${item.productName}',
                     style: const TextStyle(fontSize: 12, color: Color(0xFF374151)),
                   ),
                   const Spacer(),
-                  Text(
+                  TextLocalized(
                     '${item.quantity} ${item.unit}',
                     style: const TextStyle(fontSize: 12, color: Color(0xFF6B7280)),
                   ),
@@ -672,9 +673,9 @@ class _SupplierDashboardState extends State<SupplierDashboard> {
     );
   }
 
-  // ─────────────────────────────────────────────────────────────────────────
+  // -------------------------------------------------------------------------
   // Performance Summary
-  // ─────────────────────────────────────────────────────────────────────────
+  // -------------------------------------------------------------------------
 
   Widget _buildPerformanceSummary() {
     return FutureBuilder<SupplierPerformance>(
@@ -704,7 +705,7 @@ class _SupplierDashboardState extends State<SupplierDashboard> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              const Text(
+              const TextLocalized(
                 'Performance Summary',
                 style: TextStyle(
                   fontSize: 16,
@@ -740,12 +741,12 @@ class _SupplierDashboardState extends State<SupplierDashboard> {
       padding: const EdgeInsets.symmetric(vertical: 10),
       child: Row(
         children: [
-          Text(
+          TextLocalized(
             label,
             style: const TextStyle(fontSize: 14, color: Color(0xFF6B7280)),
           ),
           const Spacer(),
-          Text(
+          TextLocalized(
             value,
             style: TextStyle(
               fontSize: 14,
@@ -761,9 +762,9 @@ class _SupplierDashboardState extends State<SupplierDashboard> {
   Widget _divider() =>
       const Divider(height: 1, color: Color(0xFFF3F4F6));
 
-  // ─────────────────────────────────────────────────────────────────────────
+  // -------------------------------------------------------------------------
   // FAB
-  // ─────────────────────────────────────────────────────────────────────────
+  // -------------------------------------------------------------------------
 
   Widget _buildFab(BuildContext context) {
     return FloatingActionButton(
@@ -796,7 +797,7 @@ class _SupplierDashboardState extends State<SupplierDashboard> {
             const SizedBox(height: 16),
             ListTile(
               leading: const Icon(Icons.inventory_2_outlined),
-              title: const Text('Manage Catalogue'),
+              title: const TextLocalized('Manage Catalogue'),
               onTap: () {
                 Navigator.pop(context);
                 Navigator.push(
@@ -809,17 +810,17 @@ class _SupplierDashboardState extends State<SupplierDashboard> {
             ),
             ListTile(
               leading: const Icon(Icons.description_outlined),
-              title: const Text('View Reports'),
+              title: const TextLocalized('View Reports'),
               onTap: () {
                 Navigator.pop(context);
                 ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Reports – Coming Soon')),
+                  const SnackBar(content: TextLocalized('Reports – Coming Soon')),
                 );
               },
             ),
             ListTile(
               leading: const Icon(Icons.manage_accounts_outlined),
-              title: const Text('My Profile'),
+              title: const TextLocalized('My Profile'),
               onTap: () {
                 Navigator.pop(context);
                 Navigator.push(
@@ -833,7 +834,7 @@ class _SupplierDashboardState extends State<SupplierDashboard> {
             ListTile(
               leading: const Icon(Icons.logout, color: Colors.red),
               title:
-                  const Text('Sign Out', style: TextStyle(color: Colors.red)),
+                  const TextLocalized('Sign Out', style: TextStyle(color: Colors.red)),
               onTap: () async {
                 Navigator.pop(context);
                 await AuthService().signOut();
@@ -846,9 +847,9 @@ class _SupplierDashboardState extends State<SupplierDashboard> {
     );
   }
 
-  // ─────────────────────────────────────────────────────────────────────────
+  // -------------------------------------------------------------------------
   // Dialogs
-  // ─────────────────────────────────────────────────────────────────────────
+  // -------------------------------------------------------------------------
 
   void _handleGenerateInvoices(BulkPurchaseOrder po) async {
     final orderIds = po.raeOrders.map((e) => e.orderUuid).toList();
@@ -857,7 +858,7 @@ class _SupplierDashboardState extends State<SupplierDashboard> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: Text('Invoices generated for ${po.raeOrders.length} RAEs'),
+            content: TextLocalized('Invoices generated for ${po.raeOrders.length} RAEs'),
             backgroundColor: _greenAccent,
           ),
         );
@@ -866,54 +867,7 @@ class _SupplierDashboardState extends State<SupplierDashboard> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red),
-        );
-      }
-    }
-  }
-
-  void _handleMarkDelivered(BulkPurchaseOrder po) async {
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (_) => AlertDialog(
-        title: const Text('Mark as Delivered'),
-        content: Text(
-            'Confirm delivery of ${po.bulkPoId} to ${po.district}?\n'
-            '${po.raeOrders.length} RAE order(s) will be marked as delivered.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const Text('Cancel'),
-          ),
-          ElevatedButton(
-            onPressed: () => Navigator.pop(context, true),
-            style: ElevatedButton.styleFrom(
-                backgroundColor: _greenAccent, foregroundColor: Colors.white),
-            child: const Text('Confirm Delivery'),
-          ),
-        ],
-      ),
-    );
-    if (confirmed != true) return;
-
-    try {
-      for (final raeOrder in po.raeOrders) {
-        await _service.markDelivered(raeOrder.orderUuid);
-      }
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-                '${po.bulkPoId} marked as delivered!'),
-            backgroundColor: _greenAccent,
-          ),
-        );
-        setState(() {});
-      }
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error: $e'), backgroundColor: Colors.red),
+          SnackBar(content: TextLocalized('Error: $e'), backgroundColor: Colors.red),
         );
       }
     }
@@ -923,8 +877,8 @@ class _SupplierDashboardState extends State<SupplierDashboard> {
     showDialog(
       context: context,
       builder: (_) => AlertDialog(
-        title: const Text('Delivery Confirmation via OTP'),
-        content: const Text(
+        title: const TextLocalized('Delivery Confirmation via OTP'),
+        content: const TextLocalized(
           'This order is already dispatched with a delivery OTP. '
           'Final delivery confirmation must be completed by the Delivery Partner '
           'using OTP shared by the RAE in the Delivery Partner portal.',
@@ -932,7 +886,7 @@ class _SupplierDashboardState extends State<SupplierDashboard> {
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('OK'),
+            child: const TextLocalized('OK'),
           ),
         ],
       ),
@@ -948,12 +902,12 @@ class _SupplierDashboardState extends State<SupplierDashboard> {
       context: context,
       builder: (ctx) => StatefulBuilder(
         builder: (ctx, setDialogState) => AlertDialog(
-          title: const Text('Report Stock Unavailable'),
+          title: const TextLocalized('Report Stock Unavailable'),
           content: Column(
             mainAxisSize: MainAxisSize.min,
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Text(
+              TextLocalized(
                 'Notify FPCL Admin to reassign ${po.raeOrders.length} order(s) from ${po.bulkPoId} to another supplier.',
               ),
               const SizedBox(height: 12),
@@ -972,7 +926,7 @@ class _SupplierDashboardState extends State<SupplierDashboard> {
           actions: [
             TextButton(
               onPressed: isSubmitting ? null : () => Navigator.pop(ctx),
-              child: const Text('Cancel'),
+              child: const TextLocalized('Cancel'),
             ),
             ElevatedButton(
               onPressed: isSubmitting
@@ -982,7 +936,7 @@ class _SupplierDashboardState extends State<SupplierDashboard> {
                       if (reason.isEmpty) {
                         ScaffoldMessenger.of(context).showSnackBar(
                           const SnackBar(
-                            content: Text('Please enter the stock unavailability reason.'),
+                            content: TextLocalized('Please enter the stock unavailability reason.'),
                             backgroundColor: Colors.red,
                           ),
                         );
@@ -1006,7 +960,7 @@ class _SupplierDashboardState extends State<SupplierDashboard> {
                         Navigator.pop(ctx);
                         ScaffoldMessenger.of(context).showSnackBar(
                           const SnackBar(
-                            content: Text(
+                            content: TextLocalized(
                                 'Reported to Admin. Orders moved back for reassignment.'),
                             backgroundColor: Color(0xFFD97706),
                           ),
@@ -1017,7 +971,7 @@ class _SupplierDashboardState extends State<SupplierDashboard> {
                         setDialogState(() => isSubmitting = false);
                         ScaffoldMessenger.of(context).showSnackBar(
                           SnackBar(
-                            content: Text('Failed to report stock issue: $e'),
+                            content: TextLocalized('Failed to report stock issue: $e'),
                             backgroundColor: Colors.red,
                           ),
                         );
@@ -1036,7 +990,7 @@ class _SupplierDashboardState extends State<SupplierDashboard> {
                         color: Colors.white,
                       ),
                     )
-                  : const Text('Report to Admin'),
+                  : const TextLocalized('Report to Admin'),
             ),
           ],
         ),
@@ -1051,7 +1005,7 @@ class _SupplierDashboardState extends State<SupplierDashboard> {
     if (partners.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('No Delivery Partner accounts found. Create one first.'),
+          content: TextLocalized('No Delivery Partner accounts found. Create one first.'),
           backgroundColor: Colors.red,
         ),
       );
@@ -1093,7 +1047,7 @@ class _SupplierDashboardState extends State<SupplierDashboard> {
                         .map(
                           (p) => DropdownMenuItem<String>(
                             value: p.uid,
-                            child: Text(
+                            child: TextLocalized(
                               p.phone.isNotEmpty
                                   ? '${p.name} (${p.phone})'
                                   : p.name,
@@ -1132,7 +1086,7 @@ class _SupplierDashboardState extends State<SupplierDashboard> {
                           color: Color(0xFF16A34A)),
                       const SizedBox(width: 8),
                       const Expanded(
-                        child: Text(
+                        child: TextLocalized(
                           'Dispatch Control - Add Delivery Partner',
                           style: TextStyle(
                             fontSize: 16,
@@ -1149,7 +1103,7 @@ class _SupplierDashboardState extends State<SupplierDashboard> {
                     ],
                   ),
                   const SizedBox(height: 4),
-                  const Text(
+                  const TextLocalized(
                     'Enter driver and vehicle information to create consignment manifest',
                     style: TextStyle(fontSize: 12, color: Color(0xFF6B7280)),
                   ),
@@ -1227,7 +1181,7 @@ class _SupplierDashboardState extends State<SupplierDashboard> {
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        const Text(
+                        const TextLocalized(
                           'Consignment Details:',
                           style: TextStyle(
                             fontWeight: FontWeight.w600,
@@ -1235,15 +1189,15 @@ class _SupplierDashboardState extends State<SupplierDashboard> {
                           ),
                         ),
                         const SizedBox(height: 6),
-                        Text(
+                        TextLocalized(
                           'PO: ${po.bulkPoId}',
                           style: const TextStyle(fontSize: 13),
                         ),
-                        Text(
+                        TextLocalized(
                           'Total Packages: ${po.raeOrders.length}',
                           style: const TextStyle(fontSize: 13),
                         ),
-                        Text(
+                        TextLocalized(
                           'Delivery Points: ${po.raeOrders.map((e) => e.village).join(', ')}',
                           style: const TextStyle(fontSize: 13),
                         ),
@@ -1297,7 +1251,7 @@ class _SupplierDashboardState extends State<SupplierDashboard> {
                                   setState(() {});
                                   ScaffoldMessenger.of(context).showSnackBar(
                                     const SnackBar(
-                                      content: Text('Consignment created & dispatched!'),
+                                      content: TextLocalized('Consignment created & dispatched!'),
                                       backgroundColor: Color(0xFF16A34A),
                                     ),
                                   );
@@ -1307,7 +1261,7 @@ class _SupplierDashboardState extends State<SupplierDashboard> {
                                 if (ctx.mounted) {
                                   ScaffoldMessenger.of(context).showSnackBar(
                                     SnackBar(
-                                      content: Text('Error: $e'),
+                                      content: TextLocalized('Error: $e'),
                                       backgroundColor: Colors.red,
                                     ),
                                   );
@@ -1323,7 +1277,7 @@ class _SupplierDashboardState extends State<SupplierDashboard> {
                                   color: Colors.white),
                             )
                           : const Icon(Icons.check_circle_outline),
-                      label: const Text('Create Consignment & Dispatch'),
+                      label: const TextLocalized('Create Consignment & Dispatch'),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: const Color(0xFF16A34A),
                         foregroundColor: Colors.white,
@@ -1344,7 +1298,7 @@ class _SupplierDashboardState extends State<SupplierDashboard> {
                         shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(10)),
                       ),
-                      child: const Text('Cancel',
+                      child: const TextLocalized('Cancel',
                           style: TextStyle(color: Color(0xFF374151))),
                     ),
                   ),
@@ -1361,32 +1315,32 @@ class _SupplierDashboardState extends State<SupplierDashboard> {
     showDialog(
       context: context,
       builder: (_) => AlertDialog(
-        title: Text(po.bulkPoId),
+        title: TextLocalized(po.bulkPoId),
         content: Column(
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            Text('District: ${po.district}'),
-            Text('Date: ${_fmtDate(po.date)}'),
-            Text('Status: ${_statusLabel(po.status)}'),
-            Text('RAE Orders: ${po.totalRaeOrders}'),
-            Text('Total Amount: ₹${_fmtAmount(po.totalAmount)}'),
-            Text('Delivery Date: ${_fmtDate(po.deliveryDate)}'),
+            TextLocalized('District: ${po.district}'),
+            TextLocalized('Date: ${_fmtDate(po.date)}'),
+            TextLocalized('Status: ${_statusLabel(po.status)}'),
+            TextLocalized('RAE Orders: ${po.totalRaeOrders}'),
+            TextLocalized('Total Amount: ₹${_fmtAmount(po.totalAmount)}'),
+            TextLocalized('Delivery Date: ${_fmtDate(po.deliveryDate)}'),
           ],
         ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context),
-            child: const Text('Close'),
+            child: const TextLocalized('Close'),
           ),
         ],
       ),
     );
   }
 
-  // ─────────────────────────────────────────────────────────────────────────
+  // -------------------------------------------------------------------------
   // Helpers
-  // ─────────────────────────────────────────────────────────────────────────
+  // -------------------------------------------------------------------------
 
   Widget _statusBadge(String status) {
     final Color bg;
@@ -1415,7 +1369,7 @@ class _SupplierDashboardState extends State<SupplierDashboard> {
         borderRadius: BorderRadius.circular(20),
         border: Border.all(color: bg.withOpacity(0.4)),
       ),
-      child: Text(
+      child: TextLocalized(
         label,
         style: TextStyle(
           color: bg,
@@ -1468,7 +1422,7 @@ class _SupplierDashboardState extends State<SupplierDashboard> {
         width: double.infinity,
         child: OutlinedButton.icon(
           icon: Icon(icon, size: 18, color: textColor),
-          label: Text(label, style: TextStyle(color: textColor)),
+          label: TextLocalized(label, style: TextStyle(color: textColor)),
           onPressed: onTap,
           style: OutlinedButton.styleFrom(
             padding: const EdgeInsets.symmetric(vertical: 12),
@@ -1483,7 +1437,7 @@ class _SupplierDashboardState extends State<SupplierDashboard> {
       width: double.infinity,
       child: ElevatedButton.icon(
         icon: Icon(icon, size: 18),
-        label: Text(label),
+        label: TextLocalized(label),
         onPressed: onTap,
         style: ElevatedButton.styleFrom(
           backgroundColor: color,
@@ -1511,7 +1465,7 @@ class _SupplierDashboardState extends State<SupplierDashboard> {
           children: [
             Icon(icon, size: 16, color: const Color(0xFF374151)),
             const SizedBox(width: 6),
-            Text(
+            TextLocalized(
               label,
               style: const TextStyle(
                   fontSize: 13,
@@ -1558,7 +1512,7 @@ class _SupplierDashboardState extends State<SupplierDashboard> {
         children: [
           Icon(Icons.inbox_outlined, size: 40, color: Colors.grey[400]),
           const SizedBox(height: 8),
-          Text(message,
+          TextLocalized(message,
               style: TextStyle(color: Colors.grey[500])),
         ],
       ),

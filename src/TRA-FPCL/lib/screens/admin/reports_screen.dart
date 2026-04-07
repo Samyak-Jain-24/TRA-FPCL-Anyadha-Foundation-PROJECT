@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:fl_chart/fl_chart.dart';
 import '../../services/admin_service.dart';
+import 'package:tra_fpcl_app/widgets/text_localized.dart';
 
 /// Admin Reports Screen - Enhanced with Interactive Pie Charts
 ///
@@ -89,7 +90,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
     );
   }
 
-  // ─── Header ───────────────────────────────────────────────────────────────
+  // --- Header ---------------------------------------------------------------
 
   Widget _buildHeader(BuildContext context) {
     return Container(
@@ -110,7 +111,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
               children: [
                 Icon(Icons.arrow_back, color: Colors.white, size: 22),
                 SizedBox(width: 10),
-                Text(
+                TextLocalized(
                   'Analytics & Reports',
                   style: TextStyle(
                     color: Colors.white,
@@ -128,7 +129,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
               color: Colors.white.withOpacity(0.2),
               borderRadius: BorderRadius.circular(12),
             ),
-            child: const Text(
+            child: const TextLocalized(
               'Last 6 months',
               style: TextStyle(color: Colors.white, fontSize: 11),
             ),
@@ -138,7 +139,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
     );
   }
 
-  // ─── Summary Cards ────────────────────────────────────────────────────────
+  // --- Summary Cards --------------------------------------------------------
 
   Widget _buildSummaryCards(ReportData data) {
     return Row(
@@ -196,7 +197,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
             child: Icon(icon, color: iconBg, size: 22),
           ),
           const SizedBox(height: 12),
-          Text(
+          TextLocalized(
             value,
             style: TextStyle(
               fontSize: 24,
@@ -205,7 +206,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
             ),
           ),
           const SizedBox(height: 4),
-          Text(
+          TextLocalized(
             label,
             style: const TextStyle(fontSize: 12, color: Color(0xFF6B7280)),
           ),
@@ -214,7 +215,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
     );
   }
 
-  // ─── Order Status Pie Chart ───────────────────────────────────────────────
+  // --- Order Status Pie Chart -----------------------------------------------
 
   Widget _buildOrderStatusPieChart(ReportData data) {
     final total = data.totalOrders == 0 ? 1 : data.totalOrders;
@@ -303,14 +304,14 @@ class _ReportsScreenState extends State<ReportsScreen> {
                               child: Column(
                                 crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
-                                  Text(
+                                  TextLocalized(
                                     s.label,
                                     style: const TextStyle(
                                       fontSize: 11,
                                       fontWeight: FontWeight.w500,
                                     ),
                                   ),
-                                  Text(
+                                  TextLocalized(
                                     '${s.value} (${pct.toStringAsFixed(1)}%)',
                                     style: TextStyle(
                                       fontSize: 10,
@@ -334,7 +335,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
     );
   }
 
-  // ─── District Revenue Pie Chart ───────────────────────────────────────────
+  // --- District Revenue Pie Chart -------------------------------------------
 
   Widget _buildDistrictRevenuePieChart(ReportData data) {
     final districts = data.districtStats.take(6).toList();
@@ -420,7 +421,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
                                 child: Column(
                                   crossAxisAlignment: CrossAxisAlignment.start,
                                   children: [
-                                    Text(
+                                    TextLocalized(
                                       district.district,
                                       style: const TextStyle(
                                         fontSize: 10,
@@ -429,7 +430,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
                                     ),
-                                    Text(
+                                    TextLocalized(
                                       '₹${_fmtRevenue(district.totalRevenue)} (${pct.toStringAsFixed(0)}%)',
                                       style: TextStyle(
                                         fontSize: 9,
@@ -454,7 +455,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
     );
   }
 
-  // ─── Monthly Trend ────────────────────────────────────────────────────────
+  // --- Monthly Trend --------------------------------------------------------
 
   Widget _buildMonthlyTrend(ReportData data) {
     final stats = data.monthlyStats;
@@ -474,7 +475,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
               children: [
                 SizedBox(
                   width: 50,
-                  child: Text(
+                  child: TextLocalized(
                     s.month.split(' ').first,
                     style: const TextStyle(
                       fontSize: 11,
@@ -499,7 +500,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
                 const SizedBox(width: 10),
                 SizedBox(
                   width: 35,
-                  child: Text(
+                  child: TextLocalized(
                     '${s.count}',
                     textAlign: TextAlign.right,
                     style: const TextStyle(
@@ -517,7 +518,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
     );
   }
 
-  // ─── Reusable Card ────────────────────────────────────────────────────────
+  // --- Reusable Card --------------------------------------------------------
 
   Widget _card({
     required String title,
@@ -551,7 +552,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
                 child: Icon(icon, size: 16, color: _blue),
               ),
               const SizedBox(width: 10),
-              Text(
+              TextLocalized(
                 title,
                 style: const TextStyle(
                   fontSize: 14,
@@ -568,7 +569,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
     );
   }
 
-  // ─── Helpers ──────────────────────────────────────────────────────────────
+  // --- Helpers --------------------------------------------------------------
 
   String _fmtRevenue(double n) {
     if (n >= 10000000) return '${(n / 10000000).toStringAsFixed(1)}Cr';
@@ -583,11 +584,4 @@ class _PieData {
   final int value;
   final Color color;
   const _PieData(this.label, this.value, this.color);
-}
-
-class _StatusEntry {
-  final String label;
-  final int count;
-  final Color color;
-  const _StatusEntry(this.label, this.count, this.color);
 }

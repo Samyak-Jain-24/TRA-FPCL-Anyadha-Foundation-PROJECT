@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:firebase_auth/firebase_auth.dart' as firebase_auth;
 import 'order_detail_screen.dart';
+import 'package:tra_fpcl_app/widgets/text_localized.dart';
 
 class TrackOrdersScreen extends StatefulWidget {
   const TrackOrdersScreen({super.key});
@@ -55,7 +56,7 @@ class _TrackOrdersScreenState extends State<TrackOrdersScreen>
     );
   }
 
-  // ── Header ─────────────────────────────────────────────────────────────
+  // -- Header -------------------------------------------------------------
 
   Widget _buildHeader(BuildContext context) {
     final uid = _fbUser?.uid ?? '';
@@ -69,7 +70,7 @@ class _TrackOrdersScreenState extends State<TrackOrdersScreen>
             onPressed: () => Navigator.pop(context),
           ),
           const Expanded(
-            child: Text(
+            child: TextLocalized(
               'Track Orders',
               style: TextStyle(
                   color: Colors.white,
@@ -89,7 +90,7 @@ class _TrackOrdersScreenState extends State<TrackOrdersScreen>
                       o['status'] == 'dispatched' ||
                       o['status'] == 'shipped')
                   .length;
-              return Text(
+              return TextLocalized(
                 '$active active',
                 style: const TextStyle(color: Colors.white70, fontSize: 13),
               );
@@ -100,7 +101,7 @@ class _TrackOrdersScreenState extends State<TrackOrdersScreen>
     );
   }
 
-  // ── Tab bar ───────────────────────────────────────────────────────────
+  // -- Tab bar -----------------------------------------------------------
 
   Widget _buildTabBar() {
     final uid = _fbUser?.uid ?? '';
@@ -139,7 +140,7 @@ class _TrackOrdersScreenState extends State<TrackOrdersScreen>
     );
   }
 
-  // ── Order list ────────────────────────────────────────────────────────
+  // -- Order list --------------------------------------------------------
 
   Widget _buildOrderList({bool active = false, bool cancelled = false}) {
     final uid = _fbUser?.uid ?? '';
@@ -147,7 +148,7 @@ class _TrackOrdersScreenState extends State<TrackOrdersScreen>
       stream: _supabase.from('orders').stream(primaryKey: ['id']),
       builder: (ctx, snap) {
         if (snap.hasError) {
-          return Center(child: Text('Error: ${snap.error}'));
+          return Center(child: TextLocalized('Error: ${snap.error}'));
         }
         if (!snap.hasData) {
           return const Center(child: CircularProgressIndicator());
@@ -188,7 +189,7 @@ class _TrackOrdersScreenState extends State<TrackOrdersScreen>
                     Icon(Icons.cancel_outlined,
                         size: 64, color: Colors.grey[400]),
                     const SizedBox(height: 16),
-                    Text(
+                    TextLocalized(
                       'No cancelled orders',
                       style: TextStyle(fontSize: 16, color: Colors.grey[600]),
                     ),
@@ -246,7 +247,7 @@ class _TrackOrdersScreenState extends State<TrackOrdersScreen>
     );
   }
 
-  // ── Order card ────────────────────────────────────────────────────────
+  // -- Order card --------------------------------------------------------
 
   Widget _orderCard(Map<String, dynamic> order, {bool demo = false}) {
     final status = order['status']?.toString() ?? 'pending';
@@ -302,12 +303,12 @@ class _TrackOrdersScreenState extends State<TrackOrdersScreen>
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
+                    TextLocalized(
                       demo ? 'Order $orderId' : 'Order $orderId',
                       style: const TextStyle(
                           fontWeight: FontWeight.bold, fontSize: 15),
                     ),
-                    Text(createdAt,
+                    TextLocalized(createdAt,
                         style: const TextStyle(
                             fontSize: 12, color: Color(0xFF9E9E9E))),
                   ],
@@ -320,7 +321,7 @@ class _TrackOrdersScreenState extends State<TrackOrdersScreen>
                   color: statusBg.withOpacity(0.15),
                   borderRadius: BorderRadius.circular(20),
                 ),
-                child: Text(
+                child: TextLocalized(
                   statusLabel,
                   style: TextStyle(
                       fontSize: 12,
@@ -335,10 +336,10 @@ class _TrackOrdersScreenState extends State<TrackOrdersScreen>
           // Progress
           Row(
             children: [
-              const Text('Order Progress',
+              const TextLocalized('Order Progress',
                   style: TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
               const Spacer(),
-              Text('${(progress * 100).toInt()}%',
+              TextLocalized('${(progress * 100).toInt()}%',
                   style: const TextStyle(
                       fontSize: 13, fontWeight: FontWeight.w600)),
             ],
@@ -362,11 +363,11 @@ class _TrackOrdersScreenState extends State<TrackOrdersScreen>
               const Icon(Icons.inventory_2_outlined,
                   size: 16, color: Color(0xFF9E9E9E)),
               const SizedBox(width: 4),
-              Text('$items Items',
+              TextLocalized('$items Items',
                   style: const TextStyle(
                       fontSize: 13, color: Color(0xFF666666))),
               const Spacer(),
-              Text('₹${total.toStringAsFixed(0)}',
+              TextLocalized('₹${total.toStringAsFixed(0)}',
                   style: const TextStyle(
                       fontSize: 15,
                       fontWeight: FontWeight.bold,
@@ -381,7 +382,7 @@ class _TrackOrdersScreenState extends State<TrackOrdersScreen>
               const Icon(Icons.calendar_today_outlined,
                   size: 14, color: Color(0xFF9E9E9E)),
               const SizedBox(width: 4),
-              Text('Expected Delivery: $expectedDelivery',
+              TextLocalized('Expected Delivery: $expectedDelivery',
                   style: const TextStyle(
                       fontSize: 12, color: Color(0xFF666666))),
             ],
@@ -415,7 +416,7 @@ class _TrackOrdersScreenState extends State<TrackOrdersScreen>
                     borderRadius: BorderRadius.circular(10)),
                 side: const BorderSide(color: _green),
               ),
-              child: const Text('View Details',
+              child: const TextLocalized('View Details',
                   style: TextStyle(
                       color: _green, fontWeight: FontWeight.w600)),
             ),
@@ -425,7 +426,7 @@ class _TrackOrdersScreenState extends State<TrackOrdersScreen>
     );
   }
 
-  // ── Helpers ───────────────────────────────────────────────────────────
+  // -- Helpers -----------------------------------------------------------
 
   Color _statusBgColor(String status) {
     switch (status) {

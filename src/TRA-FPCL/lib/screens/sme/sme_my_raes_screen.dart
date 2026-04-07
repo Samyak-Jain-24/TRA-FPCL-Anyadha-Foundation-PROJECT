@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart' as firebase_auth;
 import '../../services/sme_service.dart';
 import 'onboard_rae_screen.dart';
+import 'package:tra_fpcl_app/widgets/text_localized.dart';
 
 /// "My RAEs" screen — lists all RAEs onboarded by the current SME.
 ///
@@ -74,7 +75,7 @@ class _SmeMyRaesScreenState extends State<SmeMyRaesScreen> {
     if (!rae.uid.startsWith('pre_rae_')) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: Text('Cannot delete an RAE who has already signed in.'),
+          content: TextLocalized('Cannot delete an RAE who has already signed in.'),
           backgroundColor: Colors.orange,
         ),
       );
@@ -84,17 +85,17 @@ class _SmeMyRaesScreenState extends State<SmeMyRaesScreen> {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (ctx) => AlertDialog(
-        title: const Text('Delete RAE'),
-        content: Text(
+        title: const TextLocalized('Delete RAE'),
+        content: TextLocalized(
             'Are you sure you want to remove ${rae.name} from your onboarded RAEs?'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
-            child: const Text('Cancel'),
+            child: const TextLocalized('Cancel'),
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Delete', style: TextStyle(color: Colors.red)),
+            child: const TextLocalized('Delete', style: TextStyle(color: Colors.red)),
           ),
         ],
       ),
@@ -106,7 +107,7 @@ class _SmeMyRaesScreenState extends State<SmeMyRaesScreen> {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
-              content: Text('RAE removed successfully'),
+              content: TextLocalized('RAE removed successfully'),
               backgroundColor: Color(0xFF27AE60),
             ),
           );
@@ -115,7 +116,7 @@ class _SmeMyRaesScreenState extends State<SmeMyRaesScreen> {
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(
-              content: Text('Error: ${e.toString()}'),
+              content: TextLocalized('Error: ${e.toString()}'),
               backgroundColor: Colors.red,
             ),
           );
@@ -143,7 +144,7 @@ class _SmeMyRaesScreenState extends State<SmeMyRaesScreen> {
                 CircleAvatar(
                   radius: 24,
                   backgroundColor: _purple.withOpacity(0.1),
-                  child: Text(
+                  child: TextLocalized(
                     rae.name.isNotEmpty ? rae.name[0].toUpperCase() : 'R',
                     style: const TextStyle(
                       fontSize: 20,
@@ -157,7 +158,7 @@ class _SmeMyRaesScreenState extends State<SmeMyRaesScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      Text(rae.name,
+                      TextLocalized(rae.name,
                           style: const TextStyle(
                               fontSize: 18, fontWeight: FontWeight.bold)),
                       const SizedBox(height: 2),
@@ -170,7 +171,7 @@ class _SmeMyRaesScreenState extends State<SmeMyRaesScreen> {
                               : Colors.green.shade100,
                           borderRadius: BorderRadius.circular(6),
                         ),
-                        child: Text(
+                        child: TextLocalized(
                           isPreRegistered ? 'Pre-registered' : 'Active',
                           style: TextStyle(
                             fontSize: 11,
@@ -211,7 +212,7 @@ class _SmeMyRaesScreenState extends State<SmeMyRaesScreen> {
                     _deleteRae(rae);
                   },
                   icon: const Icon(Icons.delete_outline, color: Colors.red),
-                  label: const Text('Remove RAE',
+                  label: const TextLocalized('Remove RAE',
                       style: TextStyle(color: Colors.red)),
                   style: OutlinedButton.styleFrom(
                     side: const BorderSide(color: Colors.red),
@@ -233,10 +234,10 @@ class _SmeMyRaesScreenState extends State<SmeMyRaesScreen> {
       children: [
         Icon(icon, size: 18, color: Colors.grey[500]),
         const SizedBox(width: 10),
-        Text('$label: ',
+        TextLocalized('$label: ',
             style: TextStyle(fontSize: 13, color: Colors.grey[600])),
         Expanded(
-          child: Text(value,
+          child: TextLocalized(value,
               style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
         ),
       ],
@@ -307,13 +308,13 @@ class _SmeMyRaesScreenState extends State<SmeMyRaesScreen> {
                           Icon(Icons.people_outline,
                               size: 64, color: Colors.grey[300]),
                           const SizedBox(height: 16),
-                          Text(
+                          TextLocalized(
                             'No RAEs onboarded yet',
                             style: TextStyle(
                                 fontSize: 16, color: Colors.grey[500]),
                           ),
                           const SizedBox(height: 8),
-                          Text(
+                          TextLocalized(
                             'Tap + to onboard your first RAE',
                             style: TextStyle(
                                 fontSize: 13, color: Colors.grey[400]),
@@ -325,7 +326,7 @@ class _SmeMyRaesScreenState extends State<SmeMyRaesScreen> {
 
                   if (raes.isEmpty) {
                     return Center(
-                      child: Text(
+                      child: TextLocalized(
                         'No RAEs match your search',
                         style:
                             TextStyle(fontSize: 14, color: Colors.grey[500]),
@@ -380,7 +381,7 @@ class _SmeMyRaesScreenState extends State<SmeMyRaesScreen> {
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
+                TextLocalized(
                   'My RAEs',
                   style: TextStyle(
                     color: Colors.white,
@@ -389,7 +390,7 @@ class _SmeMyRaesScreenState extends State<SmeMyRaesScreen> {
                   ),
                 ),
                 SizedBox(height: 2),
-                Text(
+                TextLocalized(
                   'RAEs onboarded by you',
                   style: TextStyle(color: Colors.white70, fontSize: 13),
                 ),
@@ -433,13 +434,13 @@ class _SmeMyRaesScreenState extends State<SmeMyRaesScreen> {
   Widget _summaryItem(String count, String label) {
     return Column(
       children: [
-        Text(count,
+        TextLocalized(count,
             style: const TextStyle(
                 color: Colors.white,
                 fontSize: 22,
                 fontWeight: FontWeight.bold)),
         const SizedBox(height: 4),
-        Text(label,
+        TextLocalized(label,
             style: const TextStyle(color: Colors.white70, fontSize: 12)),
       ],
     );
@@ -472,7 +473,7 @@ class _SmeMyRaesScreenState extends State<SmeMyRaesScreen> {
               CircleAvatar(
                 radius: 22,
                 backgroundColor: _purple.withOpacity(0.1),
-                child: Text(
+                child: TextLocalized(
                   rae.name.isNotEmpty ? rae.name[0].toUpperCase() : 'R',
                   style: const TextStyle(
                     fontSize: 16,
@@ -490,7 +491,7 @@ class _SmeMyRaesScreenState extends State<SmeMyRaesScreen> {
                     Row(
                       children: [
                         Expanded(
-                          child: Text(
+                          child: TextLocalized(
                             rae.name,
                             style: const TextStyle(
                               fontSize: 15,
@@ -507,7 +508,7 @@ class _SmeMyRaesScreenState extends State<SmeMyRaesScreen> {
                                 : Colors.green.shade50,
                             borderRadius: BorderRadius.circular(6),
                           ),
-                          child: Text(
+                          child: TextLocalized(
                             isPreRegistered ? 'Pending' : 'Active',
                             style: TextStyle(
                               fontSize: 10,
@@ -526,7 +527,7 @@ class _SmeMyRaesScreenState extends State<SmeMyRaesScreen> {
                         Icon(Icons.phone_outlined,
                             size: 13, color: Colors.grey[400]),
                         const SizedBox(width: 4),
-                        Text(rae.phone,
+                        TextLocalized(rae.phone,
                             style: TextStyle(
                                 fontSize: 12, color: Colors.grey[500])),
                         const SizedBox(width: 14),
@@ -534,7 +535,7 @@ class _SmeMyRaesScreenState extends State<SmeMyRaesScreen> {
                             size: 13, color: Colors.grey[400]),
                         const SizedBox(width: 4),
                         Expanded(
-                          child: Text(rae.district,
+                          child: TextLocalized(rae.district,
                               style: TextStyle(
                                   fontSize: 12, color: Colors.grey[500]),
                               overflow: TextOverflow.ellipsis),
