@@ -445,11 +445,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     items: [
                       DropdownMenuItem(
                         value: 'en',
-                        child: TextLocalized(loc.t('english')),
+                        child: Text(loc.t('english')),
                       ),
                       DropdownMenuItem(
                         value: 'te',
-                        child: TextLocalized(loc.t('telugu')),
+                        child: Text(loc.t('telugu')),
                       ),
                     ],
                     onChanged: (value) {

@@ -109,11 +109,11 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen> {
                       items: [
                         DropdownMenuItem(
                           value: 'en',
-                          child: TextLocalized(loc.t('english')),
+                          child: Text(loc.t('english')),
                         ),
                         DropdownMenuItem(
                           value: 'te',
-                          child: TextLocalized(loc.t('telugu')),
+                          child: Text(loc.t('telugu')),
                         ),
                       ],
                     ),
