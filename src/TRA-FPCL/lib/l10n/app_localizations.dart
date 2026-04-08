@@ -173,6 +173,19 @@ class AppLocalizations {
     },
   };
 
+  static final Map<String, String> _enTextToKey = {
+    for (final entry in _localizedValues['en']!.entries) entry.value: entry.key,
+  };
+
+  /// Attempts to translate a literal English UI string using bundled
+  /// localization maps, avoiding any async/network translation on startup.
+  String? tryTranslateLiteral(String literal) {
+    if (locale.languageCode == 'en') return literal;
+    final key = _enTextToKey[literal];
+    if (key == null) return null;
+    return _localizedValues[locale.languageCode]?[key];
+  }
+
   String t(String key) {
     final code = locale.languageCode;
     return _localizedValues[code]?[key] ?? _localizedValues['en']?[key] ?? key;

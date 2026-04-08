@@ -45,18 +45,23 @@ void main() async {
   FirebaseMessaging.onBackgroundMessage(_firebaseMessagingBackgroundHandler);
   await NotificationService().initialize();
 
-  runApp(const MyApp());
+  final initialLocale = await LanguageService.loadInitialLocale();
+  runApp(MyApp(initialLocale: initialLocale));
 }
 
 class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+  const MyApp({super.key, this.initialLocale = const Locale('en')});
+
+  final Locale initialLocale;
 
   @override
   Widget build(BuildContext context) {
     return MultiProvider(
       providers: [
         ChangeNotifierProvider(create: (_) => CartService()),
-        ChangeNotifierProvider(create: (_) => LanguageService()),
+        ChangeNotifierProvider(
+          create: (_) => LanguageService(initialLocale: initialLocale),
+        ),
       ],
       child: Consumer<LanguageService>(
         builder: (context, languageService, _) => MaterialApp(

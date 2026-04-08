@@ -6,6 +6,7 @@ import '../../services/fcm_sender_service.dart';
 import '../supplier/catalogue_management_screen.dart';
 import '../profile/profile_screen.dart';
 import 'package:tra_fpcl_app/widgets/text_localized.dart';
+import 'package:tra_fpcl_app/widgets/language_picker_sheet.dart';
 
 /// Supplier Portal Dashboard
 ///
@@ -828,6 +829,14 @@ class _SupplierDashboardState extends State<SupplierDashboard> {
                   MaterialPageRoute(
                       builder: (_) => const ProfileScreen()),
                 );
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.language_outlined),
+              title: const TextLocalized('Language'),
+              onTap: () {
+                Navigator.pop(context);
+                showLanguagePickerSheet(context);
               },
             ),
             const Divider(),

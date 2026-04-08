@@ -8,6 +8,7 @@ import '../../services/location_service.dart';
 import '../../services/auth_service.dart';
 import '../profile/profile_screen.dart';
 import 'package:tra_fpcl_app/widgets/text_localized.dart';
+import 'package:tra_fpcl_app/widgets/language_picker_sheet.dart';
 
 /// Delivery Partner Dashboard
 ///
@@ -1146,6 +1147,14 @@ class _DeliveryPartnerDashboardState extends State<DeliveryPartnerDashboard>
                     context,
                     MaterialPageRoute(
                         builder: (_) => const ProfileScreen()));
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.language_outlined),
+              title: const TextLocalized('Language'),
+              onTap: () {
+                Navigator.pop(context);
+                showLanguagePickerSheet(context);
               },
             ),
             ListTile(

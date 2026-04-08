@@ -56,50 +56,56 @@ class TextLocalized extends StatelessWidget {
     return true;
   }
 
+  Text _buildText(String value) {
+    return Text(
+      value,
+      style: style,
+      strutStyle: strutStyle,
+      textAlign: textAlign,
+      textDirection: textDirection,
+      locale: locale,
+      softWrap: softWrap,
+      overflow: overflow,
+      textScaler: textScaler,
+      maxLines: maxLines,
+      semanticsLabel: semanticsLabel,
+      textWidthBasis: textWidthBasis,
+      textHeightBehavior: textHeightBehavior,
+      selectionColor: selectionColor,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
-    final languageCode = AppLocalizations.of(context).locale.languageCode;
+    final localizations = AppLocalizations.of(context);
+    final languageCode = localizations.locale.languageCode;
+
+    final bundledTranslation = localizations.tryTranslateLiteral(data);
+    if (bundledTranslation != null) {
+      return _buildText(bundledTranslation);
+    }
 
     if (!_shouldTranslate(data, languageCode)) {
-      return Text(
-        data,
-        style: style,
-        strutStyle: strutStyle,
-        textAlign: textAlign,
-        textDirection: textDirection,
-        locale: locale,
-        softWrap: softWrap,
-        overflow: overflow,
-        textScaler: textScaler,
-        maxLines: maxLines,
-        semanticsLabel: semanticsLabel,
-        textWidthBasis: textWidthBasis,
-        textHeightBehavior: textHeightBehavior,
-        selectionColor: selectionColor,
-      );
+      return _buildText(data);
+    }
+
+    final cached =
+        TranslationService().getCachedTranslation(data, to: languageCode);
+    if (cached != null && cached.isNotEmpty) {
+      return _buildText(cached);
     }
 
     return FutureBuilder<String>(
       future: TranslationService().translateText(data, to: languageCode),
-      initialData: data,
       builder: (context, snapshot) {
+        if (snapshot.connectionState != ConnectionState.done &&
+            !snapshot.hasData) {
+          // Preserve layout without briefly showing English text.
+          return Opacity(opacity: 0, child: _buildText(data));
+        }
+
         final translated = snapshot.data ?? data;
-        return Text(
-          translated,
-          style: style,
-          strutStyle: strutStyle,
-          textAlign: textAlign,
-          textDirection: textDirection,
-          locale: locale,
-          softWrap: softWrap,
-          overflow: overflow,
-          textScaler: textScaler,
-          maxLines: maxLines,
-          semanticsLabel: semanticsLabel,
-          textWidthBasis: textWidthBasis,
-          textHeightBehavior: textHeightBehavior,
-          selectionColor: selectionColor,
-        );
+        return _buildText(translated);
       },
     );
   }

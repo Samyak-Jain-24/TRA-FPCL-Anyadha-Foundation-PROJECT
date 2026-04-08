@@ -10,6 +10,7 @@ import 'suppliers_screen.dart';
 import 'delivery_partners_screen.dart';
 import '../profile/profile_screen.dart';
 import 'package:tra_fpcl_app/widgets/text_localized.dart';
+import 'package:tra_fpcl_app/widgets/language_picker_sheet.dart';
 
 /// FPCL Admin Dashboard — Web Portal
 ///
@@ -785,6 +786,14 @@ class _AdminDashboardState extends State<AdminDashboard> {
                   MaterialPageRoute(
                       builder: (_) => const ProfileScreen(showSync: false)),
                 );
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.language_outlined),
+              title: const TextLocalized('Language'),
+              onTap: () {
+                Navigator.pop(context);
+                showLanguagePickerSheet(context);
               },
             ),
             const Divider(),

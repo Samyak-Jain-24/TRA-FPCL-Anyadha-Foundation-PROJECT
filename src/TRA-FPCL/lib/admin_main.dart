@@ -31,7 +31,8 @@ void main() async {
         'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imh3bHd4enlyY2F4ampsbm5va3hrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzI3NjcxMDgsImV4cCI6MjA4ODM0MzEwOH0.RnR9KTt-tUVej8qSkOMCpiJy6AzvVzOiJrBZl2r43Fg',
   );
 
-  runApp(const AdminPortalApp());
+  final initialLocale = await LanguageService.loadInitialLocale();
+  runApp(AdminPortalApp(initialLocale: initialLocale));
 }
 
 /// Global navigator key — used by AdminAuthWrapper to clear the route stack
@@ -39,12 +40,14 @@ void main() async {
 final _navigatorKey = GlobalKey<NavigatorState>();
 
 class AdminPortalApp extends StatelessWidget {
-  const AdminPortalApp({super.key});
+  const AdminPortalApp({super.key, this.initialLocale = const Locale('en')});
+
+  final Locale initialLocale;
 
   @override
   Widget build(BuildContext context) {
     return ChangeNotifierProvider(
-      create: (_) => LanguageService(),
+      create: (_) => LanguageService(initialLocale: initialLocale),
       child: Consumer<LanguageService>(
         builder: (context, languageService, _) => MaterialApp(
           navigatorKey: _navigatorKey,

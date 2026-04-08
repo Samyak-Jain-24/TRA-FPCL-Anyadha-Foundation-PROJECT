@@ -11,6 +11,7 @@ import '../sme/onboard_rae_screen.dart';
 import '../sme/sme_order_approval_screen.dart';
 import '../../services/advisory_service.dart';
 import 'package:tra_fpcl_app/widgets/text_localized.dart';
+import 'package:tra_fpcl_app/widgets/language_picker_sheet.dart';
 
 /// SME District Advisor Dashboard
 ///
@@ -1823,6 +1824,14 @@ class _SMEDashboardState extends State<SMEDashboard> {
                     context,
                     MaterialPageRoute(builder: (_) => const ProfileScreen()),
                   );
+                },
+              ),
+              ListTile(
+                leading: const Icon(Icons.language_outlined),
+                title: const TextLocalized('Language'),
+                onTap: () {
+                  Navigator.pop(ctx);
+                  showLanguagePickerSheet(context);
                 },
               ),
               const Divider(),

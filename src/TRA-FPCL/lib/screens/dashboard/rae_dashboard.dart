@@ -15,6 +15,7 @@ import '../../services/auth_service.dart';
 import '../../services/farmer_service.dart';
 import '../../services/advisory_service.dart';
 import 'package:tra_fpcl_app/widgets/text_localized.dart';
+import 'package:tra_fpcl_app/widgets/language_picker_sheet.dart';
 
 class RAEDashboard extends StatefulWidget {
   const RAEDashboard({super.key});
@@ -1430,6 +1431,11 @@ class _RAEDashboardState extends State<RAEDashboard> {
             );
           }),
           const SizedBox(height: 8),
+          _fabOption(context, Icons.language_outlined, 'Language', () {
+            setState(() => _fabOpen = false);
+            showLanguagePickerSheet(context);
+          }),
+          const SizedBox(height: 8),
           _fabOption(context, Icons.logout, 'Sign Out', () async {
             setState(() => _fabOpen = false);
             await AuthService().signOut();
@@ -1507,6 +1513,14 @@ class _RAEDashboardState extends State<RAEDashboard> {
                   context,
                   MaterialPageRoute(builder: (_) => const ProfileScreen()),
                 );
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.language_outlined),
+              title: const TextLocalized('Language'),
+              onTap: () {
+                Navigator.pop(context);
+                showLanguagePickerSheet(context);
               },
             ),
             const Divider(),

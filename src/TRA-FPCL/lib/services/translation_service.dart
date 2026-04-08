@@ -9,6 +9,15 @@ class TranslationService {
   final _translator = GoogleTranslator();
   final Map<String, String> _cache = {};
 
+  String? getCachedTranslation(
+    String input, {
+    String to = 'te',
+  }) {
+    final text = input.trim();
+    if (text.isEmpty) return input;
+    return _cache['$to::$text'];
+  }
+
   Future<String> translateText(
     String input, {
     String to = 'te',
