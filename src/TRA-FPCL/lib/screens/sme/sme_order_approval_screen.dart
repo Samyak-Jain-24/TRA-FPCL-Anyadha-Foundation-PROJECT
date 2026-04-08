@@ -9,7 +9,10 @@ import 'package:tra_fpcl_app/widgets/text_localized.dart';
 /// 
 /// Flow: RAE places order → **SME approves** → Payment → Admin → Supplier → Dispatch
 class SmeOrderApprovalScreen extends StatefulWidget {
-  const SmeOrderApprovalScreen({super.key});
+  final SmeService? smeService;
+  final String? smeUid;
+
+  const SmeOrderApprovalScreen({super.key, this.smeService, this.smeUid});
 
   @override
   State<SmeOrderApprovalScreen> createState() => _SmeOrderApprovalScreenState();
@@ -19,9 +22,8 @@ class _SmeOrderApprovalScreenState extends State<SmeOrderApprovalScreen> {
   static const _purple = Color(0xFF7B2FDC);
   static const _green = Color(0xFF16A34A);
 
-  final _smeService = SmeService();
-  final _supabase = Supabase.instance.client;
-  final _firebaseUser = FirebaseAuth.instance.currentUser;
+  late final SmeService _smeService;
+  late final String _uid;
 
   String _smeDistrict = '';
   String _smeName = '';
@@ -31,17 +33,23 @@ class _SmeOrderApprovalScreenState extends State<SmeOrderApprovalScreen> {
   @override
   void initState() {
     super.initState();
+    _smeService = widget.smeService ?? SmeService();
+    String fallbackUid = '';
+    if (widget.smeUid == null) {
+      try {
+        fallbackUid = FirebaseAuth.instance.currentUser?.uid ?? '';
+      } catch (_) {}
+    }
+    _uid = widget.smeUid ?? fallbackUid;
     _loadData();
   }
 
   Future<void> _loadData() async {
-    if (_firebaseUser == null) return;
-
     setState(() => _loading = true);
 
     try {
       // Get SME profile
-      final profile = await _smeService.getSmeProfile(_firebaseUser.uid);
+      final profile = await _smeService.getSmeProfile(_uid);
       _smeDistrict = profile['district'] ?? '';
       _smeName = profile['name'] ?? 'District Advisor';
 
@@ -52,16 +60,9 @@ class _SmeOrderApprovalScreenState extends State<SmeOrderApprovalScreen> {
       final enrichedOrders = <OrderSummary>[];
       for (final order in rawOrders) {
         final raeUid = order['rae_uid']?.toString() ?? '';
-        final raeProfile = await _supabase
-            .from('profiles')
-            .select('name, district')
-            .eq('uid', raeUid)
-            .maybeSingle();
+        final raeProfile = await _smeService.getRaeProfile(raeUid);
 
-        final itemsCount = await _supabase
-            .from('order_items')
-            .select('id')
-            .eq('order_id', order['id'].toString());
+        final itemsCount = await _smeService.getOrderItemsCount(order['id'].toString());
 
         enrichedOrders.add(OrderSummary(
           id: order['id'].toString(),
@@ -71,7 +72,7 @@ class _SmeOrderApprovalScreenState extends State<SmeOrderApprovalScreen> {
           raeCode: 'RAE-${(_smeDistrict).substring(0, 3).toUpperCase()}-001',
           district: raeProfile?['district']?.toString() ?? _smeDistrict,
           totalAmount: (order['total_amount'] as num?)?.toDouble() ?? 0,
-          itemCount: (itemsCount as List).length,
+          itemCount: itemsCount,
           status: order['status']?.toString() ?? 'pending',
           createdAt: DateTime.tryParse(order['created_at']?.toString() ?? '') ?? DateTime.now(),
         ));
@@ -428,7 +429,7 @@ class _SmeOrderApprovalScreenState extends State<SmeOrderApprovalScreen> {
     try {
       await _smeService.approveOrder(
         order.id,
-        _firebaseUser!.uid,
+        _uid,
         _smeName,
       );
 

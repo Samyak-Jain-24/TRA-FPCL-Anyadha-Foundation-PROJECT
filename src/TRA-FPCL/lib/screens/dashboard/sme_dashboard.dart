@@ -24,15 +24,39 @@ import 'package:tra_fpcl_app/widgets/language_picker_sheet.dart';
 ///   - My Activity Log
 ///   - Dark-green FAB (sign-out / navigation)
 class SMEDashboard extends StatefulWidget {
-  const SMEDashboard({super.key});
+  final SmeService? smeService;
+  final String? smeUid;
+  final AdvisoryService? advisoryService;
+
+  const SMEDashboard({
+    super.key,
+    this.smeService,
+    this.smeUid,
+    this.advisoryService,
+  });
 
   @override
   State<SMEDashboard> createState() => _SMEDashboardState();
 }
 
 class _SMEDashboardState extends State<SMEDashboard> {
-  final _smeService = SmeService();
-  final _firebaseUser = firebase_auth.FirebaseAuth.instance.currentUser;
+  late final SmeService _smeService;
+  late final String _smeUid;
+  late final AdvisoryService _advisoryService;
+
+  @override
+  void initState() {
+    super.initState();
+    _smeService = widget.smeService ?? SmeService();
+    _advisoryService = widget.advisoryService ?? AdvisoryService();
+    String fallbackUid = '';
+    if (widget.smeUid == null) {
+      try {
+        fallbackUid = firebase_auth.FirebaseAuth.instance.currentUser?.uid ?? '';
+      } catch (_) {}
+    }
+    _smeUid = widget.smeUid ?? fallbackUid;
+  }
 
   // -----------------------------------------------------------------
   // Colour palette (matches wireframe)
@@ -41,7 +65,7 @@ class _SMEDashboardState extends State<SMEDashboard> {
   static const _purpleMid = Color(0xFF5B1FA8);
   static const _greenFab = Color(0xFF1B8C4E);
 
-  String get _smeUid => _firebaseUser?.uid ?? '';
+  String get smeUid => _smeUid;
 
   // -----------------------------------------------------------------
   // Build
@@ -1562,7 +1586,7 @@ class _SMEDashboardState extends State<SMEDashboard> {
 
   Widget _buildAdvisoriesSection() {
     return StreamBuilder<List<Advisory>>(
-      stream: AdvisoryService().advisoriesBySmeStream(_smeUid),
+      stream: _advisoryService.advisoriesBySmeStream(_smeUid),
       builder: (context, snapshot) {
         final advisories = snapshot.data ?? [];
 

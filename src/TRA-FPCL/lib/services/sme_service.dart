@@ -658,6 +658,35 @@ class SmeService {
     return orders.length;
   }
 
+  /// Get RAE Profile snippet for order card UI
+  Future<Map<String, dynamic>?> getRaeProfile(String raeUid) async {
+    try {
+      final raeProfile = await _supabase
+          .from('profiles')
+          .select('name, district')
+          .eq('uid', raeUid)
+          .maybeSingle();
+      return raeProfile;
+    } catch (e) {
+      debugPrint('⚠️ getRaeProfile error: $e');
+      return null;
+    }
+  }
+
+  /// Get total item count for an order
+  Future<int> getOrderItemsCount(String orderId) async {
+    try {
+      final itemsCount = await _supabase
+          .from('order_items')
+          .select('id')
+          .eq('order_id', orderId);
+      return (itemsCount as List).length;
+    } catch (e) {
+      debugPrint('⚠️ getOrderItemsCount error: $e');
+      return 0;
+    }
+  }
+
   /// Approve an order (SME Stage)
   Future<void> approveOrder(
     String orderId,
