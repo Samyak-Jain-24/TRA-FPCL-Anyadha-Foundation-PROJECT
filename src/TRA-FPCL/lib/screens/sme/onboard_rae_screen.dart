@@ -322,7 +322,7 @@ class _OnboardRaeScreenState extends State<OnboardRaeScreen> {
   }) {
     return InputDecoration(
       hintText: hint,
-      prefixIcon: Icon(icon, color: _purple.withOpacity(0.6)),
+      prefixIcon: Icon(icon, color: _purple.withValues(alpha: 0.6)),
       filled: true,
       fillColor: Colors.white,
       contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),

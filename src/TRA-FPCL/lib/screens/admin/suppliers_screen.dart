@@ -135,7 +135,7 @@ class _SuppliersScreenState extends State<SuppliersScreen> {
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
               decoration: BoxDecoration(
-                color: Colors.white.withOpacity(0.2),
+                color: Colors.white.withValues(alpha: 0.2),
                 borderRadius: BorderRadius.circular(12),
               ),
               child: TextLocalized(
@@ -192,7 +192,7 @@ class _SuppliersScreenState extends State<SuppliersScreen> {
         borderRadius: BorderRadius.circular(12),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Colors.black.withValues(alpha: 0.05),
             blurRadius: 6,
             offset: const Offset(0, 2),
           ),
@@ -204,7 +204,7 @@ class _SuppliersScreenState extends State<SuppliersScreen> {
           Container(
             padding: const EdgeInsets.all(8),
             decoration: BoxDecoration(
-              color: color.withOpacity(0.1),
+              color: color.withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(8),
             ),
             child: Icon(icon, color: color, size: 22),
@@ -240,7 +240,7 @@ class _SuppliersScreenState extends State<SuppliersScreen> {
         borderRadius: BorderRadius.circular(12),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Colors.black.withValues(alpha: 0.05),
             blurRadius: 6,
             offset: const Offset(0, 2),
           ),
@@ -307,7 +307,7 @@ class _SuppliersScreenState extends State<SuppliersScreen> {
         borderRadius: BorderRadius.circular(12),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Colors.black.withValues(alpha: 0.05),
             blurRadius: 6,
             offset: const Offset(0, 2),
           ),
@@ -325,7 +325,7 @@ class _SuppliersScreenState extends State<SuppliersScreen> {
                   width: 48,
                   height: 48,
                   decoration: BoxDecoration(
-                    color: _blue.withOpacity(0.1),
+                    color: _blue.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: Center(
@@ -378,7 +378,7 @@ class _SuppliersScreenState extends State<SuppliersScreen> {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
                   decoration: BoxDecoration(
-                    color: _green.withOpacity(0.1),
+                    color: _green.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(12),
                   ),
                   child: TextLocalized(
@@ -426,7 +426,7 @@ class _SuppliersScreenState extends State<SuppliersScreen> {
                 label: const TextLocalized('View Performance'),
                 style: OutlinedButton.styleFrom(
                   foregroundColor: _blue,
-                  side: BorderSide(color: _blue.withOpacity(0.3)),
+                  side: BorderSide(color: _blue.withValues(alpha: 0.3)),
                   shape: RoundedRectangleBorder(
                     borderRadius: BorderRadius.circular(8),
                   ),

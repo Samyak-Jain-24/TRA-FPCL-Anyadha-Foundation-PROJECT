@@ -173,7 +173,7 @@ class _DeliveryPartnerDashboardState extends State<DeliveryPartnerDashboard>
                 width: 44,
                 height: 44,
                 decoration: BoxDecoration(
-                  color: Colors.white.withOpacity(0.2),
+                  color: Colors.white.withValues(alpha: 0.2),
                   shape: BoxShape.circle,
                 ),
                 child: const Icon(Icons.local_shipping_outlined,
@@ -220,7 +220,7 @@ class _DeliveryPartnerDashboardState extends State<DeliveryPartnerDashboard>
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
             decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.15),
+              color: Colors.white.withValues(alpha: 0.15),
               borderRadius: BorderRadius.circular(20),
             ),
             child: const Row(
@@ -281,7 +281,7 @@ class _DeliveryPartnerDashboardState extends State<DeliveryPartnerDashboard>
         borderRadius: BorderRadius.circular(14),
         boxShadow: [
           BoxShadow(
-              color: Colors.black.withOpacity(0.05),
+              color: Colors.black.withValues(alpha: 0.05),
               blurRadius: 8,
               offset: const Offset(0, 3))
         ],
@@ -293,7 +293,7 @@ class _DeliveryPartnerDashboardState extends State<DeliveryPartnerDashboard>
             width: 46,
             height: 46,
             decoration: BoxDecoration(
-              color: iconBg.withOpacity(0.12),
+              color: iconBg.withValues(alpha: 0.12),
               borderRadius: BorderRadius.circular(12),
             ),
             child: Icon(icon, color: iconBg, size: 24),
@@ -403,7 +403,7 @@ class _DeliveryPartnerDashboardState extends State<DeliveryPartnerDashboard>
         border: Border.all(color: const Color(0xFFFED7AA)),
         boxShadow: [
           BoxShadow(
-              color: Colors.black.withOpacity(0.04),
+              color: Colors.black.withValues(alpha: 0.04),
               blurRadius: 6,
               offset: const Offset(0, 2))
         ],
@@ -420,7 +420,7 @@ class _DeliveryPartnerDashboardState extends State<DeliveryPartnerDashboard>
                   width: 42,
                   height: 42,
                   decoration: BoxDecoration(
-                    color: _amber.withOpacity(0.1),
+                    color: _amber.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(10),
                   ),
                   child: const Icon(Icons.inventory_2_outlined,
@@ -639,7 +639,7 @@ class _DeliveryPartnerDashboardState extends State<DeliveryPartnerDashboard>
               borderRadius: BorderRadius.circular(14),
               boxShadow: [
                 BoxShadow(
-                    color: Colors.black.withOpacity(0.04),
+                    color: Colors.black.withValues(alpha: 0.04),
                     blurRadius: 6,
                     offset: const Offset(0, 2))
               ],
@@ -681,7 +681,7 @@ class _DeliveryPartnerDashboardState extends State<DeliveryPartnerDashboard>
             width: 40,
             height: 40,
             decoration: BoxDecoration(
-              color: _greenConfirmed.withOpacity(0.1),
+              color: _greenConfirmed.withValues(alpha: 0.1),
               shape: BoxShape.circle,
             ),
             child: const Icon(Icons.check,
@@ -1059,7 +1059,7 @@ class _DeliveryPartnerDashboardState extends State<DeliveryPartnerDashboard>
               width: 72,
               height: 72,
               decoration: BoxDecoration(
-                color: _greenConfirmed.withOpacity(0.12),
+                color: _greenConfirmed.withValues(alpha: 0.12),
                 shape: BoxShape.circle,
               ),
               child: const Icon(Icons.check_circle,
@@ -1202,14 +1202,14 @@ class _DeliveryPartnerDashboardState extends State<DeliveryPartnerDashboard>
         borderRadius: BorderRadius.circular(14),
         boxShadow: [
           BoxShadow(
-              color: Colors.black.withOpacity(0.03),
+              color: Colors.black.withValues(alpha: 0.03),
               blurRadius: 6,
               offset: const Offset(0, 2))
         ],
       ),
       child: Column(
         children: [
-          Icon(icon, size: 48, color: iconColor.withOpacity(0.4)),
+          Icon(icon, size: 48, color: iconColor.withValues(alpha: 0.4)),
           const SizedBox(height: 12),
           TextLocalized(message,
               style: const TextStyle(

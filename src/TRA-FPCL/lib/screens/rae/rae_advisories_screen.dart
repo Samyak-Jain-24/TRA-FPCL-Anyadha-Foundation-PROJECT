@@ -181,7 +181,7 @@ class _RaeAdvisoriesScreenState extends State<RaeAdvisoriesScreen> {
         borderRadius: BorderRadius.circular(14),
         boxShadow: [
           BoxShadow(
-              color: Colors.black.withOpacity(0.05),
+              color: Colors.black.withValues(alpha: 0.05),
               blurRadius: 8,
               offset: const Offset(0, 3)),
         ],
@@ -193,7 +193,7 @@ class _RaeAdvisoriesScreenState extends State<RaeAdvisoriesScreen> {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
             decoration: BoxDecoration(
-              color: _green.withOpacity(0.08),
+              color: _green.withValues(alpha: 0.08),
               borderRadius:
                   const BorderRadius.vertical(top: Radius.circular(14)),
             ),

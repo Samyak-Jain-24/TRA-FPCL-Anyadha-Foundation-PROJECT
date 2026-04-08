@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:firebase_auth/firebase_auth.dart' as firebase_auth;
 import 'dart:math';
@@ -107,7 +108,7 @@ class DeliveryService {
       }
       return enriched;
     } catch (e) {
-      print('❌ DeliveryService.getPendingDeliveries error: $e');
+      debugPrint('❌ DeliveryService.getPendingDeliveries error: $e');
       return [];
     }
   }
@@ -145,7 +146,7 @@ class DeliveryService {
       }
       return enriched;
     } catch (e) {
-      print('❌ DeliveryService.getRecentDeliveries error: $e');
+      debugPrint('❌ DeliveryService.getRecentDeliveries error: $e');
       return [];
     }
   }
@@ -237,7 +238,7 @@ class DeliveryService {
 
       return DeliveryConfirmResult.success();
     } catch (e) {
-      print('❌ DeliveryService.confirmDelivery error: $e');
+      debugPrint('❌ DeliveryService.confirmDelivery error: $e');
       return DeliveryConfirmResult.failure('An error occurred: $e');
     }
   }

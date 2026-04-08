@@ -244,7 +244,7 @@ class _TrackOrdersScreenState extends State<TrackOrdersScreen>
         borderRadius: BorderRadius.circular(14),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Colors.black.withValues(alpha: 0.05),
             blurRadius: 8,
             offset: const Offset(0, 3),
           ),
@@ -260,7 +260,7 @@ class _TrackOrdersScreenState extends State<TrackOrdersScreen>
                 width: 42,
                 height: 42,
                 decoration: BoxDecoration(
-                  color: _green.withOpacity(0.1),
+                  color: _green.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(10),
                 ),
                 child: const Icon(
@@ -297,7 +297,7 @@ class _TrackOrdersScreenState extends State<TrackOrdersScreen>
                   vertical: 4,
                 ),
                 decoration: BoxDecoration(
-                  color: statusBg.withOpacity(0.15),
+                  color: statusBg.withValues(alpha: 0.15),
                   borderRadius: BorderRadius.circular(20),
                 ),
                 child: TextLocalized(

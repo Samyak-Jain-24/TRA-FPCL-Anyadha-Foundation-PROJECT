@@ -147,7 +147,7 @@ class _SmeOrderApprovalScreenState extends State<SmeOrderApprovalScreen> {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
             decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.2),
+              color: Colors.white.withValues(alpha: 0.2),
               borderRadius: BorderRadius.circular(12),
             ),
             child: TextLocalized(
@@ -211,10 +211,10 @@ class _SmeOrderApprovalScreenState extends State<SmeOrderApprovalScreen> {
       decoration: BoxDecoration(
         color: Colors.white,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: _purple.withOpacity(0.3), width: 1.5),
+        border: Border.all(color: _purple.withValues(alpha: 0.3), width: 1.5),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Colors.black.withValues(alpha: 0.05),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
@@ -227,7 +227,7 @@ class _SmeOrderApprovalScreenState extends State<SmeOrderApprovalScreen> {
           Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
-              color: _purple.withOpacity(0.05),
+              color: _purple.withValues(alpha: 0.05),
               borderRadius: const BorderRadius.only(
                 topLeft: Radius.circular(12),
                 topRight: Radius.circular(12),

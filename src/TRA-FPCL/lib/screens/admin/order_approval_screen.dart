@@ -177,7 +177,7 @@ class _OrderApprovalScreenState extends State<OrderApprovalScreen> {
           boxShadow: isSelected
               ? [
                   BoxShadow(
-                    color: _blue.withOpacity(0.3),
+                    color: _blue.withValues(alpha: 0.3),
                     blurRadius: 8,
                     offset: const Offset(0, 2),
                   ),
@@ -215,7 +215,7 @@ class _OrderApprovalScreenState extends State<OrderApprovalScreen> {
       child: ListView.separated(
         padding: const EdgeInsets.all(16),
         itemCount: _paymentCompleted.length,
-        separatorBuilder: (_, __) => const SizedBox(height: 12),
+        separatorBuilder: (context, index) => const SizedBox(height: 12),
         itemBuilder: (context, index) =>
             _buildPaymentCompletedCard(_paymentCompleted[index]),
       ),
@@ -229,7 +229,7 @@ class _OrderApprovalScreenState extends State<OrderApprovalScreen> {
         borderRadius: BorderRadius.circular(10),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Colors.black.withValues(alpha: 0.05),
             blurRadius: 6,
             offset: const Offset(0, 2),
           ),
@@ -351,7 +351,7 @@ class _OrderApprovalScreenState extends State<OrderApprovalScreen> {
       child: ListView.separated(
         padding: const EdgeInsets.all(16),
         itemCount: _dispatched.length,
-        separatorBuilder: (_, __) => const SizedBox(height: 12),
+        separatorBuilder: (context, index) => const SizedBox(height: 12),
         itemBuilder: (context, index) =>
             _buildDispatchedCard(_dispatched[index]),
       ),
@@ -365,7 +365,7 @@ class _OrderApprovalScreenState extends State<OrderApprovalScreen> {
         borderRadius: BorderRadius.circular(10),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Colors.black.withValues(alpha: 0.05),
             blurRadius: 6,
             offset: const Offset(0, 2),
           ),
@@ -455,7 +455,7 @@ class _OrderApprovalScreenState extends State<OrderApprovalScreen> {
       child: ListView.separated(
         padding: const EdgeInsets.all(16),
         itemCount: _adminApproved.length,
-        separatorBuilder: (_, __) => const SizedBox(height: 12),
+        separatorBuilder: (context, index) => const SizedBox(height: 12),
         itemBuilder: (context, index) =>
             _buildAdminApprovedCard(_adminApproved[index]),
       ),
@@ -469,7 +469,7 @@ class _OrderApprovalScreenState extends State<OrderApprovalScreen> {
         borderRadius: BorderRadius.circular(10),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Colors.black.withValues(alpha: 0.05),
             blurRadius: 6,
             offset: const Offset(0, 2),
           ),
@@ -605,7 +605,7 @@ class _OrderApprovalScreenState extends State<OrderApprovalScreen> {
       child: ListView.separated(
         padding: const EdgeInsets.all(16),
         itemCount: _supplierApproved.length,
-        separatorBuilder: (_, __) => const SizedBox(height: 12),
+        separatorBuilder: (context, index) => const SizedBox(height: 12),
         itemBuilder: (context, index) =>
             _buildSupplierApprovedCard(_supplierApproved[index]),
       ),
@@ -619,7 +619,7 @@ class _OrderApprovalScreenState extends State<OrderApprovalScreen> {
         borderRadius: BorderRadius.circular(10),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Colors.black.withValues(alpha: 0.05),
             blurRadius: 6,
             offset: const Offset(0, 2),
           ),
@@ -958,7 +958,7 @@ class _OrderApprovalScreenState extends State<OrderApprovalScreen> {
                     return ListView.separated(
                       controller: sc,
                       itemCount: items.length,
-                      separatorBuilder: (_, __) =>
+                      separatorBuilder: (context, index) =>
                           const Divider(height: 1, color: Color(0xFFF0F0F0)),
                       itemBuilder: (ctx, i) {
                         final item = items[i];
@@ -1159,16 +1159,16 @@ class _OrderApprovalScreenState extends State<OrderApprovalScreen> {
 
   Future<void> _showAssignSupplierDialog(OrderSummary order) async {
     final suppliers = await _service.getSuppliers();
+    if (!mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
 
     if (suppliers.isEmpty) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: TextLocalized('No supplier accounts found. Create supplier profile first.'),
-            backgroundColor: Colors.red,
-          ),
-        );
-      }
+      messenger.showSnackBar(
+        const SnackBar(
+          content: TextLocalized('No supplier accounts found. Create supplier profile first.'),
+          backgroundColor: Colors.red,
+        ),
+      );
       return;
     }
 
@@ -1188,7 +1188,7 @@ class _OrderApprovalScreenState extends State<OrderApprovalScreen> {
                 TextLocalized('${order.raeName} • ${order.district}'),
                 const SizedBox(height: 10),
                 DropdownButtonFormField<String>(
-                  value: suppliers.any((s) => s['uid'] == selectedUid)
+                  initialValue: suppliers.any((s) => s['uid'] == selectedUid)
                       ? selectedUid
                       : null,
                   decoration: const InputDecoration(
@@ -1227,7 +1227,7 @@ class _OrderApprovalScreenState extends State<OrderApprovalScreen> {
                     ? null
                     : () async {
                         if (selectedUid == null || selectedUid!.isEmpty) {
-                          ScaffoldMessenger.of(context).showSnackBar(
+                          messenger.showSnackBar(
                             const SnackBar(
                               content: TextLocalized('Please select a supplier.'),
                               backgroundColor: Colors.red,
@@ -1250,9 +1250,9 @@ class _OrderApprovalScreenState extends State<OrderApprovalScreen> {
                             supplierName,
                           );
 
-                          if (!mounted) return;
+                          if (!mounted || !ctx.mounted) return;
                           Navigator.pop(ctx);
-                          ScaffoldMessenger.of(context).showSnackBar(
+                          messenger.showSnackBar(
                             SnackBar(
                               content: TextLocalized(
                                   '${order.displayId} assigned to $supplierName'),
@@ -1261,9 +1261,9 @@ class _OrderApprovalScreenState extends State<OrderApprovalScreen> {
                           );
                           _loadAll();
                         } catch (e) {
-                          if (!mounted) return;
+                          if (!mounted || !ctx.mounted) return;
                           setDialogState(() => assigning = false);
-                          ScaffoldMessenger.of(context).showSnackBar(
+                          messenger.showSnackBar(
                             SnackBar(
                               content: TextLocalized('Failed to assign supplier: $e'),
                               backgroundColor: Colors.red,

@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -32,7 +33,7 @@ class FCMSenderService {
       
       final fcmToken = profile?['fcm_token'] as String?;
       if (fcmToken == null || fcmToken.isEmpty) {
-        print('⚠️ No FCM token found for user: $receiverUid');
+        debugPrint('⚠️ No FCM token found for user: $receiverUid');
         return;
       }
       
@@ -45,9 +46,9 @@ class FCMSenderService {
         'conversationId': conversationId,
       });
       
-      print('✅ Chat notification sent via Cloud Functions');
+      debugPrint('✅ Chat notification sent via Cloud Functions');
     } catch (e) {
-      print('❌ Error sending chat notification: $e');
+      debugPrint('❌ Error sending chat notification: $e');
     }
   }
   
@@ -68,7 +69,7 @@ class FCMSenderService {
       final fcmToken = profile?['fcm_token'] as String?;
       
       if (fcmToken == null || fcmToken.isEmpty) {
-        print('⚠️ No FCM token found for RAE: $raeUid');
+        debugPrint('⚠️ No FCM token found for RAE: $raeUid');
         return;
       }
       
@@ -80,9 +81,9 @@ class FCMSenderService {
         'productName': productName,
       });
       
-      print('✅ Order dispatch notification sent');
+      debugPrint('✅ Order dispatch notification sent');
     } catch (e) {
-      print('❌ Error sending order dispatch notification: $e');
+      debugPrint('❌ Error sending order dispatch notification: $e');
     }
   }
   
@@ -103,7 +104,7 @@ class FCMSenderService {
           .eq('district', district);
       
       if (smes.isEmpty) {
-        print('⚠️ No SMEs found in district: $district');
+        debugPrint('⚠️ No SMEs found in district: $district');
         return;
       }
       
@@ -114,7 +115,7 @@ class FCMSenderService {
           .toList();
       
       if (tokens.isEmpty) {
-        print('⚠️ No SMEs with FCM tokens in district: $district');
+        debugPrint('⚠️ No SMEs with FCM tokens in district: $district');
         return;
       }
       
@@ -128,9 +129,9 @@ class FCMSenderService {
         'district': district,
       });
       
-      print('✅ Advisory request sent to ${result.data['successCount']} SMEs');
+      debugPrint('✅ Advisory request sent to ${result.data['successCount']} SMEs');
     } catch (e) {
-      print('❌ Error sending advisory request: $e');
+      debugPrint('❌ Error sending advisory request: $e');
     }
   }
   /// Send notification when SME accepts advisory request
@@ -149,7 +150,7 @@ class FCMSenderService {
       
       final fcmToken = profile?['fcm_token'] as String?;
       if (fcmToken == null || fcmToken.isEmpty) {
-        print('⚠️ No FCM token found for RAE: $raeUid');
+        debugPrint('⚠️ No FCM token found for RAE: $raeUid');
         return;
       }
       
@@ -161,9 +162,9 @@ class FCMSenderService {
         'conversationId': conversationId,
       });
       
-      print('✅ Advisory accepted notification sent to RAE');
+      debugPrint('✅ Advisory accepted notification sent to RAE');
     } catch (e) {
-      print('❌ Error sending advisory accepted notification: $e');
+      debugPrint('❌ Error sending advisory accepted notification: $e');
     }
   }
 }

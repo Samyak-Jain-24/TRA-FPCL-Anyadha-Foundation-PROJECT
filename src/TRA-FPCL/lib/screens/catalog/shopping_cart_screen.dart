@@ -115,7 +115,7 @@ class _ShoppingCartScreenState extends State<ShoppingCartScreen> {
         borderRadius: BorderRadius.circular(12),
         boxShadow: [
           BoxShadow(
-              color: Colors.black.withOpacity(0.05),
+              color: Colors.black.withValues(alpha: 0.05),
               blurRadius: 6,
               offset: const Offset(0, 2)),
         ],
@@ -127,7 +127,7 @@ class _ShoppingCartScreenState extends State<ShoppingCartScreen> {
             width: 44,
             height: 44,
             decoration: BoxDecoration(
-                color: _green.withOpacity(0.1),
+                color: _green.withValues(alpha: 0.1),
                 borderRadius: BorderRadius.circular(10)),
             child:
                 const Icon(Icons.shopping_bag, color: _green, size: 24),
@@ -209,7 +209,7 @@ class _ShoppingCartScreenState extends State<ShoppingCartScreen> {
         color: Colors.white,
         boxShadow: [
           BoxShadow(
-              color: Colors.black.withOpacity(0.08),
+              color: Colors.black.withValues(alpha: 0.08),
               blurRadius: 8,
               offset: const Offset(0, -3)),
         ],
@@ -237,7 +237,7 @@ class _ShoppingCartScreenState extends State<ShoppingCartScreen> {
                     padding: const EdgeInsets.symmetric(
                         horizontal: 6, vertical: 2),
                     decoration: BoxDecoration(
-                      color: Colors.orange.withOpacity(0.15),
+                      color: Colors.orange.withValues(alpha: 0.15),
                       borderRadius: BorderRadius.circular(4),
                     ),
                     child: const TextLocalized('18%',

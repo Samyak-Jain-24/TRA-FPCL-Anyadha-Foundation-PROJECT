@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:http/http.dart' as http;
 import 'dart:convert';
@@ -27,7 +28,7 @@ class FCMSenderService {
       
       final fcmToken = profile?['fcm_token'] as String?;
       if (fcmToken == null || fcmToken.isEmpty) {
-        print('⚠️ No FCM token found for user: $receiverUid');
+        debugPrint('⚠️ No FCM token found for user: $receiverUid');
         return;
       }
       
@@ -51,12 +52,12 @@ class FCMSenderService {
       );
       
       if (response.statusCode == 200) {
-        print('✅ Chat notification sent via Supabase Edge Function');
+        debugPrint('✅ Chat notification sent via Supabase Edge Function');
       } else {
-        print('❌ Error: ${response.body}');
+        debugPrint('❌ Error: ${response.body}');
       }
     } catch (e) {
-      print('❌ Error sending chat notification: $e');
+      debugPrint('❌ Error sending chat notification: $e');
     }
   }
   
@@ -82,7 +83,7 @@ class FCMSenderService {
           .toList();
       
       if (tokens.isEmpty) {
-        print('⚠️ No SMEs with FCM tokens in district: $district');
+        debugPrint('⚠️ No SMEs with FCM tokens in district: $district');
         return;
       }
       
@@ -108,9 +109,9 @@ class FCMSenderService {
         );
       }
       
-      print('✅ Advisory notifications sent to ${tokens.length} SMEs');
+      debugPrint('✅ Advisory notifications sent to ${tokens.length} SMEs');
     } catch (e) {
-      print('❌ Error sending advisory notifications: $e');
+      debugPrint('❌ Error sending advisory notifications: $e');
     }
   }
   
@@ -148,9 +149,9 @@ class FCMSenderService {
         }),
       );
       
-      print('✅ Advisory accepted notification sent');
+      debugPrint('✅ Advisory accepted notification sent');
     } catch (e) {
-      print('❌ Error: $e');
+      debugPrint('❌ Error: $e');
     }
   }
   
@@ -187,9 +188,9 @@ class FCMSenderService {
         }),
       );
       
-      print('✅ Order notification sent');
+      debugPrint('✅ Order notification sent');
     } catch (e) {
-      print('❌ Error: $e');
+      debugPrint('❌ Error: $e');
     }
   }
 }

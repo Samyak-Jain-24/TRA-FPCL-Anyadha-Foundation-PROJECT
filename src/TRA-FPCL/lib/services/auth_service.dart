@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'dart:async';
 import 'dart:io';
 import 'package:firebase_auth/firebase_auth.dart' as firebase_auth;
@@ -35,14 +36,14 @@ class AuthService {  // Singleton pattern
   /// callback (verificationCompleted) already has the correct role.
   void setRole(String role) {
     _selectedRole = role;
-    print('🏷️ Role pre-set to: $role');
+    debugPrint('🏷️ Role pre-set to: $role');
   }
 
   /// Persist role to device storage.
   Future<void> cacheRole(String role) async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.setString(_roleKey, role);
-    print('💾 Role cached locally: $role');
+    debugPrint('💾 Role cached locally: $role');
   }
 
   /// Read the locally cached role. Returns null if never set.
@@ -55,15 +56,15 @@ class AuthService {  // Singleton pattern
   Future<void> clearCachedRole() async {
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_roleKey);
-    print('🗑️ Cached role cleared');
+    debugPrint('🗑️ Cached role cleared');
   }
 
   /// Send OTP to phone number.
   /// Uses a Completer so this method only returns AFTER codeSent fires,
   /// ensuring _verificationId is always set before the OTP screen is shown.
   Future<bool> sendOTP(String phoneNumber) async {
-    print('📱 Sending OTP to: $phoneNumber');
-    print('ℹ️ Only Firebase test numbers work without billing enabled.');
+    debugPrint('📱 Sending OTP to: $phoneNumber');
+    debugPrint('ℹ️ Only Firebase test numbers work without billing enabled.');
 
     final completer = Completer<bool>();
 
@@ -71,16 +72,16 @@ class AuthService {  // Singleton pattern
       phoneNumber: phoneNumber,
       verificationCompleted: (firebase_auth.PhoneAuthCredential credential) async {
         // Auto-verification (Android only) — sign in immediately.
-        print('✅ Auto verification completed');
+        debugPrint('✅ Auto verification completed');
         try {
           await _signInWithCredential(credential);
         } catch (e) {
-          print('❌ Auto sign-in failed: $e');
+          debugPrint('❌ Auto sign-in failed: $e');
         }
         if (!completer.isCompleted) completer.complete(true);
       },
       verificationFailed: (firebase_auth.FirebaseAuthException e) {
-        print('❌ Verification failed: ${e.code} - ${e.message}');
+        debugPrint('❌ Verification failed: ${e.code} - ${e.message}');
         if (completer.isCompleted) return;
         if (e.code == 'invalid-phone-number') {
           completer.completeError(
@@ -94,12 +95,12 @@ class AuthService {  // Singleton pattern
         }
       },
       codeSent: (String verificationId, int? resendToken) {
-        print('✅ OTP sent! Verification ID: ${verificationId.substring(0, 10)}...');
+        debugPrint('✅ OTP sent! Verification ID: ${verificationId.substring(0, 10)}...');
         _verificationId = verificationId;
         if (!completer.isCompleted) completer.complete(true);
       },
       codeAutoRetrievalTimeout: (String verificationId) {
-        print('⏱️ Auto-retrieval timeout');
+        debugPrint('⏱️ Auto-retrieval timeout');
         _verificationId = verificationId;
       },
       timeout: const Duration(seconds: 60),
@@ -113,14 +114,14 @@ class AuthService {  // Singleton pattern
   /// Returns true if sign-in was successful
   Future<bool> verifyOTPWithRole(String otp, String role) async {
     try {
-      print('🔐 Verifying OTP: $otp for role: $role');
+      debugPrint('🔐 Verifying OTP: $otp for role: $role');
       
       if (_verificationId == null) {
-        print('❌ No verification ID found');
+        debugPrint('❌ No verification ID found');
         throw Exception('Verification ID not found. Please request OTP first.');
       }
 
-      print('✓ Verification ID exists: ${_verificationId!.substring(0, 10)}...');
+      debugPrint('✓ Verification ID exists: ${_verificationId!.substring(0, 10)}...');
 
       // Store the role for profile creation
       _selectedRole = role;
@@ -130,12 +131,12 @@ class AuthService {  // Singleton pattern
         smsCode: otp,
       );
 
-      print('📝 Credential created, attempting sign in...');
+      debugPrint('📝 Credential created, attempting sign in...');
       await _signInWithCredential(credential);
-      print('✅ Sign in successful!');
+      debugPrint('✅ Sign in successful!');
       return true;
     } on firebase_auth.FirebaseAuthException catch (e) {
-      print('❌ Firebase Auth error: ${e.code} - ${e.message}');
+      debugPrint('❌ Firebase Auth error: ${e.code} - ${e.message}');
       if (e.code == 'invalid-verification-code') {
         throw Exception('Invalid OTP code. Please check:\n'
             '1. For test numbers: Enter the exact code from Firebase Console\n'
@@ -145,7 +146,7 @@ class AuthService {  // Singleton pattern
       }
       throw Exception('Verification failed: ${e.message}');
     } catch (e) {
-      print('❌ OTP verification error: $e');
+      debugPrint('❌ OTP verification error: $e');
       throw Exception('Failed to verify OTP: $e');
     }
   }
@@ -159,7 +160,7 @@ class AuthService {  // Singleton pattern
   /// Sign in with phone credential
   Future<void> _signInWithCredential(firebase_auth.PhoneAuthCredential credential) async {
     try {
-      print('🔄 Signing in with credential...');
+      debugPrint('🔄 Signing in with credential...');
 
       // Pre-cache the selected role BEFORE Firebase sign-in so that when
       // authStateChanges() fires and DashboardRouter rebuilds, it immediately
@@ -172,10 +173,10 @@ class AuthService {  // Singleton pattern
       final userCredential = await _firebaseAuth.signInWithCredential(credential);
       final user = userCredential.user;
       
-      print('👤 Firebase user: ${user?.uid}');
+      debugPrint('👤 Firebase user: ${user?.uid}');
 
       if (user == null) {
-        print('❌ User is null after sign-in');
+        debugPrint('❌ User is null after sign-in');
         throw Exception('User is null after sign-in');
       }
 
@@ -197,7 +198,7 @@ class AuthService {  // Singleton pattern
     String roleToPersist = selectedRole;
 
     try {
-      print('📊 Checking profile for UID: $uid');
+      debugPrint('📊 Checking profile for UID: $uid');
 
       final response = await _supabase
           .from('profiles')
@@ -226,7 +227,7 @@ class AuthService {  // Singleton pattern
           // Found a pre-registered profile — update its uid to the Firebase uid
           final oldUid = preRegistered['uid']?.toString() ?? '';
           if (oldUid.isNotEmpty && oldUid != uid) {
-            print('🔗 Found pre-registered profile ($oldUid). Linking to Firebase UID: $uid');
+            debugPrint('🔗 Found pre-registered profile ($oldUid). Linking to Firebase UID: $uid');
             try {
               await _supabase.from('profiles').update({
                 'uid': uid,
@@ -234,10 +235,10 @@ class AuthService {  // Singleton pattern
                 'role': roleToPersist,
                 'updated_at': now,
               }).eq('uid', oldUid);
-              print('✅ Pre-registered profile linked to Firebase UID: $uid');
+              debugPrint('✅ Pre-registered profile linked to Firebase UID: $uid');
             } catch (linkErr) {
               // Fallback to UID upsert if linking by UID update fails.
-              print('⚠️ Pre-registered UID link failed, falling back to upsert: $linkErr');
+              debugPrint('⚠️ Pre-registered UID link failed, falling back to upsert: $linkErr');
               await _supabase.from('profiles').upsert({
                 'uid': uid,
                 'phone': normalizedPhone,
@@ -250,7 +251,7 @@ class AuthService {  // Singleton pattern
         } else {
           // ── New user: create profile ──────────────────────────────
           roleToPersist = selectedRole;
-          print('📝 Creating new profile with role: $selectedRole');
+          debugPrint('📝 Creating new profile with role: $selectedRole');
           await _supabase.from('profiles').upsert({
             'uid': uid,
             'phone': normalizedPhone,
@@ -258,14 +259,14 @@ class AuthService {  // Singleton pattern
             'created_at': now,
             'updated_at': now,
           }, onConflict: 'uid');
-          print('✅ New profile created for UID: $uid with role: $selectedRole');
+          debugPrint('✅ New profile created for UID: $uid with role: $selectedRole');
         }
       } else {
         // ── Existing user: preserve stored role ────────────────────
         final storedRole = response['role']?.toString().trim();
         roleToPersist =
             (storedRole != null && storedRole.isNotEmpty) ? storedRole : selectedRole;
-        print('ℹ️ Profile exists with role: $roleToPersist (preserved)');
+        debugPrint('ℹ️ Profile exists with role: $roleToPersist (preserved)');
       }
 
       // Final upsert guarantees profile row exists for this Firebase UID.
@@ -288,12 +289,12 @@ class AuthService {  // Singleton pattern
 
       // ── Always cache the role locally so routing survives Supabase failures
       await cacheRole(verify['role']?.toString() ?? roleToPersist);
-      print('✅ Profile sync verified for UID: $uid');
+      debugPrint('✅ Profile sync verified for UID: $uid');
     } on SocketException catch (e) {
-      print('❌ Network error syncing profile: $e');
+      debugPrint('❌ Network error syncing profile: $e');
       rethrow;
     } catch (e) {
-      print('❌ Error ensuring profile exists: $e');
+      debugPrint('❌ Error ensuring profile exists: $e');
       rethrow;
     } finally {
       // Always clear the in-memory role selection after use.
@@ -353,7 +354,7 @@ class AuthService {  // Singleton pattern
       try {
         await NotificationService().clearToken();
       } catch (e) {
-        print('⚠️ Could not clear FCM token on sign-out: $e');
+        debugPrint('⚠️ Could not clear FCM token on sign-out: $e');
       }
       await clearCachedRole();
       await _firebaseAuth.signOut();

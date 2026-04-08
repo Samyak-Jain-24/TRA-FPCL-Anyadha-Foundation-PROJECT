@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -26,14 +27,14 @@ class NotificationService {
     );
 
     if (settings.authorizationStatus == AuthorizationStatus.authorized) {
-      print('✅ Notification permission granted');
+      debugPrint('✅ Notification permission granted');
       
       // Initialize local notifications for foreground
       await _initializeLocalNotifications();
       
       // Get FCM token
       _fcmToken = await _fcm.getToken();
-      print('📱 FCM Token: $_fcmToken');
+      debugPrint('📱 FCM Token: $_fcmToken');
       
       // Save token to Supabase
       if (_fcmToken != null) {
@@ -57,7 +58,7 @@ class NotificationService {
       });
       
     } else {
-      print('❌ Notification permission denied');
+      debugPrint('❌ Notification permission denied');
     }
   }
 
@@ -101,15 +102,15 @@ class NotificationService {
           .eq('uid', uid);
       
       _fcmToken = token;
-      print('💾 FCM token saved to Supabase');
+      debugPrint('💾 FCM token saved to Supabase');
     } catch (e) {
-      print('❌ Error saving FCM token: $e');
+      debugPrint('❌ Error saving FCM token: $e');
     }
   }
 
   /// Handle foreground messages (show local notification)
   Future<void> _handleForegroundMessage(RemoteMessage message) async {
-    print('📨 Foreground message received: ${message.notification?.title}');
+    debugPrint('📨 Foreground message received: ${message.notification?.title}');
     
     RemoteNotification? notification = message.notification;
     AndroidNotification? android = message.notification?.android;
@@ -138,7 +139,7 @@ class NotificationService {
 
   /// Handle notification click (navigate to appropriate screen)
   void _handleMessageClick(RemoteMessage message) {
-    print('🔔 Notification clicked: ${message.data}');
+    debugPrint('🔔 Notification clicked: ${message.data}');
     
     final data = message.data;
     final type = data['type'] as String?;
@@ -146,11 +147,11 @@ class NotificationService {
     // TODO: Implement navigation based on notification type
     if (type == 'chat_message') {
       // Navigate to chat screen
-      print('Navigate to chat: ${data['conversation_id']}');
+      debugPrint('Navigate to chat: ${data['conversation_id']}');
       // Add: Navigator.push(context, MaterialPageRoute(...))
     } else if (type == 'order_dispatched') {
       // Navigate to order tracking
-      print('Navigate to order: ${data['order_id']}');
+      debugPrint('Navigate to order: ${data['order_id']}');
       // Add: Navigator.push(context, MaterialPageRoute(...))
     }
   }
@@ -168,9 +169,9 @@ class NotificationService {
       
       await _fcm.deleteToken();
       _fcmToken = null;
-      print('🗑️ FCM token cleared');
+      debugPrint('🗑️ FCM token cleared');
     } catch (e) {
-      print('❌ Error clearing FCM token: $e');
+      debugPrint('❌ Error clearing FCM token: $e');
     }
   }
 }
@@ -178,5 +179,5 @@ class NotificationService {
 /// Background message handler (must be top-level function)
 @pragma('vm:entry-point')
 Future<void> firebaseMessagingBackgroundHandler(RemoteMessage message) async {
-  print('📨 Background message: ${message.notification?.title}');
+  debugPrint('📨 Background message: ${message.notification?.title}');
 }

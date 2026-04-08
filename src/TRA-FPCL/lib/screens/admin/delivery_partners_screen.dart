@@ -116,7 +116,7 @@ class _DeliveryPartnersScreenState extends State<DeliveryPartnersScreen> {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
             decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.2),
+              color: Colors.white.withValues(alpha: 0.2),
               borderRadius: BorderRadius.circular(12),
             ),
             child: TextLocalized(
@@ -182,7 +182,7 @@ class _DeliveryPartnersScreenState extends State<DeliveryPartnersScreen> {
         borderRadius: BorderRadius.circular(12),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Colors.black.withValues(alpha: 0.05),
             blurRadius: 6,
             offset: const Offset(0, 2),
           ),
@@ -194,7 +194,7 @@ class _DeliveryPartnersScreenState extends State<DeliveryPartnersScreen> {
           Container(
             padding: const EdgeInsets.all(7),
             decoration: BoxDecoration(
-              color: color.withOpacity(0.1),
+              color: color.withValues(alpha: 0.1),
               borderRadius: BorderRadius.circular(8),
             ),
             child: Icon(icon, color: color, size: 18),
@@ -225,7 +225,7 @@ class _DeliveryPartnersScreenState extends State<DeliveryPartnersScreen> {
         borderRadius: BorderRadius.circular(12),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Colors.black.withValues(alpha: 0.05),
             blurRadius: 6,
             offset: const Offset(0, 2),
           ),
@@ -285,7 +285,7 @@ class _DeliveryPartnersScreenState extends State<DeliveryPartnersScreen> {
         borderRadius: BorderRadius.circular(12),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Colors.black.withValues(alpha: 0.05),
             blurRadius: 6,
             offset: const Offset(0, 2),
           ),
@@ -300,7 +300,7 @@ class _DeliveryPartnersScreenState extends State<DeliveryPartnersScreen> {
               children: [
                 CircleAvatar(
                   radius: 22,
-                  backgroundColor: _blue.withOpacity(0.1),
+                  backgroundColor: _blue.withValues(alpha: 0.1),
                   child: TextLocalized(
                     initials,
                     style: const TextStyle(
@@ -351,7 +351,7 @@ class _DeliveryPartnersScreenState extends State<DeliveryPartnersScreen> {
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
                   decoration: BoxDecoration(
-                    color: _green.withOpacity(0.1),
+                    color: _green.withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(8),
                   ),
                   child: const TextLocalized(
@@ -468,14 +468,15 @@ class _DeliveryPartnersScreenState extends State<DeliveryPartnersScreen> {
                   height: 300,
                   child: ListView.separated(
                     itemCount: orders.length,
-                    separatorBuilder: (_, __) => const Divider(height: 1),
-                    itemBuilder: (_, i) {
+                    separatorBuilder:
+                        (context, index) => const Divider(height: 1),
+                    itemBuilder: (context, i) {
                       final order = orders[i];
                       return ListTile(
                         contentPadding: EdgeInsets.zero,
                         leading: CircleAvatar(
                           radius: 18,
-                          backgroundColor: _blue.withOpacity(0.1),
+                          backgroundColor: _blue.withValues(alpha: 0.1),
                           child: const Icon(
                             Icons.inventory_2_outlined,
                             size: 18,
@@ -541,7 +542,7 @@ class _DeliveryPartnersScreenState extends State<DeliveryPartnersScreen> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 8),
       decoration: BoxDecoration(
-        color: color.withOpacity(0.08),
+        color: color.withValues(alpha: 0.08),
         borderRadius: BorderRadius.circular(10),
       ),
       child: Column(

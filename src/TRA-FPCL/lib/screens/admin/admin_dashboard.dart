@@ -165,7 +165,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
         borderRadius: BorderRadius.circular(12),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Colors.black.withValues(alpha: 0.05),
             blurRadius: 6,
             offset: const Offset(0, 2),
           ),
@@ -216,7 +216,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
         borderRadius: BorderRadius.circular(12),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Colors.black.withValues(alpha: 0.05),
             blurRadius: 6,
             offset: const Offset(0, 2),
           ),
@@ -430,7 +430,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
                 borderRadius: BorderRadius.circular(12),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withOpacity(0.05),
+                    color: Colors.black.withValues(alpha: 0.05),
                     blurRadius: 6,
                     offset: const Offset(0, 2),
                   ),
@@ -513,7 +513,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
                     flex: 3,
                     child: ElevatedButton.icon(
                       onPressed: () =>
-                          _handleApproveDashboard(context, order),
+                          _handleApproveDashboard(order),
                       icon: const Icon(Icons.check_circle_outline, size: 16),
                       label: const TextLocalized('Approve',
                           style: TextStyle(fontSize: 13)),
@@ -532,7 +532,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
                     flex: 2,
                     child: OutlinedButton.icon(
                       onPressed: () =>
-                          _handleRejectDashboard(context, order),
+                          _handleRejectDashboard(order),
                       icon: const Icon(Icons.cancel_outlined, size: 16),
                       label: const TextLocalized('Reject',
                           style: TextStyle(fontSize: 13)),
@@ -558,8 +558,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
     );
   }
 
-  void _handleApproveDashboard(
-      BuildContext context, OrderSummary order) async {
+  void _handleApproveDashboard(OrderSummary order) async {
     try {
       final adminName = _firebaseUser?.displayName ??
           _firebaseUser?.phoneNumber ??
@@ -584,8 +583,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
     }
   }
 
-  void _handleRejectDashboard(
-      BuildContext context, OrderSummary order) async {
+  void _handleRejectDashboard(OrderSummary order) async {
     try {
       await _service.rejectOrder(order.id, '');
       if (mounted) {
@@ -618,7 +616,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
             borderRadius: BorderRadius.circular(12),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withOpacity(0.05),
+                color: Colors.black.withValues(alpha: 0.05),
                 blurRadius: 6,
                 offset: const Offset(0, 2),
               ),

@@ -401,7 +401,7 @@ class _CreateBulkOrderScreenState extends State<CreateBulkOrderScreen> {
           child: ListView.separated(
             padding: const EdgeInsets.all(12),
             itemCount: _pendingOrders.length,
-            separatorBuilder: (_, __) => const SizedBox(height: 8),
+            separatorBuilder: (context, index) => const SizedBox(height: 8),
             itemBuilder: (context, index) =>
                 _buildSelectableOrderCard(_pendingOrders[index]),
           ),
@@ -426,7 +426,7 @@ class _CreateBulkOrderScreenState extends State<CreateBulkOrderScreen> {
           ),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.04),
+              color: Colors.black.withValues(alpha: 0.04),
               blurRadius: 4,
               offset: const Offset(0, 2),
             ),
@@ -539,7 +539,7 @@ class _CreateBulkOrderScreenState extends State<CreateBulkOrderScreen> {
           child: ListView.separated(
             padding: const EdgeInsets.all(12),
             itemCount: _suppliers.length,
-            separatorBuilder: (_, __) => const SizedBox(height: 8),
+            separatorBuilder: (context, index) => const SizedBox(height: 8),
             itemBuilder: (context, index) {
               final supplier = _suppliers[index];
               final uid = supplier['uid'] ?? '';
@@ -567,7 +567,7 @@ class _CreateBulkOrderScreenState extends State<CreateBulkOrderScreen> {
                     ),
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.black.withOpacity(0.04),
+                        color: Colors.black.withValues(alpha: 0.04),
                         blurRadius: 4,
                         offset: const Offset(0, 2),
                       ),
@@ -862,7 +862,7 @@ class _CreateBulkOrderScreenState extends State<CreateBulkOrderScreen> {
         color: Colors.white,
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.08),
+            color: Colors.black.withValues(alpha: 0.08),
             blurRadius: 8,
             offset: const Offset(0, -2),
           ),

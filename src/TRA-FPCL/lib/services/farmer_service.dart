@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'dart:convert';
 
@@ -64,7 +65,7 @@ class Farmer {
           crops = cropsData.map((c) => CropEntry.fromMap(c)).toList();
         }
       } catch (e) {
-        print('❌ Error parsing crops: $e');
+        debugPrint('❌ Error parsing crops: $e');
       }
     }
     
@@ -99,22 +100,22 @@ class FarmerService {
   /// Realtime stream of all farmers for a given RAE
   Stream<List<Farmer>> farmersStream(String raeUid) {
     try {
-      print('🔍 FarmerService: Starting stream for RAE: $raeUid');
+      debugPrint('🔍 FarmerService: Starting stream for RAE: $raeUid');
       return _supabase
           .from('farmers')
           .stream(primaryKey: ['id'])
           .eq('rae_uid', raeUid)
           .order('created_at', ascending: false)
           .map((rows) {
-            print('📊 FarmerService: Received ${rows.length} farmers from stream');
+            debugPrint('📊 FarmerService: Received ${rows.length} farmers from stream');
             return rows.map((r) => Farmer.fromMap(r)).toList();
           })
           .handleError((error) {
-            print('❌ FarmerService stream error: $error');
+            debugPrint('❌ FarmerService stream error: $error');
             return <Farmer>[];
           });
     } catch (e) {
-      print('❌ FarmerService: Error creating stream: $e');
+      debugPrint('❌ FarmerService: Error creating stream: $e');
       // Return empty stream on error
       return Stream.value(<Farmer>[]);
     }
@@ -123,17 +124,17 @@ class FarmerService {
   /// Get all farmers for this RAE (one-shot)
   Future<List<Farmer>> getFarmers(String raeUid) async {
     try {
-      print('🔍 FarmerService: Fetching farmers for RAE: $raeUid');
+      debugPrint('🔍 FarmerService: Fetching farmers for RAE: $raeUid');
       final data = await _supabase
           .from('farmers')
           .select()
           .eq('rae_uid', raeUid)
           .order('created_at', ascending: false);
       final farmers = (data as List).map((r) => Farmer.fromMap(r)).toList();
-      print('📊 FarmerService: Found ${farmers.length} farmers');
+      debugPrint('📊 FarmerService: Found ${farmers.length} farmers');
       return farmers;
     } catch (e) {
-      print('❌ FarmerService: Error fetching farmers: $e');
+      debugPrint('❌ FarmerService: Error fetching farmers: $e');
       rethrow;
     }
   }
@@ -147,7 +148,7 @@ class FarmerService {
     required List<CropEntry> crops,
   }) async {
     try {
-      print('➕ FarmerService: Adding farmer - Name: $name, RAE: $raeUid, Crops: ${crops.length}');
+      debugPrint('➕ FarmerService: Adding farmer - Name: $name, RAE: $raeUid, Crops: ${crops.length}');
       
       // Convert crops to JSON array
       final cropsJson = jsonEncode(crops.map((c) => c.toMap()).toList());
@@ -159,9 +160,9 @@ class FarmerService {
         'phone': phone,
         'crops': cropsJson,
       });
-      print('✅ FarmerService: Farmer added successfully');
+      debugPrint('✅ FarmerService: Farmer added successfully');
     } catch (e) {
-      print('❌ FarmerService: Error adding farmer: $e');
+      debugPrint('❌ FarmerService: Error adding farmer: $e');
       rethrow;
     }
   }
@@ -175,7 +176,7 @@ class FarmerService {
     required List<CropEntry> crops,
   }) async {
     try {
-      print('✏️ FarmerService: Updating farmer ID: $id, Crops: ${crops.length}');
+      debugPrint('✏️ FarmerService: Updating farmer ID: $id, Crops: ${crops.length}');
       
       // Convert crops to JSON array
       final cropsJson = jsonEncode(crops.map((c) => c.toMap()).toList());
@@ -187,9 +188,9 @@ class FarmerService {
         'crops': cropsJson,
         'updated_at': DateTime.now().toIso8601String(),
       }).eq('id', id);
-      print('✅ FarmerService: Farmer updated successfully');
+      debugPrint('✅ FarmerService: Farmer updated successfully');
     } catch (e) {
-      print('❌ FarmerService: Error updating farmer: $e');
+      debugPrint('❌ FarmerService: Error updating farmer: $e');
       rethrow;
     }
   }

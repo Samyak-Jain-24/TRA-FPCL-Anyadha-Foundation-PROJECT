@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart';
 import 'dart:io';
 import 'package:supabase_flutter/supabase_flutter.dart';
 
@@ -238,7 +239,7 @@ class SmeService {
         districtOrders: districtOrders,
       );
     } catch (e) {
-      print('⚠️ SmeService.getDashboardStats error: $e');
+      debugPrint('⚠️ SmeService.getDashboardStats error: $e');
       return const SmeDashboardStats();
     }
   }
@@ -388,7 +389,7 @@ class SmeService {
         farmersServed: 0,
       );
     } catch (e) {
-      print('⚠️ SmeService.getDistrictPerformance error: $e');
+      debugPrint('⚠️ SmeService.getDistrictPerformance error: $e');
       return const SmeDistrictPerformance();
     }
   }
@@ -432,7 +433,7 @@ class SmeService {
         raesMentored: raesMentored,
       );
     } catch (e) {
-      print('⚠️ SmeService.getActivityLog error: $e');
+      debugPrint('⚠️ SmeService.getActivityLog error: $e');
       return const SmeActivityLog();
     }
   }
@@ -457,7 +458,7 @@ class SmeService {
     } on SocketException {
       return {'name': 'District Advisor', 'district': 'Hyderabad'};
     } catch (e) {
-      print('⚠️ SmeService.getSmeProfile error: $e');
+      debugPrint('⚠️ SmeService.getSmeProfile error: $e');
       return {'name': 'District Advisor', 'district': 'Hyderabad'};
     }
   }
@@ -560,7 +561,7 @@ class SmeService {
           .order('created_at', ascending: false);
       return (rows as List).map((r) => OnboardedRae.fromMap(r)).toList();
     } catch (e) {
-      print('⚠️ SmeService.getMyRaes error: $e');
+      debugPrint('⚠️ SmeService.getMyRaes error: $e');
       return [];
     }
   }
@@ -632,7 +633,7 @@ class SmeService {
 
       return orders as List;
     } catch (e) {
-      print('⚠️ SmeService.getPendingOrdersForDistrict error: $e');
+      debugPrint('⚠️ SmeService.getPendingOrdersForDistrict error: $e');
       return [];
     }
   }

@@ -188,7 +188,7 @@ class _SupplierDashboardState extends State<SupplierDashboard> {
         borderRadius: BorderRadius.circular(12),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Colors.black.withValues(alpha: 0.05),
             blurRadius: 6,
             offset: const Offset(0, 2),
           ),
@@ -236,7 +236,7 @@ class _SupplierDashboardState extends State<SupplierDashboard> {
         borderRadius: BorderRadius.circular(12),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Colors.black.withValues(alpha: 0.05),
             blurRadius: 6,
             offset: const Offset(0, 2),
           ),
@@ -378,7 +378,7 @@ class _SupplierDashboardState extends State<SupplierDashboard> {
         border: Border.all(color: const Color(0xFFE5E7EB)),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.04),
+            color: Colors.black.withValues(alpha: 0.04),
             blurRadius: 6,
             offset: const Offset(0, 2),
           ),
@@ -490,7 +490,7 @@ class _SupplierDashboardState extends State<SupplierDashboard> {
                 shrinkWrap: true,
                 padding: const EdgeInsets.symmetric(horizontal: 16),
                 itemCount: po.raeOrders.length,
-                separatorBuilder: (_, __) =>
+                separatorBuilder: (context, index) =>
                     const Divider(height: 12, color: Color(0xFFE5E7EB)),
                 itemBuilder: (context, index) =>
                     _buildRaeOrderRow(po.raeOrders[index]),
@@ -695,7 +695,7 @@ class _SupplierDashboardState extends State<SupplierDashboard> {
             borderRadius: BorderRadius.circular(12),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withOpacity(0.05),
+                color: Colors.black.withValues(alpha: 0.05),
                 blurRadius: 6,
                 offset: const Offset(0, 2),
               ),
@@ -896,6 +896,7 @@ class _SupplierDashboardState extends State<SupplierDashboard> {
   Future<void> _showStockUnavailableDialog(
       BuildContext context, BulkPurchaseOrder po) async {
     final reasonCtrl = TextEditingController();
+    final messenger = ScaffoldMessenger.of(context);
     bool isSubmitting = false;
 
     await showDialog(
@@ -934,7 +935,7 @@ class _SupplierDashboardState extends State<SupplierDashboard> {
                   : () async {
                       final reason = reasonCtrl.text.trim();
                       if (reason.isEmpty) {
-                        ScaffoldMessenger.of(context).showSnackBar(
+                        messenger.showSnackBar(
                           const SnackBar(
                             content: TextLocalized('Please enter the stock unavailability reason.'),
                             backgroundColor: Colors.red,
@@ -956,9 +957,9 @@ class _SupplierDashboardState extends State<SupplierDashboard> {
                           reason: reason,
                         );
 
-                        if (!mounted) return;
+                        if (!mounted || !ctx.mounted) return;
                         Navigator.pop(ctx);
-                        ScaffoldMessenger.of(context).showSnackBar(
+                        messenger.showSnackBar(
                           const SnackBar(
                             content: TextLocalized(
                                 'Reported to Admin. Orders moved back for reassignment.'),
@@ -967,9 +968,9 @@ class _SupplierDashboardState extends State<SupplierDashboard> {
                         );
                         setState(() {});
                       } catch (e) {
-                        if (!mounted) return;
+                        if (!mounted || !ctx.mounted) return;
                         setDialogState(() => isSubmitting = false);
-                        ScaffoldMessenger.of(context).showSnackBar(
+                        messenger.showSnackBar(
                           SnackBar(
                             content: TextLocalized('Failed to report stock issue: $e'),
                             backgroundColor: Colors.red,
@@ -1000,10 +1001,11 @@ class _SupplierDashboardState extends State<SupplierDashboard> {
 
   Future<void> _showDispatchDialog(BuildContext context, BulkPurchaseOrder po) async {
     final partners = await _service.getDeliveryPartners();
-    if (!mounted) return;
+    if (!context.mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
 
     if (partners.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
+      messenger.showSnackBar(
         const SnackBar(
           content: TextLocalized('No Delivery Partner accounts found. Create one first.'),
           backgroundColor: Colors.red,
@@ -1035,7 +1037,7 @@ class _SupplierDashboardState extends State<SupplierDashboard> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   DropdownButtonFormField<String>(
-                    value: selectedPartnerUid,
+                    initialValue: selectedPartnerUid,
                     decoration: InputDecoration(
                       labelText: 'Assign Delivery Partner *',
                       prefixIcon: const Icon(Icons.person_search_outlined),
@@ -1246,26 +1248,24 @@ class _SupplierDashboardState extends State<SupplierDashboard> {
                                   }
                                 }
 
-                                if (ctx.mounted) {
-                                  Navigator.pop(ctx);
-                                  setState(() {});
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    const SnackBar(
-                                      content: TextLocalized('Consignment created & dispatched!'),
-                                      backgroundColor: Color(0xFF16A34A),
-                                    ),
-                                  );
-                                }
+                                if (!mounted || !ctx.mounted) return;
+                                Navigator.pop(ctx);
+                                setState(() {});
+                                messenger.showSnackBar(
+                                  const SnackBar(
+                                    content: TextLocalized('Consignment created & dispatched!'),
+                                    backgroundColor: Color(0xFF16A34A),
+                                  ),
+                                );
                               } catch (e) {
+                                if (!mounted || !ctx.mounted) return;
                                 setS(() => isLoading = false);
-                                if (ctx.mounted) {
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    SnackBar(
-                                      content: TextLocalized('Error: $e'),
-                                      backgroundColor: Colors.red,
-                                    ),
-                                  );
-                                }
+                                messenger.showSnackBar(
+                                  SnackBar(
+                                    content: TextLocalized('Error: $e'),
+                                    backgroundColor: Colors.red,
+                                  ),
+                                );
                               }
                             },
                       icon: isLoading
@@ -1365,9 +1365,9 @@ class _SupplierDashboardState extends State<SupplierDashboard> {
     return Container(
       padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
       decoration: BoxDecoration(
-        color: bg.withOpacity(0.15),
+        color: bg.withValues(alpha: 0.15),
         borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: bg.withOpacity(0.4)),
+        border: Border.all(color: bg.withValues(alpha: 0.4)),
       ),
       child: TextLocalized(
         label,

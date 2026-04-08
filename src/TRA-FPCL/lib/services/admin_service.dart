@@ -1390,6 +1390,7 @@ class AdminService {
     ),
   ];
 
+  // ignore: unused_element
   List<OrderSummary> _demoOrders(String? status) {
     if (status == 'confirmed') {
       return [

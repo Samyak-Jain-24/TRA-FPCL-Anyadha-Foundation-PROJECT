@@ -97,7 +97,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
       width: double.infinity,
       decoration: BoxDecoration(
         gradient: LinearGradient(
-          colors: [_blue, _blue.withOpacity(0.8)],
+          colors: [_blue, _blue.withValues(alpha: 0.8)],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
         ),
@@ -126,7 +126,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
             decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.2),
+              color: Colors.white.withValues(alpha: 0.2),
               borderRadius: BorderRadius.circular(12),
             ),
             child: const TextLocalized(
@@ -177,7 +177,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
         borderRadius: BorderRadius.circular(12),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.06),
+            color: Colors.black.withValues(alpha: 0.06),
             blurRadius: 10,
             offset: const Offset(0, 2),
           ),
@@ -191,7 +191,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
             width: 40,
             height: 40,
             decoration: BoxDecoration(
-              color: iconBg.withOpacity(0.15),
+              color: iconBg.withValues(alpha: 0.15),
               borderRadius: BorderRadius.circular(10),
             ),
             child: Icon(icon, color: iconBg, size: 22),
@@ -492,7 +492,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
                       minHeight: 12,
                       backgroundColor: const Color(0xFFE5E7EB),
                       valueColor: AlwaysStoppedAnimation<Color>(
-                        _blue.withOpacity(0.8),
+                        _blue.withValues(alpha: 0.8),
                       ),
                     ),
                   ),
@@ -532,7 +532,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
         borderRadius: BorderRadius.circular(14),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.06),
+            color: Colors.black.withValues(alpha: 0.06),
             blurRadius: 10,
             offset: const Offset(0, 3),
           ),
@@ -546,7 +546,7 @@ class _ReportsScreenState extends State<ReportsScreen> {
               Container(
                 padding: const EdgeInsets.all(6),
                 decoration: BoxDecoration(
-                  color: _blue.withOpacity(0.1),
+                  color: _blue.withValues(alpha: 0.1),
                   borderRadius: BorderRadius.circular(8),
                 ),
                 child: Icon(icon, size: 16, color: _blue),

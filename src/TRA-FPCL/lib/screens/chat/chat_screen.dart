@@ -308,7 +308,7 @@ class _ChatScreenState extends State<ChatScreen> {
           if (!isMe) ...[
             CircleAvatar(
               radius: 16,
-              backgroundColor: bubbleColor.withOpacity(0.2),
+              backgroundColor: bubbleColor.withValues(alpha: 0.2),
               child: TextLocalized(
                 senderName.isNotEmpty ? senderName[0].toUpperCase() : 'U',
                 style: TextStyle(
@@ -333,7 +333,7 @@ class _ChatScreenState extends State<ChatScreen> {
                 ),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withOpacity(0.05),
+                    color: Colors.black.withValues(alpha: 0.05),
                     blurRadius: 4,
                     offset: const Offset(0, 2),
                   ),
@@ -377,7 +377,7 @@ class _ChatScreenState extends State<ChatScreen> {
             const SizedBox(width: 8),
             CircleAvatar(
               radius: 16,
-              backgroundColor: bubbleColor.withOpacity(0.2),
+              backgroundColor: bubbleColor.withValues(alpha: 0.2),
               child: TextLocalized(
                 senderName.isNotEmpty ? senderName[0].toUpperCase() : 'U',
                 style: TextStyle(
@@ -400,7 +400,7 @@ class _ChatScreenState extends State<ChatScreen> {
         color: Colors.white,
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Colors.black.withValues(alpha: 0.05),
             blurRadius: 10,
             offset: const Offset(0, -2),
           ),

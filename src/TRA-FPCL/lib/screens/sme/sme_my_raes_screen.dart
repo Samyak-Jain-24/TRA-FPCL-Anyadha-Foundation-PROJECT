@@ -143,7 +143,7 @@ class _SmeMyRaesScreenState extends State<SmeMyRaesScreen> {
               children: [
                 CircleAvatar(
                   radius: 24,
-                  backgroundColor: _purple.withOpacity(0.1),
+                  backgroundColor: _purple.withValues(alpha: 0.1),
                   child: TextLocalized(
                     rae.name.isNotEmpty ? rae.name[0].toUpperCase() : 'R',
                     style: const TextStyle(
@@ -456,7 +456,7 @@ class _SmeMyRaesScreenState extends State<SmeMyRaesScreen> {
         borderRadius: BorderRadius.circular(14),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.04),
+            color: Colors.black.withValues(alpha: 0.04),
             blurRadius: 8,
             offset: const Offset(0, 3),
           ),
@@ -472,7 +472,7 @@ class _SmeMyRaesScreenState extends State<SmeMyRaesScreen> {
               // Avatar
               CircleAvatar(
                 radius: 22,
-                backgroundColor: _purple.withOpacity(0.1),
+                backgroundColor: _purple.withValues(alpha: 0.1),
                 child: TextLocalized(
                   rae.name.isNotEmpty ? rae.name[0].toUpperCase() : 'R',
                   style: const TextStyle(

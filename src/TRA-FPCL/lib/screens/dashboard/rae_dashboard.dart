@@ -240,7 +240,7 @@ class _RAEDashboardState extends State<RAEDashboard> {
       child: Container(
         padding: const EdgeInsets.symmetric(vertical: 12, horizontal: 8),
         decoration: BoxDecoration(
-          color: Colors.white.withOpacity(0.15),
+          color: Colors.white.withValues(alpha: 0.15),
           borderRadius: BorderRadius.circular(10),
         ),
         child: Column(
@@ -382,7 +382,7 @@ class _RAEDashboardState extends State<RAEDashboard> {
           borderRadius: BorderRadius.circular(14),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.05),
+              color: Colors.black.withValues(alpha: 0.05),
               blurRadius: 8,
               offset: const Offset(0, 3),
             ),
@@ -446,7 +446,7 @@ class _RAEDashboardState extends State<RAEDashboard> {
 
   Widget _buildMyFarmersSection() {
     final uid = _fbUser?.uid ?? '';
-    print('🏠 RAE Dashboard: Building My Farmers section for UID: $uid');
+    debugPrint('🏠 RAE Dashboard: Building My Farmers section for UID: $uid');
     return StreamBuilder<List<Farmer>>(
       stream: FarmerService().farmersStream(uid),
       builder: (context, snapshot) {
@@ -465,7 +465,7 @@ class _RAEDashboardState extends State<RAEDashboard> {
 
         // Show error state
         if (snapshot.hasError) {
-          print('❌ My Farmers StreamBuilder error: ${snapshot.error}');
+          debugPrint('❌ My Farmers StreamBuilder error: ${snapshot.error}');
           return Container(
             padding: const EdgeInsets.all(16),
             decoration: BoxDecoration(
@@ -487,7 +487,7 @@ class _RAEDashboardState extends State<RAEDashboard> {
         }
 
         final farmers = snapshot.data ?? [];
-        print('📊 My Farmers: Displaying ${farmers.length} farmers');
+        debugPrint('📊 My Farmers: Displaying ${farmers.length} farmers');
 
         return Column(
           crossAxisAlignment: CrossAxisAlignment.start,
@@ -528,7 +528,7 @@ class _RAEDashboardState extends State<RAEDashboard> {
                 borderRadius: BorderRadius.circular(14),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withOpacity(0.05),
+                    color: Colors.black.withValues(alpha: 0.05),
                     blurRadius: 8,
                     offset: const Offset(0, 3),
                   ),
@@ -567,9 +567,9 @@ class _RAEDashboardState extends State<RAEDashboard> {
                       child: Container(
                         padding: const EdgeInsets.all(16),
                         decoration: BoxDecoration(
-                          color: _green.withOpacity(0.06),
+                          color: _green.withValues(alpha: 0.06),
                           borderRadius: BorderRadius.circular(10),
-                          border: Border.all(color: _green.withOpacity(0.3)),
+                          border: Border.all(color: _green.withValues(alpha: 0.3)),
                         ),
                         child: const Row(
                           mainAxisAlignment: MainAxisAlignment.center,
@@ -597,7 +597,7 @@ class _RAEDashboardState extends State<RAEDashboard> {
                               children: [
                                 CircleAvatar(
                                   radius: 16,
-                                  backgroundColor: _green.withOpacity(0.12),
+                                  backgroundColor: _green.withValues(alpha: 0.12),
                                   child: TextLocalized(
                                     f.name.isNotEmpty ? f.name[0] : '?',
                                     style: TextStyle(
@@ -723,7 +723,7 @@ class _RAEDashboardState extends State<RAEDashboard> {
                 borderRadius: BorderRadius.circular(14),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withOpacity(0.05),
+                    color: Colors.black.withValues(alpha: 0.05),
                     blurRadius: 8,
                     offset: const Offset(0, 3),
                   ),
@@ -807,7 +807,7 @@ class _RAEDashboardState extends State<RAEDashboard> {
               decoration: BoxDecoration(
                 color: isPending
                     ? Colors.orange.shade100
-                    : const Color(0xFF7B1FA2).withOpacity(0.1),
+                    : const Color(0xFF7B1FA2).withValues(alpha: 0.1),
                 shape: BoxShape.circle,
               ),
               child: Icon(
@@ -963,7 +963,7 @@ class _RAEDashboardState extends State<RAEDashboard> {
         borderRadius: BorderRadius.circular(14),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFFE65100).withOpacity(0.3),
+            color: const Color(0xFFE65100).withValues(alpha: 0.3),
             blurRadius: 10,
             offset: const Offset(0, 4),
           ),
@@ -1006,7 +1006,7 @@ class _RAEDashboardState extends State<RAEDashboard> {
             width: double.infinity,
             padding: const EdgeInsets.symmetric(vertical: 14, horizontal: 16),
             decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.15),
+              color: Colors.white.withValues(alpha: 0.15),
               borderRadius: BorderRadius.circular(10),
               border: Border.all(color: Colors.white30),
             ),
@@ -1037,7 +1037,7 @@ class _RAEDashboardState extends State<RAEDashboard> {
                   child: Container(
                     padding: const EdgeInsets.all(8),
                     decoration: BoxDecoration(
-                      color: Colors.white.withOpacity(0.2),
+                      color: Colors.white.withValues(alpha: 0.2),
                       borderRadius: BorderRadius.circular(8),
                     ),
                     child: const Icon(
@@ -1140,7 +1140,7 @@ class _RAEDashboardState extends State<RAEDashboard> {
         borderRadius: BorderRadius.circular(10),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.04),
+            color: Colors.black.withValues(alpha: 0.04),
             blurRadius: 6,
             offset: const Offset(0, 2),
           ),
@@ -1260,7 +1260,7 @@ class _RAEDashboardState extends State<RAEDashboard> {
                         ),
                         boxShadow: [
                           BoxShadow(
-                            color: Colors.black.withOpacity(0.04),
+                            color: Colors.black.withValues(alpha: 0.04),
                             blurRadius: 6,
                             offset: const Offset(0, 2),
                           ),
@@ -1322,7 +1322,7 @@ class _RAEDashboardState extends State<RAEDashboard> {
         borderRadius: BorderRadius.circular(14),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.05),
+            color: Colors.black.withValues(alpha: 0.05),
             blurRadius: 8,
             offset: const Offset(0, 3),
           ),
@@ -1460,7 +1460,7 @@ class _RAEDashboardState extends State<RAEDashboard> {
           borderRadius: BorderRadius.circular(10),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withOpacity(0.1),
+              color: Colors.black.withValues(alpha: 0.1),
               blurRadius: 6,
               offset: const Offset(0, 2),
             ),

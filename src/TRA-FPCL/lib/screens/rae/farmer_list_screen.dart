@@ -147,7 +147,7 @@ class _FarmerListScreenState extends State<FarmerListScreen> {
           borderRadius: BorderRadius.circular(12),
           boxShadow: [
             BoxShadow(
-                color: Colors.black.withOpacity(0.05),
+                color: Colors.black.withValues(alpha: 0.05),
                 blurRadius: 6,
                 offset: const Offset(0, 2)),
           ],
@@ -200,7 +200,7 @@ class _FarmerListScreenState extends State<FarmerListScreen> {
         borderRadius: BorderRadius.circular(14),
         boxShadow: [
           BoxShadow(
-              color: Colors.black.withOpacity(0.05),
+              color: Colors.black.withValues(alpha: 0.05),
               blurRadius: 8,
               offset: const Offset(0, 3)),
         ],
@@ -213,7 +213,7 @@ class _FarmerListScreenState extends State<FarmerListScreen> {
               // Avatar
               CircleAvatar(
                 radius: 22,
-                backgroundColor: _green.withOpacity(0.12),
+                backgroundColor: _green.withValues(alpha: 0.12),
                 child: TextLocalized(
                   farmer.name.isNotEmpty ? farmer.name[0].toUpperCase() : '?',
                   style: TextStyle(
@@ -454,9 +454,9 @@ class _FarmerListScreenState extends State<FarmerListScreen> {
                           margin: const EdgeInsets.only(bottom: 14),
                           padding: const EdgeInsets.all(12),
                           decoration: BoxDecoration(
-                            color: _green.withOpacity(0.05),
+                            color: _green.withValues(alpha: 0.05),
                             borderRadius: BorderRadius.circular(12),
-                            border: Border.all(color: _green.withOpacity(0.2)),
+                            border: Border.all(color: _green.withValues(alpha: 0.2)),
                           ),
                           child: Column(
                             children: [
@@ -527,7 +527,7 @@ class _FarmerListScreenState extends State<FarmerListScreen> {
                             ],
                           ),
                         );
-                      }).toList(),
+                      }),
                       const SizedBox(height: 24),
                       // Submit
                       SizedBox(
