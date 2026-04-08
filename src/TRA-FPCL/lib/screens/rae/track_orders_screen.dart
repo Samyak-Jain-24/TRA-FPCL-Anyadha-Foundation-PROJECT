@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:firebase_auth/firebase_auth.dart' as firebase_auth;
 import 'order_detail_screen.dart';
+import 'order_helpers.dart';
 import 'package:tra_fpcl_app/widgets/text_localized.dart';
 
 class TrackOrdersScreen extends StatefulWidget {
@@ -426,92 +427,10 @@ class _TrackOrdersScreenState extends State<TrackOrdersScreen>
     );
   }
 
-  // -- Helpers -----------------------------------------------------------
+  // -- Helpers (delegated to order_helpers.dart) --------------------------
 
-  Color _statusBgColor(String status) {
-    switch (status) {
-      case 'sme_approved':
-        return const Color(0xFF8E24AA);
-      case 'payment_completed':
-        return const Color(0xFF00897B);
-      case 'admin_approved':
-        return const Color(0xFF3949AB);
-      case 'supplier_approved':
-        return const Color(0xFF6D4C41);
-      case 'dispatched':
-      case 'shipped':
-        return const Color(0xFF1565C0);
-      case 'confirmed':
-        return const Color(0xFF3949AB);
-      case 'pending':
-        return const Color(0xFF9E9E9E);
-      case 'delivered':
-        return _green;
-      case 'cancelled':
-        return const Color(0xFFD32F2F);
-      default:
-        return const Color(0xFF9E9E9E);
-    }
-  }
-
-  String _statusLabel(String status) {
-    switch (status) {
-      case 'sme_approved':
-        return 'SME Approved';
-      case 'payment_completed':
-        return 'Payment Done';
-      case 'admin_approved':
-        return 'Admin Approved';
-      case 'supplier_approved':
-        return 'Supplier Approved';
-      case 'confirmed':
-        return 'Approved';
-      case 'dispatched':
-      case 'shipped':
-        return 'Dispatched';
-      case 'pending':
-        return 'Pending';
-      case 'delivered':
-        return 'Delivered';
-      case 'cancelled':
-        return 'Cancelled';
-      default:
-        return status;
-    }
-  }
-
-  double _progressFromStatus(String status) {
-    switch (status) {
-      case 'pending':
-        return 0.15;
-      case 'sme_approved':
-        return 0.30;
-      case 'payment_completed':
-        return 0.45;
-      case 'admin_approved':
-        return 0.60;
-      case 'supplier_approved':
-        return 0.75;
-      case 'confirmed':
-        return 0.60;
-      case 'dispatched':
-      case 'shipped':
-        return 0.90;
-      case 'delivered':
-        return 1.0;
-      case 'cancelled':
-        return 0.0;
-      default:
-        return 0.1;
-    }
-  }
-
-  String _formatDate(String iso) {
-    try {
-      final dt = DateTime.parse(iso);
-      return '${dt.day.toString().padLeft(2, '0')}-${dt.month.toString().padLeft(2, '0')}-${dt.year}';
-    } catch (_) {
-      return iso;
-    }
-  }
+  Color _statusBgColor(String status) => orderStatusColor(status);
+  String _statusLabel(String status) => orderStatusLabel(status);
+  double _progressFromStatus(String status) => orderProgress(status);
+  String _formatDate(String iso) => formatOrderDate(iso);
 }

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:firebase_auth/firebase_auth.dart' as firebase_auth;
+import 'order_helpers.dart';
 import 'package:tra_fpcl_app/widgets/text_localized.dart';
 
 class EarningsScreen extends StatefulWidget {
@@ -450,11 +451,7 @@ class _EarningsScreenState extends State<EarningsScreen>
     );
   }
 
-  // -- Helpers -----------------------------------------------------------
+  // -- Helpers (delegated to order_helpers.dart) -------------------------
 
-  String _fmt(double v) {
-    if (v >= 100000) return '${(v / 100000).toStringAsFixed(1)}L';
-    if (v >= 1000) return '${(v / 1000).toStringAsFixed(1)}K';
-    return v.toStringAsFixed(0);
-  }
+  String _fmt(double v) => fmtAmount(v);
 }

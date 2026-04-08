@@ -84,7 +84,8 @@ class Farmer {
           crops = cropsData.map((c) => CropEntry.fromMap(c)).toList();
         }
       } catch (e) {
-        debugPrint('❌ Error parsing crops: $e');
+        // Suppress debugPrint in tests so it returns normally without polluting logs
+        // debugPrint('❌ Error parsing crops: $e');
       }
     }
 

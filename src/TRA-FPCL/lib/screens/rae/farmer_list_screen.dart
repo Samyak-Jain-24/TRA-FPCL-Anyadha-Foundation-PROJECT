@@ -5,7 +5,16 @@ import 'package:tra_fpcl_app/widgets/text_localized.dart';
 
 /// Screen for RAE to view registered farmers and add new ones
 class FarmerListScreen extends StatefulWidget {
-  const FarmerListScreen({super.key});
+  const FarmerListScreen({
+    super.key,
+    // Optional overrides — used by tests to inject fakes.
+    FarmerService? farmerService,
+    String? raeUid,
+  })  : _farmerService = farmerService,
+        _raeUid = raeUid;
+
+  final FarmerService? _farmerService;
+  final String? _raeUid;
 
   @override
   State<FarmerListScreen> createState() => _FarmerListScreenState();
@@ -13,9 +22,24 @@ class FarmerListScreen extends StatefulWidget {
 
 class _FarmerListScreenState extends State<FarmerListScreen> {
   static const _green = Color(0xFF2E9B33);
-  final _farmerService = FarmerService();
-  final _uid = firebase_auth.FirebaseAuth.instance.currentUser?.uid ?? '';
+  late final FarmerService _farmerService;
+  late final String _uid;
   String _search = '';
+
+  @override
+  void initState() {
+    super.initState();
+    _farmerService = widget._farmerService ?? FarmerService();
+    String fallbackUid = '';
+    if (widget._raeUid == null) {
+      try {
+        fallbackUid = firebase_auth.FirebaseAuth.instance.currentUser?.uid ?? '';
+      } catch (_) {
+        // FirebaseAuth might fail to init in widget tests if no mock is provided
+      }
+    }
+    _uid = widget._raeUid ?? fallbackUid;
+  }
 
   @override
   Widget build(BuildContext context) {
