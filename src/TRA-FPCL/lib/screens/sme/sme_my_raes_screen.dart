@@ -48,6 +48,8 @@ class _SmeMyRaesScreenState extends State<SmeMyRaesScreen> {
     return raes.where((r) {
       return r.name.toLowerCase().contains(_searchQuery) ||
           r.phone.toLowerCase().contains(_searchQuery) ||
+          r.village.toLowerCase().contains(_searchQuery) ||
+          r.mandal.toLowerCase().contains(_searchQuery) ||
           r.district.toLowerCase().contains(_searchQuery);
     }).toList();
   }
@@ -75,7 +77,9 @@ class _SmeMyRaesScreenState extends State<SmeMyRaesScreen> {
     if (!rae.uid.startsWith('pre_rae_')) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: TextLocalized('Cannot delete an RAE who has already signed in.'),
+          content: TextLocalized(
+            'Cannot delete an RAE who has already signed in.',
+          ),
           backgroundColor: Colors.orange,
         ),
       );
@@ -87,7 +91,8 @@ class _SmeMyRaesScreenState extends State<SmeMyRaesScreen> {
       builder: (ctx) => AlertDialog(
         title: const TextLocalized('Delete RAE'),
         content: TextLocalized(
-            'Are you sure you want to remove ${rae.name} from your onboarded RAEs?'),
+          'Are you sure you want to remove ${rae.name} from your onboarded RAEs?',
+        ),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
@@ -95,7 +100,10 @@ class _SmeMyRaesScreenState extends State<SmeMyRaesScreen> {
           ),
           TextButton(
             onPressed: () => Navigator.pop(ctx, true),
-            child: const TextLocalized('Delete', style: TextStyle(color: Colors.red)),
+            child: const TextLocalized(
+              'Delete',
+              style: TextStyle(color: Colors.red),
+            ),
           ),
         ],
       ),
@@ -158,13 +166,19 @@ class _SmeMyRaesScreenState extends State<SmeMyRaesScreen> {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      TextLocalized(rae.name,
-                          style: const TextStyle(
-                              fontSize: 18, fontWeight: FontWeight.bold)),
+                      TextLocalized(
+                        rae.name,
+                        style: const TextStyle(
+                          fontSize: 18,
+                          fontWeight: FontWeight.bold,
+                        ),
+                      ),
                       const SizedBox(height: 2),
                       Container(
                         padding: const EdgeInsets.symmetric(
-                            horizontal: 8, vertical: 2),
+                          horizontal: 8,
+                          vertical: 2,
+                        ),
                         decoration: BoxDecoration(
                           color: isPreRegistered
                               ? Colors.orange.shade100
@@ -193,14 +207,29 @@ class _SmeMyRaesScreenState extends State<SmeMyRaesScreen> {
 
             _detailRow(Icons.phone_outlined, 'Phone', rae.phone),
             const SizedBox(height: 10),
+            _detailRow(
+              Icons.home_work_outlined,
+              'Village',
+              rae.village.isNotEmpty ? rae.village : '-',
+            ),
+            const SizedBox(height: 10),
+            _detailRow(
+              Icons.map_outlined,
+              'Mandal',
+              rae.mandal.isNotEmpty ? rae.mandal : '-',
+            ),
+            const SizedBox(height: 10),
             _detailRow(Icons.location_on_outlined, 'District', rae.district),
             if (rae.email != null && rae.email!.isNotEmpty) ...[
               const SizedBox(height: 10),
               _detailRow(Icons.email_outlined, 'Email', rae.email!),
             ],
             const SizedBox(height: 10),
-            _detailRow(Icons.calendar_today_outlined, 'Onboarded',
-                _formatDate(rae.createdAt)),
+            _detailRow(
+              Icons.calendar_today_outlined,
+              'Onboarded',
+              _formatDate(rae.createdAt),
+            ),
             const SizedBox(height: 20),
 
             if (isPreRegistered)
@@ -212,12 +241,15 @@ class _SmeMyRaesScreenState extends State<SmeMyRaesScreen> {
                     _deleteRae(rae);
                   },
                   icon: const Icon(Icons.delete_outline, color: Colors.red),
-                  label: const TextLocalized('Remove RAE',
-                      style: TextStyle(color: Colors.red)),
+                  label: const TextLocalized(
+                    'Remove RAE',
+                    style: TextStyle(color: Colors.red),
+                  ),
                   style: OutlinedButton.styleFrom(
                     side: const BorderSide(color: Colors.red),
                     shape: RoundedRectangleBorder(
-                        borderRadius: BorderRadius.circular(10)),
+                      borderRadius: BorderRadius.circular(10),
+                    ),
                     padding: const EdgeInsets.symmetric(vertical: 12),
                   ),
                 ),
@@ -234,11 +266,15 @@ class _SmeMyRaesScreenState extends State<SmeMyRaesScreen> {
       children: [
         Icon(icon, size: 18, color: Colors.grey[500]),
         const SizedBox(width: 10),
-        TextLocalized('$label: ',
-            style: TextStyle(fontSize: 13, color: Colors.grey[600])),
+        TextLocalized(
+          '$label: ',
+          style: TextStyle(fontSize: 13, color: Colors.grey[600]),
+        ),
         Expanded(
-          child: TextLocalized(value,
-              style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600)),
+          child: TextLocalized(
+            value,
+            style: const TextStyle(fontSize: 13, fontWeight: FontWeight.w600),
+          ),
         ),
       ],
     );
@@ -246,8 +282,18 @@ class _SmeMyRaesScreenState extends State<SmeMyRaesScreen> {
 
   String _formatDate(DateTime dt) {
     final months = [
-      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
+      'Jan',
+      'Feb',
+      'Mar',
+      'Apr',
+      'May',
+      'Jun',
+      'Jul',
+      'Aug',
+      'Sep',
+      'Oct',
+      'Nov',
+      'Dec',
     ];
     return '${dt.day} ${months[dt.month - 1]} ${dt.year}';
   }
@@ -266,13 +312,19 @@ class _SmeMyRaesScreenState extends State<SmeMyRaesScreen> {
               child: TextField(
                 controller: _searchCtrl,
                 decoration: InputDecoration(
-                  hintText: 'Search by name, phone, or district…',
-                  prefixIcon:
-                      Icon(Icons.search, color: Colors.grey[400], size: 20),
+                  hintText:
+                      'Search by name, phone, village, mandal, or district…',
+                  prefixIcon: Icon(
+                    Icons.search,
+                    color: Colors.grey[400],
+                    size: 20,
+                  ),
                   filled: true,
                   fillColor: Colors.white,
-                  contentPadding:
-                      const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 12,
+                  ),
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(12),
                     borderSide: BorderSide(color: Colors.grey.shade300),
@@ -305,19 +357,26 @@ class _SmeMyRaesScreenState extends State<SmeMyRaesScreen> {
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(Icons.people_outline,
-                              size: 64, color: Colors.grey[300]),
+                          Icon(
+                            Icons.people_outline,
+                            size: 64,
+                            color: Colors.grey[300],
+                          ),
                           const SizedBox(height: 16),
                           TextLocalized(
                             'No RAEs onboarded yet',
                             style: TextStyle(
-                                fontSize: 16, color: Colors.grey[500]),
+                              fontSize: 16,
+                              color: Colors.grey[500],
+                            ),
                           ),
                           const SizedBox(height: 8),
                           TextLocalized(
                             'Tap + to onboard your first RAE',
                             style: TextStyle(
-                                fontSize: 13, color: Colors.grey[400]),
+                              fontSize: 13,
+                              color: Colors.grey[400],
+                            ),
                           ),
                         ],
                       ),
@@ -328,15 +387,16 @@ class _SmeMyRaesScreenState extends State<SmeMyRaesScreen> {
                     return Center(
                       child: TextLocalized(
                         'No RAEs match your search',
-                        style:
-                            TextStyle(fontSize: 14, color: Colors.grey[500]),
+                        style: TextStyle(fontSize: 14, color: Colors.grey[500]),
                       ),
                     );
                   }
 
                   return ListView.builder(
-                    padding:
-                        const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 8,
+                    ),
                     itemCount: raes.length + 1, // +1 for summary card
                     itemBuilder: (context, index) {
                       if (index == 0) {
@@ -403,8 +463,9 @@ class _SmeMyRaesScreenState extends State<SmeMyRaesScreen> {
   }
 
   Widget _buildSummaryCard(List<OnboardedRae> allRaes) {
-    final preRegistered =
-        allRaes.where((r) => r.uid.startsWith('pre_rae_')).length;
+    final preRegistered = allRaes
+        .where((r) => r.uid.startsWith('pre_rae_'))
+        .length;
     final active = allRaes.length - preRegistered;
 
     return Container(
@@ -434,14 +495,19 @@ class _SmeMyRaesScreenState extends State<SmeMyRaesScreen> {
   Widget _summaryItem(String count, String label) {
     return Column(
       children: [
-        TextLocalized(count,
-            style: const TextStyle(
-                color: Colors.white,
-                fontSize: 22,
-                fontWeight: FontWeight.bold)),
+        TextLocalized(
+          count,
+          style: const TextStyle(
+            color: Colors.white,
+            fontSize: 22,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
         const SizedBox(height: 4),
-        TextLocalized(label,
-            style: const TextStyle(color: Colors.white70, fontSize: 12)),
+        TextLocalized(
+          label,
+          style: const TextStyle(color: Colors.white70, fontSize: 12),
+        ),
       ],
     );
   }
@@ -501,7 +567,9 @@ class _SmeMyRaesScreenState extends State<SmeMyRaesScreen> {
                         ),
                         Container(
                           padding: const EdgeInsets.symmetric(
-                              horizontal: 8, vertical: 3),
+                            horizontal: 8,
+                            vertical: 3,
+                          ),
                           decoration: BoxDecoration(
                             color: isPreRegistered
                                 ? Colors.orange.shade50
@@ -524,21 +592,39 @@ class _SmeMyRaesScreenState extends State<SmeMyRaesScreen> {
                     const SizedBox(height: 4),
                     Row(
                       children: [
-                        Icon(Icons.phone_outlined,
-                            size: 13, color: Colors.grey[400]),
+                        Icon(
+                          Icons.phone_outlined,
+                          size: 13,
+                          color: Colors.grey[400],
+                        ),
                         const SizedBox(width: 4),
-                        TextLocalized(rae.phone,
-                            style: TextStyle(
-                                fontSize: 12, color: Colors.grey[500])),
+                        TextLocalized(
+                          rae.phone,
+                          style: TextStyle(
+                            fontSize: 12,
+                            color: Colors.grey[500],
+                          ),
+                        ),
                         const SizedBox(width: 14),
-                        Icon(Icons.location_on_outlined,
-                            size: 13, color: Colors.grey[400]),
+                        Icon(
+                          Icons.location_on_outlined,
+                          size: 13,
+                          color: Colors.grey[400],
+                        ),
                         const SizedBox(width: 4),
                         Expanded(
-                          child: TextLocalized(rae.district,
-                              style: TextStyle(
-                                  fontSize: 12, color: Colors.grey[500]),
-                              overflow: TextOverflow.ellipsis),
+                          child: TextLocalized(
+                            [
+                              rae.village,
+                              rae.mandal,
+                              rae.district,
+                            ].where((p) => p.trim().isNotEmpty).join(', '),
+                            style: TextStyle(
+                              fontSize: 12,
+                              color: Colors.grey[500],
+                            ),
+                            overflow: TextOverflow.ellipsis,
+                          ),
                         ),
                       ],
                     ),

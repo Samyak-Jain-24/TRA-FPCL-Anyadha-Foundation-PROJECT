@@ -17,6 +17,7 @@ import 'screens/dashboard/rae_dashboard.dart';
 import 'screens/dashboard/sme_dashboard.dart';
 import 'screens/dashboard/supplier_dashboard.dart';
 import 'screens/dashboard/delivery_partner_dashboard.dart';
+import 'screens/admin/admin_dashboard.dart';
 import 'package:tra_fpcl_app/widgets/text_localized.dart';
 
 /// Background message handler (must be top-level function)
@@ -28,14 +29,15 @@ Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
 
 void main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  
+
   // Initialize Firebase
   await Firebase.initializeApp(options: DefaultFirebaseOptions.currentPlatform);
-  
+
   // Initialize Supabase
   await Supabase.initialize(
     url: 'https://hwlwxzyrcaxjjlnnokxk.supabase.co',
-    anonKey: 'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imh3bHd4enlyY2F4ampsbm5va3hrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzI3NjcxMDgsImV4cCI6MjA4ODM0MzEwOH0.RnR9KTt-tUVej8qSkOMCpiJy6AzvVzOiJrBZl2r43Fg',
+    anonKey:
+        'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6Imh3bHd4enlyY2F4ampsbm5va3hrIiwicm9sZSI6ImFub24iLCJpYXQiOjE3NzI3NjcxMDgsImV4cCI6MjA4ODM0MzEwOH0.RnR9KTt-tUVej8qSkOMCpiJy6AzvVzOiJrBZl2r43Fg',
   );
 
   // Initialize offline SQLite cache (mobile only — no-op on web)
@@ -95,7 +97,8 @@ class AuthWrapper extends StatefulWidget {
 }
 
 class _AuthWrapperState extends State<AuthWrapper> {
-  final firebase_auth.FirebaseAuth _firebaseAuth = firebase_auth.FirebaseAuth.instance;
+  final firebase_auth.FirebaseAuth _firebaseAuth =
+      firebase_auth.FirebaseAuth.instance;
   firebase_auth.User? _currentUser;
   bool _isLoading = true;
 
@@ -132,17 +135,13 @@ class _AuthWrapperState extends State<AuthWrapper> {
   Widget build(BuildContext context) {
     // Show loading screen while checking auth state
     if (_isLoading) {
-      return const Scaffold(
-        body: Center(
-          child: CircularProgressIndicator(),
-        ),
-      );
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
 
     // Route based on authentication state
     // Similar to React Router: user ? <Dashboard /> : <Login />
-    return _currentUser != null 
-        ? const DashboardRouter() 
+    return _currentUser != null
+        ? const DashboardRouter()
         : const PhoneLoginScreen();
   }
 }
@@ -180,7 +179,10 @@ class DashboardRouter extends StatelessWidget {
                     const SizedBox(height: 16),
                     TextLocalized(
                       loc.t('couldNotLoadProfile'),
-                      style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+                      style: TextStyle(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                      ),
                     ),
                     const SizedBox(height: 8),
                     TextLocalized(
@@ -212,57 +214,7 @@ class DashboardRouter extends StatelessWidget {
             // Return it directly — no DashboardShell wrapper needed.
             return const SMEDashboard();
           case 'ADMIN':
-            return Scaffold(
-              backgroundColor: const Color(0xFFF3F4F6),
-              body: Center(
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Container(
-                      width: 80,
-                      height: 80,
-                      decoration: BoxDecoration(
-                        color: const Color(0xFF2563EB).withValues(alpha: 0.1),
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: const Icon(Icons.web_outlined,
-                          size: 44, color: Color(0xFF2563EB)),
-                    ),
-                    const SizedBox(height: 24),
-                    TextLocalized(
-                      loc.t('adminPortalWebOnly'),
-                      style: TextStyle(
-                          fontSize: 20,
-                          fontWeight: FontWeight.bold,
-                          color: Color(0xFF111827)),
-                    ),
-                    const SizedBox(height: 8),
-                    TextLocalized(
-                      loc.t('adminPortalWebOnlySubtitle'),
-                      textAlign: TextAlign.center,
-                      style: TextStyle(
-                          fontSize: 14, color: Color(0xFF6B7280)),
-                    ),
-                    const SizedBox(height: 28),
-                    ElevatedButton.icon(
-                      icon: const Icon(Icons.logout),
-                      label: TextLocalized(loc.t('signOut')),
-                      onPressed: () async {
-                        await AuthService().signOut();
-                      },
-                      style: ElevatedButton.styleFrom(
-                        backgroundColor: const Color(0xFF2563EB),
-                        foregroundColor: Colors.white,
-                        padding: const EdgeInsets.symmetric(
-                            horizontal: 28, vertical: 12),
-                        shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(10)),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            );
+            return const AdminDashboard();
           case 'SUPPLIER':
             // SupplierDashboard has its own full-bleed Scaffold (indigo header + FAB).
             return const SupplierDashboard();
@@ -320,11 +272,7 @@ class DashboardShell extends StatelessWidget {
   final String title;
   final Widget child;
 
-  const DashboardShell({
-    super.key,
-    required this.title,
-    required this.child,
-  });
+  const DashboardShell({super.key, required this.title, required this.child});
 
   @override
   Widget build(BuildContext context) {
@@ -358,7 +306,9 @@ class DashboardShell extends StatelessWidget {
                 context: context,
                 builder: (context) => AlertDialog(
                   title: const TextLocalized('Sign Out'),
-                  content: const TextLocalized('Are you sure you want to sign out?'),
+                  content: const TextLocalized(
+                    'Are you sure you want to sign out?',
+                  ),
                   actions: [
                     TextButton(
                       onPressed: () => Navigator.pop(context, false),
@@ -439,7 +389,10 @@ class DashboardShell extends StatelessWidget {
             const Divider(),
             ListTile(
               leading: const Icon(Icons.logout, color: Colors.red),
-              title: const TextLocalized('Sign Out', style: TextStyle(color: Colors.red)),
+              title: const TextLocalized(
+                'Sign Out',
+                style: TextStyle(color: Colors.red),
+              ),
               onTap: () async {
                 Navigator.pop(context);
                 await authService.signOut();
@@ -482,7 +435,9 @@ class LoginScreen extends StatelessWidget {
                   Container(
                     padding: const EdgeInsets.all(20),
                     decoration: BoxDecoration(
-                      color: Theme.of(context).colorScheme.primary.withValues(alpha: 0.1),
+                      color: Theme.of(
+                        context,
+                      ).colorScheme.primary.withValues(alpha: 0.1),
                       shape: BoxShape.circle,
                     ),
                     child: Icon(
@@ -492,25 +447,19 @@ class LoginScreen extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 32),
-                  
+
                   // App Title
                   const TextLocalized(
                     'TRA FPCL',
-                    style: TextStyle(
-                      fontSize: 32,
-                      fontWeight: FontWeight.bold,
-                    ),
+                    style: TextStyle(fontSize: 32, fontWeight: FontWeight.bold),
                   ),
                   const SizedBox(height: 8),
                   TextLocalized(
                     'Sign in to continue',
-                    style: TextStyle(
-                      fontSize: 16,
-                      color: Colors.grey[600],
-                    ),
+                    style: TextStyle(fontSize: 16, color: Colors.grey[600]),
                   ),
                   const SizedBox(height: 48),
-                  
+
                   // Info Card
                   Card(
                     elevation: 2,
@@ -545,7 +494,7 @@ class LoginScreen extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 32),
-                  
+
                   // Login Button
                   SizedBox(
                     width: double.infinity,
@@ -574,14 +523,16 @@ class LoginScreen extends StatelessWidget {
                     ),
                   ),
                   const SizedBox(height: 24),
-                  
+
                   // Development Note
                   Container(
                     padding: const EdgeInsets.all(12),
                     decoration: BoxDecoration(
                       color: Colors.orange.withValues(alpha: 0.1),
                       borderRadius: BorderRadius.circular(8),
-                      border: Border.all(color: Colors.orange.withValues(alpha: 0.3)),
+                      border: Border.all(
+                        color: Colors.orange.withValues(alpha: 0.3),
+                      ),
                     ),
                     child: Row(
                       children: [

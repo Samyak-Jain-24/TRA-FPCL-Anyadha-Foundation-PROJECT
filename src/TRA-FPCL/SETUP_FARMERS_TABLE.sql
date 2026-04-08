@@ -35,7 +35,7 @@ END $$;
 -- ============================================================
 -- Run this ONLY if you have existing data with crop_type/land_area columns
 -- This converts old data: crop_type='Cotton', land_area=5.0
--- To new format: crops=[{"cropType": "Cotton", "landArea": 5.0}]
+-- To new format: crops=[{"crop_name": "Cotton", "season": "", "land_area": 5.0}]
 
 DO $$ 
 BEGIN
@@ -48,8 +48,10 @@ BEGIN
     UPDATE farmers
     SET crops = jsonb_build_array(
       jsonb_build_object(
-        'cropType', COALESCE(crop_type, ''),
-        'landArea', COALESCE(land_area, 0)
+        'crop_name', COALESCE(crop_type, ''),
+        'crop_type', COALESCE(crop_type, ''),
+        'season', '',
+        'land_area', COALESCE(land_area, 0)
       )
     )
     WHERE crops = '[]'::jsonb OR crops IS NULL;
@@ -106,5 +108,12 @@ SELECT
   COUNT(*) as total_farmers,
   COUNT(DISTINCT rae_uid) as total_raes,
   COUNT(DISTINCT village) as total_villages,
-  SUM(land_area) as total_acres
+  COALESCE(
+    (
+      SELECT SUM((crop_item->>'land_area')::numeric)
+      FROM farmers f2,
+           LATERAL jsonb_array_elements(f2.crops) AS crop_item
+    ),
+    0
+  ) as total_acres
 FROM farmers;

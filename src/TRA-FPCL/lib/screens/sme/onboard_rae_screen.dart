@@ -4,7 +4,7 @@ import 'package:tra_fpcl_app/widgets/text_localized.dart';
 
 /// Screen for SME to onboard (pre-register) a new RAE.
 ///
-/// Form fields: Name, Phone, Email (optional), District (pre-filled).
+/// Form fields: Name, Phone, Village, Mandal, Email (optional), District.
 /// On submit, creates a profile entry in the profiles table.
 class OnboardRaeScreen extends StatefulWidget {
   final String smeUid;
@@ -26,6 +26,8 @@ class _OnboardRaeScreenState extends State<OnboardRaeScreen> {
 
   final _nameCtrl = TextEditingController();
   final _phoneCtrl = TextEditingController();
+  final _villageCtrl = TextEditingController();
+  final _mandalCtrl = TextEditingController();
   final _emailCtrl = TextEditingController();
   final _districtCtrl = TextEditingController();
 
@@ -43,6 +45,8 @@ class _OnboardRaeScreenState extends State<OnboardRaeScreen> {
   void dispose() {
     _nameCtrl.dispose();
     _phoneCtrl.dispose();
+    _villageCtrl.dispose();
+    _mandalCtrl.dispose();
     _emailCtrl.dispose();
     _districtCtrl.dispose();
     super.dispose();
@@ -58,6 +62,8 @@ class _OnboardRaeScreenState extends State<OnboardRaeScreen> {
         smeUid: widget.smeUid,
         name: _nameCtrl.text.trim(),
         phone: _phoneCtrl.text.trim(),
+        village: _villageCtrl.text.trim(),
+        mandal: _mandalCtrl.text.trim(),
         district: _districtCtrl.text.trim(),
         email: _emailCtrl.text.trim().isEmpty ? null : _emailCtrl.text.trim(),
       );
@@ -76,7 +82,9 @@ class _OnboardRaeScreenState extends State<OnboardRaeScreen> {
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: TextLocalized('Error: ${e.toString().replaceFirst('Exception: ', '')}'),
+          content: TextLocalized(
+            'Error: ${e.toString().replaceFirst('Exception: ', '')}',
+          ),
           backgroundColor: Colors.red,
         ),
       );
@@ -143,6 +151,44 @@ class _OnboardRaeScreenState extends State<OnboardRaeScreen> {
                           final cleaned = v.trim();
                           if (cleaned.length < 10) {
                             return 'Enter a valid phone number';
+                          }
+                          return null;
+                        },
+                      ),
+                      const SizedBox(height: 20),
+
+                      // Village
+                      _buildLabel('Village *'),
+                      const SizedBox(height: 6),
+                      TextFormField(
+                        controller: _villageCtrl,
+                        textCapitalization: TextCapitalization.words,
+                        decoration: _inputDecoration(
+                          hint: 'e.g. Kothapally',
+                          icon: Icons.home_work_outlined,
+                        ),
+                        validator: (v) {
+                          if (v == null || v.trim().isEmpty) {
+                            return 'Village is required';
+                          }
+                          return null;
+                        },
+                      ),
+                      const SizedBox(height: 20),
+
+                      // Mandal
+                      _buildLabel('Mandal *'),
+                      const SizedBox(height: 6),
+                      TextFormField(
+                        controller: _mandalCtrl,
+                        textCapitalization: TextCapitalization.words,
+                        decoration: _inputDecoration(
+                          hint: 'e.g. Hanamkonda',
+                          icon: Icons.map_outlined,
+                        ),
+                        validator: (v) {
+                          if (v == null || v.trim().isEmpty) {
+                            return 'Mandal is required';
                           }
                           return null;
                         },
@@ -234,7 +280,11 @@ class _OnboardRaeScreenState extends State<OnboardRaeScreen> {
                         child: Row(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            Icon(Icons.info_outline, size: 18, color: Colors.blue.shade700),
+                            Icon(
+                              Icons.info_outline,
+                              size: 18,
+                              color: Colors.blue.shade700,
+                            ),
                             const SizedBox(width: 10),
                             Expanded(
                               child: TextLocalized(
@@ -292,10 +342,7 @@ class _OnboardRaeScreenState extends State<OnboardRaeScreen> {
                 SizedBox(height: 2),
                 TextLocalized(
                   'Pre-register a Rural Agripreneur',
-                  style: TextStyle(
-                    color: Colors.white70,
-                    fontSize: 13,
-                  ),
+                  style: TextStyle(color: Colors.white70, fontSize: 13),
                 ),
               ],
             ),

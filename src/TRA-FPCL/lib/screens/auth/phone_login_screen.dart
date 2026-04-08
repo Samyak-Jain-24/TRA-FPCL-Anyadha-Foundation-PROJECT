@@ -27,14 +27,16 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen> {
 
   // Display label → internal role code
   Map<String, String> _roleMap(AppLocalizations loc) => {
-        loc.t('roleRAE'): 'RAE',
-        loc.t('roleSME'): 'SME',
-        loc.t('roleSupplier'): 'SUPPLIER',
-        loc.t('roleDeliveryPartner'): 'DELIVERY_PARTNER',
-      };
+    loc.t('roleRAE'): 'RAE',
+    loc.t('roleSME'): 'SME',
+    loc.t('roleAdmin'): 'ADMIN',
+    loc.t('roleSupplier'): 'SUPPLIER',
+    loc.t('roleDeliveryPartner'): 'DELIVERY_PARTNER',
+  };
 
   static Color _roleColor(String roleCode) {
     if (roleCode == 'RAE') return const Color(0xFF2E7D32);
+    if (roleCode == 'ADMIN') return const Color(0xFF1D4ED8);
     if (roleCode == 'DELIVERY_PARTNER') return const Color(0xFFE65100);
     return const Color(0xFF6A1B9A);
   }
@@ -68,7 +70,10 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen> {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: TextLocalized(e.toString()), backgroundColor: Colors.red),
+          SnackBar(
+            content: TextLocalized(e.toString()),
+            backgroundColor: Colors.red,
+          ),
         );
       }
     } finally {
@@ -188,7 +193,9 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen> {
                           child: Container(
                             margin: const EdgeInsets.only(bottom: 8),
                             padding: const EdgeInsets.symmetric(
-                                horizontal: 16, vertical: 13),
+                              horizontal: 16,
+                              vertical: 13,
+                            ),
                             decoration: BoxDecoration(
                               border: Border.all(
                                 color: selected
@@ -208,7 +215,7 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen> {
                                       : Icons.radio_button_unchecked,
                                   size: 18,
                                   color: selected
-                                    ? _roleColor(code)
+                                      ? _roleColor(code)
                                       : Colors.grey,
                                 ),
                                 const SizedBox(width: 10),
@@ -258,7 +265,9 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen> {
                             borderSide: BorderSide.none,
                           ),
                           contentPadding: const EdgeInsets.symmetric(
-                              horizontal: 14, vertical: 13),
+                            horizontal: 14,
+                            vertical: 13,
+                          ),
                         ),
                         validator: (value) {
                           if (value == null || value.isEmpty) {
@@ -291,7 +300,9 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen> {
                                   width: 20,
                                   height: 20,
                                   child: CircularProgressIndicator(
-                                      strokeWidth: 2, color: Colors.white),
+                                    strokeWidth: 2,
+                                    color: Colors.white,
+                                  ),
                                 )
                               : Row(
                                   mainAxisAlignment: MainAxisAlignment.center,

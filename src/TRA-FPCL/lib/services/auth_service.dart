@@ -6,11 +6,13 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'notification_service.dart';
 
-class AuthService {  // Singleton pattern
+class AuthService {
+  // Singleton pattern
   static final AuthService _instance = AuthService._internal();
   factory AuthService() => _instance;
   AuthService._internal();
-  final firebase_auth.FirebaseAuth _firebaseAuth = firebase_auth.FirebaseAuth.instance;
+  final firebase_auth.FirebaseAuth _firebaseAuth =
+      firebase_auth.FirebaseAuth.instance;
   final SupabaseClient _supabase = Supabase.instance.client;
 
   /// Current Firebase user
@@ -70,32 +72,41 @@ class AuthService {  // Singleton pattern
 
     await _firebaseAuth.verifyPhoneNumber(
       phoneNumber: phoneNumber,
-      verificationCompleted: (firebase_auth.PhoneAuthCredential credential) async {
-        // Auto-verification (Android only) — sign in immediately.
-        debugPrint('✅ Auto verification completed');
-        try {
-          await _signInWithCredential(credential);
-        } catch (e) {
-          debugPrint('❌ Auto sign-in failed: $e');
-        }
-        if (!completer.isCompleted) completer.complete(true);
-      },
+      verificationCompleted:
+          (firebase_auth.PhoneAuthCredential credential) async {
+            // Auto-verification (Android only) — sign in immediately.
+            debugPrint('✅ Auto verification completed');
+            try {
+              await _signInWithCredential(credential);
+            } catch (e) {
+              debugPrint('❌ Auto sign-in failed: $e');
+            }
+            if (!completer.isCompleted) completer.complete(true);
+          },
       verificationFailed: (firebase_auth.FirebaseAuthException e) {
         debugPrint('❌ Verification failed: ${e.code} - ${e.message}');
         if (completer.isCompleted) return;
         if (e.code == 'invalid-phone-number') {
           completer.completeError(
-              Exception('Invalid phone number. Use format: +91XXXXXXXXXX'));
+            Exception('Invalid phone number. Use format: +91XXXXXXXXXX'),
+          );
         } else if (e.message?.contains('BILLING_NOT_ENABLED') == true) {
-          completer.completeError(Exception(
+          completer.completeError(
+            Exception(
               'Real phone numbers require Firebase billing (Blaze plan). '
-              'Please use a Firebase test number instead.'));
+              'Please use a Firebase test number instead.',
+            ),
+          );
         } else {
-          completer.completeError(Exception('Verification failed: ${e.message}'));
+          completer.completeError(
+            Exception('Verification failed: ${e.message}'),
+          );
         }
       },
       codeSent: (String verificationId, int? resendToken) {
-        debugPrint('✅ OTP sent! Verification ID: ${verificationId.substring(0, 10)}...');
+        debugPrint(
+          '✅ OTP sent! Verification ID: ${verificationId.substring(0, 10)}...',
+        );
         _verificationId = verificationId;
         if (!completer.isCompleted) completer.complete(true);
       },
@@ -115,13 +126,15 @@ class AuthService {  // Singleton pattern
   Future<bool> verifyOTPWithRole(String otp, String role) async {
     try {
       debugPrint('🔐 Verifying OTP: $otp for role: $role');
-      
+
       if (_verificationId == null) {
         debugPrint('❌ No verification ID found');
         throw Exception('Verification ID not found. Please request OTP first.');
       }
 
-      debugPrint('✓ Verification ID exists: ${_verificationId!.substring(0, 10)}...');
+      debugPrint(
+        '✓ Verification ID exists: ${_verificationId!.substring(0, 10)}...',
+      );
 
       // Store the role for profile creation
       _selectedRole = role;
@@ -138,9 +151,11 @@ class AuthService {  // Singleton pattern
     } on firebase_auth.FirebaseAuthException catch (e) {
       debugPrint('❌ Firebase Auth error: ${e.code} - ${e.message}');
       if (e.code == 'invalid-verification-code') {
-        throw Exception('Invalid OTP code. Please check:\n'
-            '1. For test numbers: Enter the exact code from Firebase Console\n'
-            '2. For real numbers: Check the SMS you received');
+        throw Exception(
+          'Invalid OTP code. Please check:\n'
+          '1. For test numbers: Enter the exact code from Firebase Console\n'
+          '2. For real numbers: Check the SMS you received',
+        );
       } else if (e.code == 'session-expired') {
         throw Exception('OTP session expired. Please request a new OTP.');
       }
@@ -158,7 +173,9 @@ class AuthService {  // Singleton pattern
   }
 
   /// Sign in with phone credential
-  Future<void> _signInWithCredential(firebase_auth.PhoneAuthCredential credential) async {
+  Future<void> _signInWithCredential(
+    firebase_auth.PhoneAuthCredential credential,
+  ) async {
     try {
       debugPrint('🔄 Signing in with credential...');
 
@@ -170,9 +187,11 @@ class AuthService {  // Singleton pattern
       }
 
       // Sign in with Firebase
-      final userCredential = await _firebaseAuth.signInWithCredential(credential);
+      final userCredential = await _firebaseAuth.signInWithCredential(
+        credential,
+      );
       final user = userCredential.user;
-      
+
       debugPrint('👤 Firebase user: ${user?.uid}');
 
       if (user == null) {
@@ -183,6 +202,9 @@ class AuthService {  // Singleton pattern
       // Check and create profile in Supabase
       await _ensureProfileExists(user.uid, user.phoneNumber);
     } catch (e) {
+      try {
+        await _firebaseAuth.signOut();
+      } catch (_) {}
       throw Exception('Sign-in failed: $e');
     }
   }
@@ -193,6 +215,12 @@ class AuthService {  // Singleton pattern
   ///   This allows role switching during development / multi-role accounts.
   Future<void> _ensureProfileExists(String uid, String? phoneNumber) async {
     final selectedRole = _selectedRole ?? 'RAE';
+    final rolesRequiringAdminOnboarding = {
+      'SME',
+      'SUPPLIER',
+      'DELIVERY_PARTNER',
+      'ADMIN',
+    };
     final normalizedPhone = (phoneNumber ?? '').trim();
     final now = DateTime.now().toIso8601String();
     String roleToPersist = selectedRole;
@@ -208,7 +236,7 @@ class AuthService {  // Singleton pattern
       Map<String, dynamic>? preRegistered;
 
       if (response == null) {
-        // ── Check for pre-registered profile (onboarded by SME) ───
+        // ── Check for pre-registered profile (onboarded by SME/Admin) ───
         // Match by phone number to link the pre-registered profile
         if (normalizedPhone.isNotEmpty) {
           preRegistered = await _supabase
@@ -220,25 +248,35 @@ class AuthService {  // Singleton pattern
 
         if (preRegistered != null) {
           final preRegisteredRole = preRegistered['role']?.toString().trim();
-          roleToPersist = (preRegisteredRole != null && preRegisteredRole.isNotEmpty)
+          roleToPersist =
+              (preRegisteredRole != null && preRegisteredRole.isNotEmpty)
               ? preRegisteredRole
               : selectedRole;
 
           // Found a pre-registered profile — update its uid to the Firebase uid
           final oldUid = preRegistered['uid']?.toString() ?? '';
           if (oldUid.isNotEmpty && oldUid != uid) {
-            debugPrint('🔗 Found pre-registered profile ($oldUid). Linking to Firebase UID: $uid');
+            debugPrint(
+              '🔗 Found pre-registered profile ($oldUid). Linking to Firebase UID: $uid',
+            );
             try {
-              await _supabase.from('profiles').update({
-                'uid': uid,
-                'phone': normalizedPhone,
-                'role': roleToPersist,
-                'updated_at': now,
-              }).eq('uid', oldUid);
-              debugPrint('✅ Pre-registered profile linked to Firebase UID: $uid');
+              await _supabase
+                  .from('profiles')
+                  .update({
+                    'uid': uid,
+                    'phone': normalizedPhone,
+                    'role': roleToPersist,
+                    'updated_at': now,
+                  })
+                  .eq('uid', oldUid);
+              debugPrint(
+                '✅ Pre-registered profile linked to Firebase UID: $uid',
+              );
             } catch (linkErr) {
               // Fallback to UID upsert if linking by UID update fails.
-              debugPrint('⚠️ Pre-registered UID link failed, falling back to upsert: $linkErr');
+              debugPrint(
+                '⚠️ Pre-registered UID link failed, falling back to upsert: $linkErr',
+              );
               await _supabase.from('profiles').upsert({
                 'uid': uid,
                 'phone': normalizedPhone,
@@ -249,6 +287,12 @@ class AuthService {  // Singleton pattern
             }
           }
         } else {
+          if (rolesRequiringAdminOnboarding.contains(selectedRole)) {
+            throw Exception(
+              'This role must be onboarded by FPCL Admin before login. Contact Admin to pre-register your phone number.',
+            );
+          }
+
           // ── New user: create profile ──────────────────────────────
           roleToPersist = selectedRole;
           debugPrint('📝 Creating new profile with role: $selectedRole');
@@ -259,13 +303,16 @@ class AuthService {  // Singleton pattern
             'created_at': now,
             'updated_at': now,
           }, onConflict: 'uid');
-          debugPrint('✅ New profile created for UID: $uid with role: $selectedRole');
+          debugPrint(
+            '✅ New profile created for UID: $uid with role: $selectedRole',
+          );
         }
       } else {
         // ── Existing user: preserve stored role ────────────────────
         final storedRole = response['role']?.toString().trim();
-        roleToPersist =
-            (storedRole != null && storedRole.isNotEmpty) ? storedRole : selectedRole;
+        roleToPersist = (storedRole != null && storedRole.isNotEmpty)
+            ? storedRole
+            : selectedRole;
         debugPrint('ℹ️ Profile exists with role: $roleToPersist (preserved)');
       }
 
@@ -338,10 +385,7 @@ class AuthService {  // Singleton pattern
       if (email != null) updates['email'] = email;
       if (role != null) updates['role'] = role;
 
-      await _supabase
-          .from('profiles')
-          .update(updates)
-          .eq('uid', user.uid);
+      await _supabase.from('profiles').update(updates).eq('uid', user.uid);
     } catch (e) {
       throw Exception('Failed to update profile: $e');
     }

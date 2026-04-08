@@ -2,26 +2,35 @@ import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'dart:convert';
 
-/// Model for a crop entry (crop type and land area)
+/// Model for a crop entry (crop name, season, and land area)
 class CropEntry {
-  final String cropType;
+  final String cropName;
+  final String season;
   final double landArea;
 
-  CropEntry({
-    required this.cropType,
-    required this.landArea,
-  });
+  CropEntry({required this.cropName, this.season = '', required this.landArea});
+
+  // Backward-compatible alias for older UI/service code paths.
+  String get cropType => cropName;
 
   factory CropEntry.fromMap(Map<String, dynamic> map) {
     return CropEntry(
-      cropType: map['crop_type']?.toString() ?? '',
+      cropName:
+          map['crop_name']?.toString() ??
+          map['crop_type']?.toString() ??
+          map['cropName']?.toString() ??
+          map['cropType']?.toString() ??
+          '',
+      season: map['season']?.toString() ?? '',
       landArea: (map['land_area'] as num?)?.toDouble() ?? 0,
     );
   }
 
   Map<String, dynamic> toMap() {
     return {
-      'crop_type': cropType,
+      'crop_name': cropName,
+      'crop_type': cropName,
+      'season': season,
       'land_area': landArea,
     };
   }
@@ -50,17 +59,27 @@ class Farmer {
   // Calculate total land area across all crops
   double get totalLandArea => crops.fold(0, (sum, crop) => sum + crop.landArea);
 
-  // Get all crop types as a comma-separated string
-  String get cropTypesString => crops.map((c) => c.cropType).join(', ');
+  // Get all crop names as a comma-separated string.
+  String get cropNamesString => crops.map((c) => c.cropName).join(', ');
+
+  // Backward-compatible getter used in older widgets.
+  String get cropTypesString => cropNamesString;
+
+  String get cropSummaryString => crops
+      .map((c) {
+        if (c.season.trim().isEmpty) return c.cropName;
+        return '${c.cropName} (${c.season})';
+      })
+      .join(', ');
 
   factory Farmer.fromMap(Map<String, dynamic> map) {
     // Parse crops from JSON array
     List<CropEntry> crops = [];
     if (map['crops'] != null) {
       try {
-        final cropsData = map['crops'] is String 
-          ? jsonDecode(map['crops']) 
-          : map['crops'];
+        final cropsData = map['crops'] is String
+            ? jsonDecode(map['crops'])
+            : map['crops'];
         if (cropsData is List) {
           crops = cropsData.map((c) => CropEntry.fromMap(c)).toList();
         }
@@ -68,13 +87,16 @@ class Farmer {
         debugPrint('❌ Error parsing crops: $e');
       }
     }
-    
+
     // Fallback: if crops is empty, check for legacy crop_type/land_area fields
     if (crops.isEmpty && map['crop_type'] != null) {
-      crops = [CropEntry(
-        cropType: map['crop_type']?.toString() ?? '',
-        landArea: (map['land_area'] as num?)?.toDouble() ?? 0,
-      )];
+      crops = [
+        CropEntry(
+          cropName: map['crop_type']?.toString() ?? '',
+          season: map['season']?.toString() ?? '',
+          landArea: (map['land_area'] as num?)?.toDouble() ?? 0,
+        ),
+      ];
     }
 
     return Farmer(
@@ -84,7 +106,9 @@ class Farmer {
       village: map['village']?.toString() ?? '',
       phone: map['phone']?.toString() ?? '',
       crops: crops,
-      createdAt: DateTime.tryParse(map['created_at']?.toString() ?? '') ?? DateTime.now(),
+      createdAt:
+          DateTime.tryParse(map['created_at']?.toString() ?? '') ??
+          DateTime.now(),
     );
   }
 }
@@ -107,7 +131,9 @@ class FarmerService {
           .eq('rae_uid', raeUid)
           .order('created_at', ascending: false)
           .map((rows) {
-            debugPrint('📊 FarmerService: Received ${rows.length} farmers from stream');
+            debugPrint(
+              '📊 FarmerService: Received ${rows.length} farmers from stream',
+            );
             return rows.map((r) => Farmer.fromMap(r)).toList();
           })
           .handleError((error) {
@@ -148,11 +174,13 @@ class FarmerService {
     required List<CropEntry> crops,
   }) async {
     try {
-      debugPrint('➕ FarmerService: Adding farmer - Name: $name, RAE: $raeUid, Crops: ${crops.length}');
-      
+      debugPrint(
+        '➕ FarmerService: Adding farmer - Name: $name, RAE: $raeUid, Crops: ${crops.length}',
+      );
+
       // Convert crops to JSON array
       final cropsJson = jsonEncode(crops.map((c) => c.toMap()).toList());
-      
+
       await _supabase.from('farmers').insert({
         'rae_uid': raeUid,
         'name': name,
@@ -176,18 +204,23 @@ class FarmerService {
     required List<CropEntry> crops,
   }) async {
     try {
-      debugPrint('✏️ FarmerService: Updating farmer ID: $id, Crops: ${crops.length}');
-      
+      debugPrint(
+        '✏️ FarmerService: Updating farmer ID: $id, Crops: ${crops.length}',
+      );
+
       // Convert crops to JSON array
       final cropsJson = jsonEncode(crops.map((c) => c.toMap()).toList());
-      
-      await _supabase.from('farmers').update({
-        'name': name,
-        'village': village,
-        'phone': phone,
-        'crops': cropsJson,
-        'updated_at': DateTime.now().toIso8601String(),
-      }).eq('id', id);
+
+      await _supabase
+          .from('farmers')
+          .update({
+            'name': name,
+            'village': village,
+            'phone': phone,
+            'crops': cropsJson,
+            'updated_at': DateTime.now().toIso8601String(),
+          })
+          .eq('id', id);
       debugPrint('✅ FarmerService: Farmer updated successfully');
     } catch (e) {
       debugPrint('❌ FarmerService: Error updating farmer: $e');

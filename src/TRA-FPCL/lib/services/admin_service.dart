@@ -1,3 +1,4 @@
+import 'dart:convert';
 import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -247,6 +248,15 @@ class AdminService {
     return msg.contains("'$missingColumn'");
   }
 
+  bool _isProfilesSchemaCacheError(Object error, {String? missingColumn}) {
+    final msg = error.toString();
+    final isProfilesSchemaError =
+        msg.contains("in the schema cache") && msg.contains("'profiles'");
+    if (!isProfilesSchemaError) return false;
+    if (missingColumn == null) return true;
+    return msg.contains("'$missingColumn'");
+  }
+
   bool _isStatusConstraintErrorFor(Object error, String status) {
     final msg = error.toString().toLowerCase();
     return msg.contains('orders_status_check') &&
@@ -322,6 +332,66 @@ class AdminService {
     } catch (e) {
       debugPrint('⚠️ AdminService.getAdminProfile error: $e');
       return {'name': 'Admin User', 'role': 'ADMIN'};
+    }
+  }
+
+  // ─── User Onboarding (Admin) ─────────────────────────────────────────────
+
+  Future<void> onboardRoleUser({
+    required String adminUid,
+    required String role,
+    required String name,
+    required String phone,
+    required String district,
+    String? email,
+  }) async {
+    const allowedRoles = {'SME', 'SUPPLIER', 'DELIVERY_PARTNER'};
+    if (!allowedRoles.contains(role)) {
+      throw Exception('Unsupported onboarding role: $role');
+    }
+
+    final cleanPhone = phone.trim();
+    if (cleanPhone.isEmpty) {
+      throw Exception('Phone number is required.');
+    }
+
+    final existing = await _supabase
+        .from('profiles')
+        .select('uid')
+        .eq('phone', cleanPhone)
+        .maybeSingle();
+
+    if (existing != null) {
+      throw Exception('A user with this phone number already exists.');
+    }
+
+    final now = DateTime.now().toIso8601String();
+    final roleSlug = role.toLowerCase();
+    final generatedUid =
+        'pre_${roleSlug}_${DateTime.now().millisecondsSinceEpoch}';
+
+    final payload = {
+      'uid': generatedUid,
+      'name': name.trim(),
+      'phone': cleanPhone,
+      'district': district.trim(),
+      'email': email?.trim() ?? '',
+      'role': role,
+      'onboarded_by': adminUid,
+      'created_at': now,
+      'updated_at': now,
+    };
+
+    try {
+      await _supabase.from('profiles').insert(payload);
+    } catch (e) {
+      if (_isProfilesSchemaCacheError(e, missingColumn: 'onboarded_by')) {
+        final fallback = Map<String, dynamic>.from(payload)
+          ..remove('onboarded_by');
+        await _supabase.from('profiles').insert(fallback);
+      } else {
+        rethrow;
+      }
     }
   }
 
@@ -574,6 +644,30 @@ class AdminService {
     }
   }
 
+  Future<List<Map<String, String>>> getDeliveryPartners() async {
+    try {
+      final rows = await _supabase
+          .from('profiles')
+          .select('uid, name, district, phone')
+          .eq('role', 'DELIVERY_PARTNER')
+          .order('name', ascending: true);
+
+      return (rows as List)
+          .map(
+            (r) => {
+              'uid': r['uid']?.toString() ?? '',
+              'name': r['name']?.toString() ?? 'Delivery Partner',
+              'district': r['district']?.toString() ?? '',
+              'phone': r['phone']?.toString() ?? '',
+            },
+          )
+          .toList();
+    } catch (e) {
+      debugPrint('⚠️ AdminService.getDeliveryPartners error: $e');
+      return [];
+    }
+  }
+
   // ─── Delivery Partners ───────────────────────────────────────────────────
 
   Future<List<DeliveryPartnerWorkload>> getDeliveryPartnerWorkloads({
@@ -765,6 +859,35 @@ class AdminService {
         .eq('id', orderId);
   }
 
+  /// Admin fallback when SME does not respond.
+  Future<void> bypassSmeApproval({
+    required String orderId,
+    required String adminUid,
+    required String adminName,
+  }) async {
+    final nowIso = DateTime.now().toIso8601String();
+    try {
+      await _supabase
+          .from('orders')
+          .update({
+            'status': 'sme_approved',
+            'sme_uid': adminUid,
+            'sme_approved_by': '$adminName (FPCL Admin Bypass)',
+            'sme_approved_at': nowIso,
+            'updated_at': nowIso,
+          })
+          .eq('id', orderId);
+    } catch (e) {
+      if (_isOrdersSchemaCacheError(e, missingColumn: 'sme_approved_at') ||
+          _isOrdersSchemaCacheError(e, missingColumn: 'sme_approved_by') ||
+          _isOrdersSchemaCacheError(e, missingColumn: 'sme_uid') ||
+          _isStatusConstraintErrorFor(e, 'sme_approved')) {
+        throw _approvalWorkflowMigrationException();
+      }
+      rethrow;
+    }
+  }
+
   /// Stage 2: Mark payment as completed
   Future<void> markPaymentCompleted(
     String orderId,
@@ -841,6 +964,53 @@ class AdminService {
           'delivery_otp': otp,
           'delivery_otp_generated_at': DateTime.now().toIso8601String(),
           'updated_at': DateTime.now().toIso8601String(),
+        })
+        .eq('id', orderId);
+  }
+
+  /// Admin fallback to assign delivery partner and dispatch immediately.
+  Future<void> assignDeliveryPartnerAndDispatch({
+    required String orderId,
+    required String deliveryPartnerUid,
+    required String deliveryPartnerName,
+    required String adminName,
+  }) async {
+    final nowIso = DateTime.now().toIso8601String();
+    final otp = _generateDeliveryOtp();
+
+    final existing = await _supabase
+        .from('orders')
+        .select('notes')
+        .eq('id', orderId)
+        .maybeSingle();
+
+    Map<String, dynamic> notesMap = {};
+    final notesRaw = existing?['notes']?.toString() ?? '';
+    if (notesRaw.isNotEmpty) {
+      try {
+        final decoded = jsonDecode(notesRaw);
+        if (decoded is Map<String, dynamic>) {
+          notesMap = decoded;
+        }
+      } catch (_) {
+        notesMap['legacy_notes'] = notesRaw;
+      }
+    }
+
+    notesMap['delivery_partner_name'] = deliveryPartnerName;
+    notesMap['delivery_partner_assigned_by'] = adminName;
+    notesMap['delivery_partner_assigned_at'] = nowIso;
+
+    await _supabase
+        .from('orders')
+        .update({
+          'status': 'dispatched',
+          'delivery_partner_uid': deliveryPartnerUid,
+          'dispatched_at': nowIso,
+          'delivery_otp': otp,
+          'delivery_otp_generated_at': nowIso,
+          'notes': jsonEncode(notesMap),
+          'updated_at': nowIso,
         })
         .eq('id', orderId);
   }

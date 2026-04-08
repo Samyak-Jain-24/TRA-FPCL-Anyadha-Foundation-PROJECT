@@ -146,6 +146,8 @@ class OnboardedRae {
   final String uid;
   final String name;
   final String phone;
+  final String village;
+  final String mandal;
   final String district;
   final String? email;
   final DateTime createdAt;
@@ -154,6 +156,8 @@ class OnboardedRae {
     required this.uid,
     required this.name,
     required this.phone,
+    required this.village,
+    required this.mandal,
     required this.district,
     this.email,
     required this.createdAt,
@@ -164,6 +168,8 @@ class OnboardedRae {
       uid: map['uid']?.toString() ?? '',
       name: map['name']?.toString() ?? '',
       phone: map['phone']?.toString() ?? '',
+      village: map['village']?.toString() ?? '',
+      mandal: map['mandal']?.toString() ?? '',
       district: map['district']?.toString() ?? '',
       email: map['email']?.toString(),
       createdAt:
@@ -505,6 +511,8 @@ class SmeService {
     required String smeUid,
     required String name,
     required String phone,
+    required String village,
+    required String mandal,
     required String district,
     String? email,
   }) async {
@@ -524,6 +532,8 @@ class SmeService {
       'uid': uid,
       'name': name,
       'phone': phone,
+      'village': village,
+      'mandal': mandal,
       'district': district,
       'email': email ?? '',
       'role': 'RAE',
@@ -579,6 +589,8 @@ class SmeService {
     required String raeUid,
     required String name,
     required String phone,
+    required String village,
+    required String mandal,
     required String district,
     String? email,
   }) async {
@@ -587,6 +599,8 @@ class SmeService {
         .update({
           'name': name,
           'phone': phone,
+          'village': village,
+          'mandal': mandal,
           'district': district,
           'email': email ?? '',
           'updated_at': DateTime.now().toIso8601String(),

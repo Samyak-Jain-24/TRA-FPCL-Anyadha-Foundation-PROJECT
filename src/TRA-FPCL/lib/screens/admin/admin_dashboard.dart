@@ -143,9 +143,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
             _statCard(
               iconBg: const Color(0xFFA855F7),
               icon: Icons.shopping_bag_outlined,
-              value: loading
-                  ? '–'
-                  : _fmtNumber(stats.totalOrders),
+              value: loading ? '–' : _fmtNumber(stats.totalOrders),
               label: 'Total Orders',
             ),
           ],
@@ -246,7 +244,8 @@ class _AdminDashboardState extends State<AdminDashboard> {
                   onTap: () => Navigator.push(
                     context,
                     MaterialPageRoute(
-                        builder: (_) => const OrderApprovalScreen()),
+                      builder: (_) => const OrderApprovalScreen(),
+                    ),
                   ),
                 ),
               ),
@@ -257,8 +256,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
                   label: 'Reports',
                   onTap: () => Navigator.push(
                     context,
-                    MaterialPageRoute(
-                        builder: (_) => const ReportsScreen()),
+                    MaterialPageRoute(builder: (_) => const ReportsScreen()),
                   ),
                 ),
               ),
@@ -274,7 +272,8 @@ class _AdminDashboardState extends State<AdminDashboard> {
                   onTap: () => Navigator.push(
                     context,
                     MaterialPageRoute(
-                        builder: (_) => const RaeManagementScreen()),
+                      builder: (_) => const RaeManagementScreen(),
+                    ),
                   ),
                 ),
               ),
@@ -285,8 +284,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
                   label: 'Suppliers',
                   onTap: () => Navigator.push(
                     context,
-                    MaterialPageRoute(
-                        builder: (_) => const SuppliersScreen()),
+                    MaterialPageRoute(builder: (_) => const SuppliersScreen()),
                   ),
                 ),
               ),
@@ -302,7 +300,8 @@ class _AdminDashboardState extends State<AdminDashboard> {
                   onTap: () => Navigator.push(
                     context,
                     MaterialPageRoute(
-                        builder: (_) => const CreateBulkOrderScreen()),
+                      builder: (_) => const CreateBulkOrderScreen(),
+                    ),
                   ),
                 ),
               ),
@@ -314,11 +313,18 @@ class _AdminDashboardState extends State<AdminDashboard> {
                   onTap: () => Navigator.push(
                     context,
                     MaterialPageRoute(
-                        builder: (_) => const DeliveryPartnersScreen()),
+                      builder: (_) => const DeliveryPartnersScreen(),
+                    ),
                   ),
                 ),
               ),
             ],
+          ),
+          const SizedBox(height: 10),
+          _actionTile(
+            icon: Icons.person_add_alt_1,
+            label: 'Onboard Team Members',
+            onTap: () => _showOnboardUserDialog(context),
           ),
         ],
       ),
@@ -347,8 +353,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
             Flexible(
               child: TextLocalized(
                 label,
-                style: const TextStyle(
-                    fontSize: 13, color: Color(0xFF374151)),
+                style: const TextStyle(fontSize: 13, color: Color(0xFF374151)),
                 overflow: TextOverflow.ellipsis,
               ),
             ),
@@ -378,12 +383,13 @@ class _AdminDashboardState extends State<AdminDashboard> {
             GestureDetector(
               onTap: () => Navigator.push(
                 context,
-                MaterialPageRoute(
-                    builder: (_) => const OrderApprovalScreen()),
+                MaterialPageRoute(builder: (_) => const OrderApprovalScreen()),
               ),
               child: Container(
                 padding: const EdgeInsets.symmetric(
-                    horizontal: 14, vertical: 6),
+                  horizontal: 14,
+                  vertical: 6,
+                ),
                 decoration: BoxDecoration(
                   color: const Color(0xFF111827),
                   borderRadius: BorderRadius.circular(8),
@@ -406,10 +412,11 @@ class _AdminDashboardState extends State<AdminDashboard> {
           builder: (context, snapshot) {
             if (snapshot.connectionState == ConnectionState.waiting) {
               return const Center(
-                  child: Padding(
-                padding: EdgeInsets.all(24),
-                child: CircularProgressIndicator(),
-              ));
+                child: Padding(
+                  padding: EdgeInsets.all(24),
+                  child: CircularProgressIndicator(),
+                ),
+              );
             }
             final orders = snapshot.data ?? [];
             if (orders.isEmpty) {
@@ -420,8 +427,10 @@ class _AdminDashboardState extends State<AdminDashboard> {
                 ),
                 padding: const EdgeInsets.all(24),
                 child: const Center(
-                  child: TextLocalized('No pending orders',
-                      style: TextStyle(color: Color(0xFF6B7280))),
+                  child: TextLocalized(
+                    'No pending orders',
+                    style: TextStyle(color: Color(0xFF6B7280)),
+                  ),
                 ),
               );
             }
@@ -456,8 +465,10 @@ class _AdminDashboardState extends State<AdminDashboard> {
   }
 
   Widget _pendingApprovalRow(
-      BuildContext context, OrderSummary order,
-      {required bool isLast}) {
+    BuildContext context,
+    OrderSummary order, {
+    required bool isLast,
+  }) {
     return Column(
       children: [
         Container(
@@ -482,7 +493,9 @@ class _AdminDashboardState extends State<AdminDashboard> {
                         TextLocalized(
                           order.raeName,
                           style: const TextStyle(
-                              fontSize: 12, color: Color(0xFF374151)),
+                            fontSize: 12,
+                            color: Color(0xFF374151),
+                          ),
                         ),
                       ],
                     ),
@@ -501,7 +514,9 @@ class _AdminDashboardState extends State<AdminDashboard> {
                       TextLocalized(
                         '${order.itemCount} items',
                         style: const TextStyle(
-                            fontSize: 11, color: Color(0xFF6B7280)),
+                          fontSize: 11,
+                          color: Color(0xFF6B7280),
+                        ),
                       ),
                     ],
                   ),
@@ -513,18 +528,19 @@ class _AdminDashboardState extends State<AdminDashboard> {
                   Expanded(
                     flex: 3,
                     child: ElevatedButton.icon(
-                      onPressed: () =>
-                          _handleApproveDashboard(order),
+                      onPressed: () => _handleApproveDashboard(order),
                       icon: const Icon(Icons.check_circle_outline, size: 16),
-                      label: const TextLocalized('Approve',
-                          style: TextStyle(fontSize: 13)),
+                      label: const TextLocalized(
+                        'Approve',
+                        style: TextStyle(fontSize: 13),
+                      ),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: _green,
                         foregroundColor: Colors.white,
-                        padding:
-                            const EdgeInsets.symmetric(vertical: 10),
+                        padding: const EdgeInsets.symmetric(vertical: 10),
                         shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(8)),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
                       ),
                     ),
                   ),
@@ -532,19 +548,19 @@ class _AdminDashboardState extends State<AdminDashboard> {
                   Expanded(
                     flex: 2,
                     child: OutlinedButton.icon(
-                      onPressed: () =>
-                          _handleRejectDashboard(order),
+                      onPressed: () => _handleRejectDashboard(order),
                       icon: const Icon(Icons.cancel_outlined, size: 16),
-                      label: const TextLocalized('Reject',
-                          style: TextStyle(fontSize: 13)),
+                      label: const TextLocalized(
+                        'Reject',
+                        style: TextStyle(fontSize: 13),
+                      ),
                       style: OutlinedButton.styleFrom(
                         foregroundColor: const Color(0xFF374151),
-                        padding:
-                            const EdgeInsets.symmetric(vertical: 10),
-                        side:
-                            const BorderSide(color: Color(0xFFD1D5DB)),
+                        padding: const EdgeInsets.symmetric(vertical: 10),
+                        side: const BorderSide(color: Color(0xFFD1D5DB)),
                         shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(8)),
+                          borderRadius: BorderRadius.circular(8),
+                        ),
                       ),
                     ),
                   ),
@@ -561,7 +577,8 @@ class _AdminDashboardState extends State<AdminDashboard> {
 
   void _handleApproveDashboard(OrderSummary order) async {
     try {
-      final adminName = _firebaseUser?.displayName ??
+      final adminName =
+          _firebaseUser?.displayName ??
           _firebaseUser?.phoneNumber ??
           'Admin User';
       await _service.approveOrder(order.id, adminName);
@@ -578,7 +595,9 @@ class _AdminDashboardState extends State<AdminDashboard> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-              content: TextLocalized('Error: $e'), backgroundColor: Colors.red),
+            content: TextLocalized('Error: $e'),
+            backgroundColor: Colors.red,
+          ),
         );
       }
     }
@@ -597,7 +616,9 @@ class _AdminDashboardState extends State<AdminDashboard> {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-              content: TextLocalized('Error: $e'), backgroundColor: Colors.red),
+            content: TextLocalized('Error: $e'),
+            backgroundColor: Colors.red,
+          ),
         );
       }
     }
@@ -644,13 +665,16 @@ class _AdminDashboardState extends State<AdminDashboard> {
               const SizedBox(height: 12),
               if (snapshot.connectionState == ConnectionState.waiting)
                 const Center(
-                    child: Padding(
-                  padding: EdgeInsets.all(16),
-                  child: CircularProgressIndicator(),
-                ))
+                  child: Padding(
+                    padding: EdgeInsets.all(16),
+                    child: CircularProgressIndicator(),
+                  ),
+                )
               else if (stats.isEmpty)
-                const TextLocalized('No data available',
-                    style: TextStyle(color: Color(0xFF6B7280)))
+                const TextLocalized(
+                  'No data available',
+                  style: TextStyle(color: Color(0xFF6B7280)),
+                )
               else
                 ...stats.map((s) => _districtRow(s)),
             ],
@@ -668,8 +692,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
           Expanded(
             child: TextLocalized(
               stat.district,
-              style: const TextStyle(
-                  fontSize: 14, color: Color(0xFF374151)),
+              style: const TextStyle(fontSize: 14, color: Color(0xFF374151)),
             ),
           ),
           TextLocalized(
@@ -700,7 +723,8 @@ class _AdminDashboardState extends State<AdminDashboard> {
     showModalBottomSheet(
       context: context,
       shape: const RoundedRectangleBorder(
-          borderRadius: BorderRadius.vertical(top: Radius.circular(16))),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
+      ),
       builder: (_) => SafeArea(
         child: Column(
           mainAxisSize: MainAxisSize.min,
@@ -710,33 +734,34 @@ class _AdminDashboardState extends State<AdminDashboard> {
               width: 40,
               height: 4,
               decoration: BoxDecoration(
-                  color: Colors.grey[300],
-                  borderRadius: BorderRadius.circular(2)),
+                color: Colors.grey[300],
+                borderRadius: BorderRadius.circular(2),
+              ),
             ),
             const SizedBox(height: 8),
             ListTile(
-              leading:
-                  const Icon(Icons.check_circle_outline, color: _green),
+              leading: const Icon(Icons.check_circle_outline, color: _green),
               title: const TextLocalized('Approve Orders'),
               onTap: () {
                 Navigator.pop(context);
                 Navigator.push(
                   context,
                   MaterialPageRoute(
-                      builder: (_) => const OrderApprovalScreen()),
+                    builder: (_) => const OrderApprovalScreen(),
+                  ),
                 );
               },
             ),
             ListTile(
-              leading:
-                  const Icon(Icons.playlist_add_check, color: _blue),
+              leading: const Icon(Icons.playlist_add_check, color: _blue),
               title: const TextLocalized('Create Bulk Order'),
               onTap: () {
                 Navigator.pop(context);
                 Navigator.push(
                   context,
                   MaterialPageRoute(
-                      builder: (_) => const CreateBulkOrderScreen()),
+                    builder: (_) => const CreateBulkOrderScreen(),
+                  ),
                 );
               },
             ),
@@ -747,8 +772,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
                 Navigator.pop(context);
                 Navigator.push(
                   context,
-                  MaterialPageRoute(
-                      builder: (_) => const ReportsScreen()),
+                  MaterialPageRoute(builder: (_) => const ReportsScreen()),
                 );
               },
             ),
@@ -760,7 +784,8 @@ class _AdminDashboardState extends State<AdminDashboard> {
                 Navigator.push(
                   context,
                   MaterialPageRoute(
-                      builder: (_) => const RaeManagementScreen()),
+                    builder: (_) => const RaeManagementScreen(),
+                  ),
                 );
               },
             ),
@@ -772,8 +797,17 @@ class _AdminDashboardState extends State<AdminDashboard> {
                 Navigator.push(
                   context,
                   MaterialPageRoute(
-                      builder: (_) => const DeliveryPartnersScreen()),
+                    builder: (_) => const DeliveryPartnersScreen(),
+                  ),
                 );
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.person_add_alt_1_outlined),
+              title: const TextLocalized('Onboard Team Members'),
+              onTap: () {
+                Navigator.pop(context);
+                _showOnboardUserDialog(context);
               },
             ),
             ListTile(
@@ -784,7 +818,8 @@ class _AdminDashboardState extends State<AdminDashboard> {
                 Navigator.push(
                   context,
                   MaterialPageRoute(
-                      builder: (_) => const ProfileScreen(showSync: false)),
+                    builder: (_) => const ProfileScreen(showSync: false),
+                  ),
                 );
               },
             ),
@@ -798,10 +833,11 @@ class _AdminDashboardState extends State<AdminDashboard> {
             ),
             const Divider(),
             ListTile(
-              leading:
-                  const Icon(Icons.logout, color: Colors.red),
-              title: const TextLocalized('Sign Out',
-                  style: TextStyle(color: Colors.red)),
+              leading: const Icon(Icons.logout, color: Colors.red),
+              title: const TextLocalized(
+                'Sign Out',
+                style: TextStyle(color: Colors.red),
+              ),
               onTap: () async {
                 Navigator.pop(context);
                 await AuthService().signOut();
@@ -812,6 +848,198 @@ class _AdminDashboardState extends State<AdminDashboard> {
         ),
       ),
     );
+  }
+
+  Future<void> _showOnboardUserDialog(BuildContext context) async {
+    final formKey = GlobalKey<FormState>();
+    final nameCtrl = TextEditingController();
+    final phoneCtrl = TextEditingController();
+    final districtCtrl = TextEditingController();
+    final emailCtrl = TextEditingController();
+    String selectedRole = 'SME';
+    bool submitting = false;
+
+    final roleLabels = {
+      'SME': 'SME / District Advisor',
+      'SUPPLIER': 'Input Supplier',
+      'DELIVERY_PARTNER': 'Delivery Partner',
+    };
+
+    await showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) {
+          return AlertDialog(
+            title: const TextLocalized('Onboard Team Member'),
+            content: Form(
+              key: formKey,
+              child: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    DropdownButtonFormField<String>(
+                      initialValue: selectedRole,
+                      decoration: const InputDecoration(
+                        labelText: 'Role',
+                        border: OutlineInputBorder(),
+                      ),
+                      items: roleLabels.entries
+                          .map(
+                            (entry) => DropdownMenuItem<String>(
+                              value: entry.key,
+                              child: TextLocalized(entry.value),
+                            ),
+                          )
+                          .toList(),
+                      onChanged: submitting
+                          ? null
+                          : (value) {
+                              if (value == null) return;
+                              setDialogState(() => selectedRole = value);
+                            },
+                    ),
+                    const SizedBox(height: 12),
+                    TextFormField(
+                      controller: nameCtrl,
+                      decoration: const InputDecoration(
+                        labelText: 'Full Name *',
+                        border: OutlineInputBorder(),
+                      ),
+                      validator: (value) {
+                        if (value == null || value.trim().isEmpty) {
+                          return 'Name is required';
+                        }
+                        return null;
+                      },
+                    ),
+                    const SizedBox(height: 12),
+                    TextFormField(
+                      controller: phoneCtrl,
+                      keyboardType: TextInputType.phone,
+                      decoration: const InputDecoration(
+                        labelText: 'Phone Number *',
+                        border: OutlineInputBorder(),
+                      ),
+                      validator: (value) {
+                        if (value == null || value.trim().isEmpty) {
+                          return 'Phone number is required';
+                        }
+                        if (value.trim().length < 10) {
+                          return 'Enter a valid phone number';
+                        }
+                        return null;
+                      },
+                    ),
+                    const SizedBox(height: 12),
+                    TextFormField(
+                      controller: districtCtrl,
+                      decoration: const InputDecoration(
+                        labelText: 'District *',
+                        border: OutlineInputBorder(),
+                      ),
+                      validator: (value) {
+                        if (value == null || value.trim().isEmpty) {
+                          return 'District is required';
+                        }
+                        return null;
+                      },
+                    ),
+                    const SizedBox(height: 12),
+                    TextFormField(
+                      controller: emailCtrl,
+                      keyboardType: TextInputType.emailAddress,
+                      decoration: const InputDecoration(
+                        labelText: 'Email (Optional)',
+                        border: OutlineInputBorder(),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            actions: [
+              TextButton(
+                onPressed: submitting ? null : () => Navigator.pop(ctx),
+                child: const TextLocalized('Cancel'),
+              ),
+              ElevatedButton(
+                onPressed: submitting
+                    ? null
+                    : () async {
+                        if (!formKey.currentState!.validate()) return;
+                        if (_uid.isEmpty) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            const SnackBar(
+                              content: TextLocalized(
+                                'Admin session missing. Sign in again.',
+                              ),
+                              backgroundColor: Colors.red,
+                            ),
+                          );
+                          return;
+                        }
+
+                        setDialogState(() => submitting = true);
+                        try {
+                          await _service.onboardRoleUser(
+                            adminUid: _uid,
+                            role: selectedRole,
+                            name: nameCtrl.text.trim(),
+                            phone: phoneCtrl.text.trim(),
+                            district: districtCtrl.text.trim(),
+                            email: emailCtrl.text.trim().isEmpty
+                                ? null
+                                : emailCtrl.text.trim(),
+                          );
+
+                          if (!mounted || !ctx.mounted) return;
+                          Navigator.pop(ctx);
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: TextLocalized(
+                                '${roleLabels[selectedRole]} onboarded successfully',
+                              ),
+                              backgroundColor: _green,
+                            ),
+                          );
+                        } catch (e) {
+                          if (!mounted || !ctx.mounted) return;
+                          setDialogState(() => submitting = false);
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: TextLocalized(
+                                'Failed to onboard user: $e',
+                              ),
+                              backgroundColor: Colors.red,
+                            ),
+                          );
+                        }
+                      },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: _blue,
+                  foregroundColor: Colors.white,
+                ),
+                child: submitting
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
+                      )
+                    : const TextLocalized('Onboard'),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+
+    nameCtrl.dispose();
+    phoneCtrl.dispose();
+    districtCtrl.dispose();
+    emailCtrl.dispose();
   }
 
   // --- Helpers ------------------------------------------------------------
