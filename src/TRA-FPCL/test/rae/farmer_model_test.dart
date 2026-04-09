@@ -27,7 +27,7 @@ void main() {
     });
 
     test('toMap round-trips correctly', () {
-      final original = CropEntry(cropType: 'Wheat', landArea: 1.5);
+      final original = CropEntry(cropName: 'Wheat', landArea: 1.5);
       final map = original.toMap();
       final restored = CropEntry.fromMap(map);
       expect(restored.cropType, original.cropType);
