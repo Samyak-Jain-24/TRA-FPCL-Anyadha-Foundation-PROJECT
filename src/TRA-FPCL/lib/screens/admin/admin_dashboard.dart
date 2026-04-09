@@ -120,7 +120,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
           physics: const NeverScrollableScrollPhysics(),
           crossAxisSpacing: 10,
           mainAxisSpacing: 10,
-          childAspectRatio: 2.6,
+          childAspectRatio: _statCardsAspectRatio(context),
           children: [
             _statCard(
               iconBg: const Color(0xFFF97316),
@@ -170,7 +170,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
           ),
         ],
       ),
-      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
       child: Row(
         children: [
           Container(
@@ -183,23 +183,30 @@ class _AdminDashboardState extends State<AdminDashboard> {
             child: Icon(icon, color: Colors.white, size: 20),
           ),
           const SizedBox(width: 12),
-          Column(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            mainAxisAlignment: MainAxisAlignment.center,
-            children: [
-              TextLocalized(
-                value,
-                style: const TextStyle(
-                  fontSize: 20,
-                  fontWeight: FontWeight.bold,
-                  color: Color(0xFF111827),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              mainAxisAlignment: MainAxisAlignment.center,
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                TextLocalized(
+                  value,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(
+                    fontSize: 20,
+                    fontWeight: FontWeight.bold,
+                    color: Color(0xFF111827),
+                  ),
                 ),
-              ),
-              TextLocalized(
-                label,
-                style: const TextStyle(fontSize: 11, color: Color(0xFF6B7280)),
-              ),
-            ],
+                TextLocalized(
+                  label,
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                  style: const TextStyle(fontSize: 11, color: Color(0xFF6B7280)),
+                ),
+              ],
+            ),
           ),
         ],
       ),
@@ -722,10 +729,15 @@ class _AdminDashboardState extends State<AdminDashboard> {
   void _showFabMenu(BuildContext context) {
     showModalBottomSheet(
       context: context,
+      isScrollControlled: true,
+      useSafeArea: true,
       shape: const RoundedRectangleBorder(
         borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
       ),
-      builder: (_) => SafeArea(
+      builder: (_) => ConstrainedBox(
+        constraints: BoxConstraints(
+          maxHeight: MediaQuery.of(context).size.height * 0.82,
+        ),
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
@@ -739,111 +751,119 @@ class _AdminDashboardState extends State<AdminDashboard> {
               ),
             ),
             const SizedBox(height: 8),
-            ListTile(
-              leading: const Icon(Icons.check_circle_outline, color: _green),
-              title: const TextLocalized('Approve Orders'),
-              onTap: () {
-                Navigator.pop(context);
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => const OrderApprovalScreen(),
+            Flexible(
+              child: ListView(
+                padding: EdgeInsets.zero,
+                shrinkWrap: true,
+                children: [
+                  ListTile(
+                    leading: const Icon(Icons.check_circle_outline, color: _green),
+                    title: const TextLocalized('Approve Orders'),
+                    onTap: () {
+                      Navigator.pop(context);
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const OrderApprovalScreen(),
+                        ),
+                      );
+                    },
                   ),
-                );
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.playlist_add_check, color: _blue),
-              title: const TextLocalized('Create Bulk Order'),
-              onTap: () {
-                Navigator.pop(context);
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => const CreateBulkOrderScreen(),
+                  ListTile(
+                    leading: const Icon(Icons.playlist_add_check, color: _blue),
+                    title: const TextLocalized('Create Bulk Order'),
+                    onTap: () {
+                      Navigator.pop(context);
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const CreateBulkOrderScreen(),
+                        ),
+                      );
+                    },
                   ),
-                );
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.bar_chart),
-              title: const TextLocalized('Reports'),
-              onTap: () {
-                Navigator.pop(context);
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(builder: (_) => const ReportsScreen()),
-                );
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.people_outline),
-              title: const TextLocalized('RAE Management'),
-              onTap: () {
-                Navigator.pop(context);
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => const RaeManagementScreen(),
+                  ListTile(
+                    leading: const Icon(Icons.bar_chart),
+                    title: const TextLocalized('Reports'),
+                    onTap: () {
+                      Navigator.pop(context);
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(builder: (_) => const ReportsScreen()),
+                      );
+                    },
                   ),
-                );
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.local_shipping_outlined),
-              title: const TextLocalized('Delivery Partners'),
-              onTap: () {
-                Navigator.pop(context);
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => const DeliveryPartnersScreen(),
+                  ListTile(
+                    leading: const Icon(Icons.people_outline),
+                    title: const TextLocalized('RAE Management'),
+                    onTap: () {
+                      Navigator.pop(context);
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const RaeManagementScreen(),
+                        ),
+                      );
+                    },
                   ),
-                );
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.person_add_alt_1_outlined),
-              title: const TextLocalized('Onboard Team Members'),
-              onTap: () {
-                Navigator.pop(context);
-                _showOnboardUserDialog(context);
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.manage_accounts_outlined),
-              title: const TextLocalized('My Profile'),
-              onTap: () {
-                Navigator.pop(context);
-                Navigator.push(
-                  context,
-                  MaterialPageRoute(
-                    builder: (_) => const ProfileScreen(showSync: false),
+                  ListTile(
+                    leading: const Icon(Icons.local_shipping_outlined),
+                    title: const TextLocalized('Delivery Partners'),
+                    onTap: () {
+                      Navigator.pop(context);
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const DeliveryPartnersScreen(),
+                        ),
+                      );
+                    },
                   ),
-                );
-              },
-            ),
-            ListTile(
-              leading: const Icon(Icons.language_outlined),
-              title: const TextLocalized('Language'),
-              onTap: () {
-                Navigator.pop(context);
-                showLanguagePickerSheet(context);
-              },
-            ),
-            const Divider(),
-            ListTile(
-              leading: const Icon(Icons.logout, color: Colors.red),
-              title: const TextLocalized(
-                'Sign Out',
-                style: TextStyle(color: Colors.red),
+                  ListTile(
+                    leading: const Icon(Icons.person_add_alt_1_outlined),
+                    title: const TextLocalized('Onboard Team Members'),
+                    onTap: () {
+                      Navigator.pop(context);
+                      _showOnboardUserDialog(context);
+                    },
+                  ),
+                  ListTile(
+                    leading: const Icon(Icons.manage_accounts_outlined),
+                    title: const TextLocalized('My Profile'),
+                    onTap: () {
+                      Navigator.pop(context);
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => const ProfileScreen(showSync: false),
+                        ),
+                      );
+                    },
+                  ),
+                  ListTile(
+                    leading: const Icon(Icons.language_outlined),
+                    title: const TextLocalized('Language'),
+                    onTap: () {
+                      Navigator.pop(context);
+                      showLanguagePickerSheet(context);
+                    },
+                  ),
+                  const Divider(),
+                  ListTile(
+                    leading: const Icon(Icons.logout, color: Colors.red),
+                    title: const TextLocalized(
+                      'Sign Out',
+                      style: TextStyle(color: Colors.red),
+                    ),
+                    onTap: () async {
+                      Navigator.pop(context);
+                      await AuthService().signOut();
+                    },
+                  ),
+                  const SizedBox(height: 8),
+                ],
               ),
-              onTap: () async {
-                Navigator.pop(context);
-                await AuthService().signOut();
-              },
             ),
-            const SizedBox(height: 8),
           ],
         ),
       ),
@@ -1052,5 +1072,12 @@ class _AdminDashboardState extends State<AdminDashboard> {
       return '$thousands,$rest';
     }
     return '$n';
+  }
+
+  double _statCardsAspectRatio(BuildContext context) {
+    final textScale = MediaQuery.textScalerOf(context).scale(1);
+    if (textScale >= 1.3) return 2.0;
+    if (textScale >= 1.15) return 2.2;
+    return 2.45;
   }
 }
