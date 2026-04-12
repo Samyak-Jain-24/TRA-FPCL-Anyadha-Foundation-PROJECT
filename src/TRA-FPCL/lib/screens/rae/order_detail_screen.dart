@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:tra_fpcl_app/widgets/text_localized.dart';
+import '../../services/payment_service.dart';
 
 /// Full order detail screen for RAE users.
 /// Shows 4-step progress stepper, item list, supplier info, and admin notes.
@@ -46,6 +47,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
   String? _supplierName;
   String? _driverName;
   String? _vehicleNumber;
+  String? _paymentReference;
 
   List<Map<String, dynamic>> _items = [];
 
@@ -71,6 +73,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
       _supplierName = 'AgriTech Suppliers Ltd.';
       _driverName = 'Raju Yadav';
       _vehicleNumber = 'TS09 AB 1234';
+      _paymentReference = 'PAY-1700000000000';
       _items = [
         {
           'product_name': 'DAP Fertilizer',
@@ -170,6 +173,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
           _supplierName = supplierName ?? supplierApprovedBy;
           _driverName = driverName;
           _vehicleNumber = vehicleNumber;
+          _paymentReference = order['payment_reference']?.toString();
           _items = (itemRows as List)
               .map((r) => Map<String, dynamic>.from(r))
               .toList();
@@ -270,6 +274,13 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                       _buildItemsCard(),
                       const SizedBox(height: 16),
                       _buildAmountCard(),
+                      if (!widget.isDemo &&
+                          (_status == 'sme_approved' ||
+                              (_status == 'payment_completed' &&
+                                  _paymentReference != null))) ...[
+                        const SizedBox(height: 16),
+                        _buildPaymentCard(),
+                      ],
                       if (_approvedBy != null) ...[
                         const SizedBox(height: 16),
                         _buildApprovalCard(),
@@ -372,6 +383,11 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
       );
     }
 
+    final paymentDetail = _status == 'payment_completed'
+      ? (_paymentReference?.trim().isNotEmpty == true
+        ? 'Payment completed (Txn: $_paymentReference)'
+        : 'Payment completed')
+      : null;
     final steps = [
       _StepData(
         label: 'Placed',
@@ -386,7 +402,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
       _StepData(
         label: 'Payment',
         icon: Icons.payments_outlined,
-        detail: _status == 'payment_completed' ? 'Payment completed' : null,
+        detail: paymentDetail,
       ),
       _StepData(
         label: 'Admin',
@@ -479,6 +495,185 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
         ],
       ),
     );
+  }
+
+  // --- Payment Card ---------------------------------------------------------
+
+  Widget _buildPaymentCard() {
+    if (_status == 'sme_approved') {
+      return Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: const Color(0xFFBAE6FD)),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.05),
+              blurRadius: 6,
+              offset: const Offset(0, 2),
+            ),
+          ],
+        ),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const Row(
+              children: [
+                Icon(Icons.payments_outlined, size: 18, color: _green),
+                SizedBox(width: 8),
+                TextLocalized(
+                  'Payment Pending',
+                  style: TextStyle(fontWeight: FontWeight.bold, fontSize: 15),
+                ),
+              ],
+            ),
+            const SizedBox(height: 8),
+            const TextLocalized(
+              'Enter the transaction ID after payment to move this order to Payment Done.',
+              style: TextStyle(fontSize: 12, color: Color(0xFF6B7280)),
+            ),
+            const SizedBox(height: 12),
+            SizedBox(
+              width: double.infinity,
+              child: ElevatedButton.icon(
+                onPressed: _promptTransactionId,
+                icon: const Icon(Icons.edit_outlined, size: 18),
+                label: const TextLocalized('Add Transaction ID'),
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: _green,
+                  foregroundColor: Colors.white,
+                  padding: const EdgeInsets.symmetric(vertical: 12),
+                  shape: RoundedRectangleBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                ),
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    if (_status == 'payment_completed' && _paymentReference != null) {
+      return Container(
+        padding: const EdgeInsets.all(16),
+        decoration: BoxDecoration(
+          color: Colors.white,
+          borderRadius: BorderRadius.circular(12),
+          border: Border.all(color: const Color(0xFFBBF7D0)),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withValues(alpha: 0.05),
+              blurRadius: 6,
+              offset: const Offset(0, 2),
+            ),
+          ],
+        ),
+        child: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(10),
+              decoration: BoxDecoration(
+                color: _green.withValues(alpha: 0.1),
+                shape: BoxShape.circle,
+              ),
+              child: const Icon(Icons.check_circle_outline, color: _green),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  const TextLocalized(
+                    'Payment Done',
+                    style: TextStyle(
+                      fontWeight: FontWeight.w600,
+                      fontSize: 14,
+                      color: _green,
+                    ),
+                  ),
+                  TextLocalized(
+                    'Transaction ID: ${_paymentReference ?? '-'}',
+                    style: const TextStyle(fontSize: 12, color: Color(0xFF374151)),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return const SizedBox.shrink();
+  }
+
+  Future<void> _promptTransactionId() async {
+    final controller = TextEditingController();
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (_) => AlertDialog(
+        title: const TextLocalized('Enter Transaction ID'),
+        content: TextField(
+          controller: controller,
+          decoration: const InputDecoration(
+            labelText: 'Transaction ID',
+            border: OutlineInputBorder(),
+          ),
+          textInputAction: TextInputAction.done,
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const TextLocalized('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(context, true),
+            style: ElevatedButton.styleFrom(backgroundColor: _green),
+            child: const TextLocalized('Submit'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true) return;
+
+    final reference = controller.text.trim();
+    if (reference.isEmpty) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: TextLocalized('Please enter a transaction ID.'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+      return;
+    }
+
+    try {
+      await PaymentService().markPaymentCompleted(
+        widget.orderId,
+        customReference: reference,
+      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: TextLocalized('Payment marked as completed.'),
+          backgroundColor: _green,
+        ),
+      );
+      await _loadOrder();
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: TextLocalized('Failed to update payment: $e'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    }
   }
 
   Widget _stepCircle(int index, _StepData step) {

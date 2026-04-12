@@ -239,8 +239,14 @@ class SupplierService {
       final inTransit = orders
           .where((o) => o['status'] == 'dispatched' || o['status'] == 'shipped')
           .length;
-      final pendingInvoices = orders
-          .where((o) => o['status'] == 'confirmed' || o['status'] == 'processing')
+        final pendingInvoices = orders
+          .where(
+          (o) =>
+            o['status'] == 'confirmed' ||
+            o['status'] == 'processing' ||
+            o['status'] == 'admin_approved' ||
+            o['status'] == 'supplier_approved',
+          )
           .length;
 
       // District grouping — each unique district with orders = one Bulk PO
@@ -362,7 +368,11 @@ class SupplierService {
         final String bulkStatus;
         if (statuses.every((s) => s == 'dispatched' || s == 'shipped' || s == 'delivered')) {
           bulkStatus = 'dispatched';
-        } else if (statuses.any((s) => s == 'confirmed' || s == 'processing')) {
+        } else if (statuses.any((s) =>
+            s == 'confirmed' ||
+            s == 'processing' ||
+            s == 'admin_approved' ||
+            s == 'supplier_approved')) {
           bulkStatus = 'ready_to_dispatch';
         } else {
           bulkStatus = 'pending_invoices';

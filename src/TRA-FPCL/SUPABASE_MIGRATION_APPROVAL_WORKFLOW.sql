@@ -107,7 +107,18 @@ LEFT JOIN profiles admin ON o.admin_approved_by = admin.uid
 LEFT JOIN profiles supplier ON o.supplier_uid = supplier.uid;
 
 -- 7. Enable realtime for orders table (if not already enabled)
-ALTER PUBLICATION supabase_realtime ADD TABLE orders;
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1
+    FROM pg_publication_tables
+    WHERE pubname = 'supabase_realtime' AND tablename = 'orders'
+  ) THEN
+    ALTER PUBLICATION supabase_realtime ADD TABLE orders;
+  END IF;
+END$$;
+
+NOTIFY pgrst, 'reload schema';
 
 NOTIFY pgrst, 'reload schema';
 

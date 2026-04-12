@@ -443,6 +443,15 @@ class _OrderApprovalScreenState extends State<OrderApprovalScreen> {
                           color: Color(0xFF6B7280),
                         ),
                       ),
+                      if (order.paymentReference != null &&
+                          order.paymentReference!.isNotEmpty)
+                        TextLocalized(
+                          'Txn ID: ${order.paymentReference}',
+                          style: const TextStyle(
+                            fontSize: 12,
+                            color: Color(0xFF6B7280),
+                          ),
+                        ),
                     ],
                   ),
                 ),
@@ -484,9 +493,9 @@ class _OrderApprovalScreenState extends State<OrderApprovalScreen> {
                 Expanded(
                   flex: 3,
                   child: ElevatedButton.icon(
-                    onPressed: () => _handleApprove(order),
+                    onPressed: () => _showApproveWithSupplierDialog(order),
                     icon: const Icon(Icons.check_circle_outline, size: 18),
-                    label: const TextLocalized('Approve'),
+                    label: const TextLocalized('Approve & Assign Supplier'),
                     style: ElevatedButton.styleFrom(
                       backgroundColor: _green,
                       foregroundColor: Colors.white,
@@ -1276,6 +1285,9 @@ class _OrderApprovalScreenState extends State<OrderApprovalScreen> {
               _detailRow('Date:', _fmtDate(order.createdAt)),
               _detailRow('Total:', '₹${order.totalAmount.toStringAsFixed(0)}'),
               _detailRow('Status:', order.status.toUpperCase()),
+              if (order.paymentReference != null &&
+                  order.paymentReference!.isNotEmpty)
+                _detailRow('Txn ID:', order.paymentReference!),
               const SizedBox(height: 12),
               const TextLocalized(
                 'Items',
@@ -1546,6 +1558,155 @@ class _OrderApprovalScreenState extends State<OrderApprovalScreen> {
     );
   }
 
+  Future<void> _showApproveWithSupplierDialog(OrderSummary order) async {
+    final suppliers = await _service.getSuppliers();
+    if (!mounted) return;
+    final messenger = ScaffoldMessenger.of(context);
+
+    if (suppliers.isEmpty) {
+      messenger.showSnackBar(
+        const SnackBar(
+          content: TextLocalized(
+            'No supplier accounts found. Create supplier profile first.',
+          ),
+          backgroundColor: Colors.red,
+        ),
+      );
+      return;
+    }
+
+    String? selectedUid = order.supplierUid;
+    bool assigning = false;
+
+    await showDialog(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, setDialogState) {
+          return AlertDialog(
+            title: TextLocalized('Approve & Assign Supplier'),
+            content: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                TextLocalized('${order.displayId} • ${order.raeName}'),
+                TextLocalized(order.district),
+                if (order.paymentReference != null &&
+                    order.paymentReference!.isNotEmpty)
+                  TextLocalized('Txn ID: ${order.paymentReference}'),
+                const SizedBox(height: 10),
+                DropdownButtonFormField<String>(
+                  initialValue: suppliers.any((s) => s['uid'] == selectedUid)
+                      ? selectedUid
+                      : null,
+                  decoration: const InputDecoration(
+                    labelText: 'Supplier',
+                    border: OutlineInputBorder(),
+                  ),
+                  items: suppliers
+                      .map(
+                        (s) => DropdownMenuItem<String>(
+                          value: s['uid'],
+                          child: TextLocalized(
+                            '${s['name'] ?? 'Supplier'}${(s['district'] ?? '').toString().isNotEmpty ? ' (${s['district']})' : ''}',
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      )
+                      .toList(),
+                  onChanged: assigning
+                      ? null
+                      : (value) {
+                          setDialogState(() => selectedUid = value);
+                        },
+                ),
+                const SizedBox(height: 8),
+                const TextLocalized(
+                  'Select the supplier to send this order to after admin approval.',
+                  style: TextStyle(fontSize: 12, color: Color(0xFF6B7280)),
+                ),
+              ],
+            ),
+            actions: [
+              TextButton(
+                onPressed: assigning ? null : () => Navigator.pop(ctx),
+                child: const TextLocalized('Cancel'),
+              ),
+              ElevatedButton(
+                onPressed: assigning
+                    ? null
+                    : () async {
+                        if (selectedUid == null || selectedUid!.isEmpty) {
+                          messenger.showSnackBar(
+                            const SnackBar(
+                              content: TextLocalized(
+                                'Please select a supplier.',
+                              ),
+                              backgroundColor: Colors.red,
+                            ),
+                          );
+                          return;
+                        }
+
+                        final selectedSupplier = suppliers.firstWhere(
+                          (s) => s['uid'] == selectedUid,
+                        );
+                        final supplierName =
+                            selectedSupplier['name'] ?? 'Supplier';
+
+                        setDialogState(() => assigning = true);
+                        try {
+                          await _service.approveByAdminWithSupplier(
+                            orderId: order.id,
+                            adminName: _adminName,
+                            supplierUid: selectedUid!,
+                          );
+
+                          if (!mounted || !ctx.mounted) return;
+                          Navigator.pop(ctx);
+                          messenger.showSnackBar(
+                            SnackBar(
+                              content: TextLocalized(
+                                '${order.displayId} approved and assigned to $supplierName',
+                              ),
+                              backgroundColor: _green,
+                            ),
+                          );
+                          _loadAll();
+                        } catch (e) {
+                          if (!mounted || !ctx.mounted) return;
+                          setDialogState(() => assigning = false);
+                          messenger.showSnackBar(
+                            SnackBar(
+                              content: TextLocalized(
+                                'Failed to approve order: $e',
+                              ),
+                              backgroundColor: Colors.red,
+                            ),
+                          );
+                        }
+                      },
+                style: ElevatedButton.styleFrom(
+                  backgroundColor: _blue,
+                  foregroundColor: Colors.white,
+                ),
+                child: assigning
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
+                      )
+                    : const TextLocalized('Approve & Assign'),
+              ),
+            ],
+          );
+        },
+      ),
+    );
+  }
+
   Future<void> _showAssignSupplierDialog(OrderSummary order) async {
     final suppliers = await _service.getSuppliers();
     if (!mounted) return;
@@ -1639,10 +1800,9 @@ class _OrderApprovalScreenState extends State<OrderApprovalScreen> {
 
                         setDialogState(() => assigning = true);
                         try {
-                          await _service.approveBySupplier(
-                            order.id,
-                            selectedUid!,
-                            supplierName,
+                          await _service.assignSupplierToOrder(
+                            orderId: order.id,
+                            supplierUid: selectedUid!,
                           );
 
                           if (!mounted || !ctx.mounted) return;

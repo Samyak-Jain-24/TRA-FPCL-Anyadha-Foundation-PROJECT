@@ -482,6 +482,24 @@ class AdminService {
         p['uid'].toString(): Map<String, dynamic>.from(p),
     };
 
+    final supplierUids = rawOrders
+        .map((o) => o['supplier_uid']?.toString() ?? '')
+        .where((u) => u.isNotEmpty)
+        .toSet()
+        .toList();
+
+    final Map<String, Map<String, dynamic>> supplierProfiles = {};
+    if (supplierUids.isNotEmpty) {
+      final supplierRows = await _supabase
+          .from('profiles')
+          .select('uid, name')
+          .inFilter('uid', supplierUids);
+      for (final p in (supplierRows as List)) {
+        supplierProfiles[p['uid'].toString()] =
+            Map<String, dynamic>.from(p);
+      }
+    }
+
     // Fetch item counts per order
     final orderIds = rawOrders.map((o) => o['id'].toString()).toList();
     final itemRows = await _supabase
@@ -501,6 +519,8 @@ class AdminService {
       final oid = o['id'].toString();
       final raeUid = o['rae_uid']?.toString() ?? '';
       final profile = profiles[raeUid];
+      final supplierUid = o['supplier_uid']?.toString() ?? '';
+      final supplierProfile = supplierProfiles[supplierUid];
 
       return OrderSummary(
         id: oid,
@@ -534,8 +554,10 @@ class AdminService {
             ? DateTime.tryParse(o['admin_approved_at'].toString())
             : null,
         // Supplier Approval fields
-        supplierUid: o['supplier_uid']?.toString(),
-        supplierApprovedBy: o['supplier_approved_by']?.toString(),
+        supplierUid: supplierUid,
+        supplierApprovedBy:
+          o['supplier_approved_by']?.toString() ??
+          supplierProfile?['name']?.toString(),
         supplierApprovedAt: o['supplier_approved_at'] != null
             ? DateTime.tryParse(o['supplier_approved_at'].toString())
             : null,
@@ -920,6 +942,54 @@ class AdminService {
     } catch (e) {
       if (_isOrdersSchemaCacheError(e, missingColumn: 'admin_approved_at') ||
           _isStatusConstraintErrorFor(e, 'admin_approved')) {
+        throw _approvalWorkflowMigrationException();
+      }
+      rethrow;
+    }
+  }
+
+  /// Stage 3: FPCL Admin approves order and assigns supplier
+  Future<void> approveByAdminWithSupplier({
+    required String orderId,
+    required String adminName,
+    required String supplierUid,
+  }) async {
+    try {
+      await _supabase
+          .from('orders')
+          .update({
+            'status': 'admin_approved',
+            'admin_approved_by': adminName,
+            'admin_approved_at': DateTime.now().toIso8601String(),
+            'supplier_uid': supplierUid,
+            'updated_at': DateTime.now().toIso8601String(),
+          })
+          .eq('id', orderId);
+    } catch (e) {
+      if (_isOrdersSchemaCacheError(e, missingColumn: 'admin_approved_at') ||
+          _isOrdersSchemaCacheError(e, missingColumn: 'supplier_uid') ||
+          _isStatusConstraintErrorFor(e, 'admin_approved')) {
+        throw _approvalWorkflowMigrationException();
+      }
+      rethrow;
+    }
+  }
+
+  /// Update supplier assignment without changing status.
+  Future<void> assignSupplierToOrder({
+    required String orderId,
+    required String supplierUid,
+  }) async {
+    try {
+      await _supabase
+          .from('orders')
+          .update({
+            'supplier_uid': supplierUid,
+            'updated_at': DateTime.now().toIso8601String(),
+          })
+          .eq('id', orderId);
+    } catch (e) {
+      if (_isOrdersSchemaCacheError(e, missingColumn: 'supplier_uid')) {
         throw _approvalWorkflowMigrationException();
       }
       rethrow;

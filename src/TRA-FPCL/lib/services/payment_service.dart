@@ -11,6 +11,25 @@ class PaymentService {
 
   final SupabaseClient _supabase = Supabase.instance.client;
 
+  bool _isOrdersSchemaCacheError(Object error, {String? missingColumn}) {
+    final msg = error.toString();
+    final isOrdersSchemaError =
+        msg.contains("in the schema cache") && msg.contains("'orders'");
+    if (!isOrdersSchemaError) return false;
+    if (missingColumn == null) return true;
+    return msg.contains("'$missingColumn'");
+  }
+
+  bool _isStatusConstraintErrorFor(Object error, String status) {
+    final msg = error.toString().toLowerCase();
+    return msg.contains('orders_status_check') &&
+        msg.contains(status.toLowerCase());
+  }
+
+  Exception _approvalWorkflowMigrationException() => Exception(
+    "Orders schema is outdated. Run SUPABASE_MIGRATION_APPROVAL_WORKFLOW.sql in Supabase SQL Editor, then execute: NOTIFY pgrst, 'reload schema';",
+  );
+
   /// Process payment for an order (Stage 2 - after SME approval)
   /// Returns payment reference on success
   Future<String> processPayment({
@@ -36,6 +55,12 @@ class PaymentService {
 
       return paymentReference;
     } catch (e) {
+      if (_isOrdersSchemaCacheError(e, missingColumn: 'payment_completed_at') ||
+          _isOrdersSchemaCacheError(e, missingColumn: 'payment_reference') ||
+          _isOrdersSchemaCacheError(e, missingColumn: 'payment_status') ||
+          _isStatusConstraintErrorFor(e, 'payment_completed')) {
+        throw _approvalWorkflowMigrationException();
+      }
       throw Exception('Payment processing failed: $e');
     }
   }
@@ -140,13 +165,23 @@ class PaymentService {
   ) async {
     final paymentReference = customReference ?? 'PAY-${DateTime.now().millisecondsSinceEpoch}';
 
-    await _supabase.from('orders').update({
-      'status': 'payment_completed',
-      'payment_status': 'completed',
-      'payment_completed_at': DateTime.now().toIso8601String(),
-      'payment_reference': paymentReference,
-      'updated_at': DateTime.now().toIso8601String(),
-    }).eq('id', orderId);
+    try {
+      await _supabase.from('orders').update({
+        'status': 'payment_completed',
+        'payment_status': 'completed',
+        'payment_completed_at': DateTime.now().toIso8601String(),
+        'payment_reference': paymentReference,
+        'updated_at': DateTime.now().toIso8601String(),
+      }).eq('id', orderId);
+    } catch (e) {
+      if (_isOrdersSchemaCacheError(e, missingColumn: 'payment_completed_at') ||
+          _isOrdersSchemaCacheError(e, missingColumn: 'payment_reference') ||
+          _isOrdersSchemaCacheError(e, missingColumn: 'payment_status') ||
+          _isStatusConstraintErrorFor(e, 'payment_completed')) {
+        throw _approvalWorkflowMigrationException();
+      }
+      rethrow;
+    }
   }
 
   /// For testing: Get orders that need payment
