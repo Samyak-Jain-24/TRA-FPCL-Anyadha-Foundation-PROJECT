@@ -17,7 +17,14 @@ import 'package:tra_fpcl_app/widgets/text_localized.dart';
 class ProfileScreen extends StatefulWidget {
   /// Set to false to hide the offline-sync card (e.g. on the web admin portal).
   final bool showSync;
-  const ProfileScreen({super.key, this.showSync = true});
+  final bool requireCompletion;
+  final VoidCallback? onCompleted;
+  const ProfileScreen({
+    super.key,
+    this.showSync = true,
+    this.requireCompletion = false,
+    this.onCompleted,
+  });
 
   @override
   State<ProfileScreen> createState() => _ProfileScreenState();
@@ -76,7 +83,23 @@ class _ProfileScreenState extends State<ProfileScreen> {
   @override
   void initState() {
     super.initState();
+    _editing = widget.requireCompletion;
     _loadProfile();
+  }
+
+  bool _isMandatoryRole(String? role) {
+    return role == 'SME' || role == 'SUPPLIER';
+  }
+
+  bool _isRequiredProfileComplete(Map<String, dynamic>? profile) {
+    final role = profile?['role']?.toString();
+    if (!_isMandatoryRole(role)) return true;
+
+    final district = _districtCtrl.text.trim().isNotEmpty
+        ? _districtCtrl.text.trim()
+        : (profile?['district']?.toString().trim() ?? '');
+
+    return district.isNotEmpty;
   }
 
   @override
@@ -146,8 +169,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
     if (mounted) {
       setState(() {
         _profile = profile;
+        if (widget.requireCompletion && !_isRequiredProfileComplete(profile)) {
+          _editing = true;
+        }
         _loading = false;
       });
+
+      if (widget.requireCompletion && _isRequiredProfileComplete(profile)) {
+        widget.onCompleted?.call();
+      }
     }
   }
 
@@ -183,9 +213,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
             'email': _emailCtrl.text.trim(),
             'district': _districtCtrl.text.trim(),
           };
-          _editing = false;
+          _editing = widget.requireCompletion ? true : false;
           _saving = false;
         });
+
+        if (widget.requireCompletion && _isRequiredProfileComplete(_profile)) {
+          widget.onCompleted?.call();
+        }
+
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
             content: TextLocalized(loc.t('profileUpdated')),
@@ -253,10 +288,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
               padding: const EdgeInsets.fromLTRB(4, 8, 16, 16),
               child: Row(
                 children: [
-                  IconButton(
-                    icon: const Icon(Icons.arrow_back, color: Colors.white),
-                    onPressed: () => Navigator.pop(context),
-                  ),
+                  if (!widget.requireCompletion)
+                    IconButton(
+                      icon: const Icon(Icons.arrow_back, color: Colors.white),
+                      onPressed: () => Navigator.pop(context),
+                    )
+                  else
+                    const SizedBox(width: 48),
                   Expanded(
                     child: TextLocalized(
                       loc.t('myProfile'),
@@ -268,6 +306,19 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     ),
                   ),
                   if (!_loading && _profile != null)
+                    TextButton.icon(
+                      onPressed: (_saving || !_editing) ? null : _saveProfile,
+                      icon: const Icon(
+                        Icons.check,
+                        color: Colors.white,
+                        size: 18,
+                      ),
+                      label: TextLocalized(
+                        _saving ? loc.t('saving') : loc.t('save'),
+                        style: const TextStyle(color: Colors.white),
+                      ),
+                    )
+                  else if (!_loading && _profile != null)
                     TextButton.icon(
                       onPressed: _editing
                           ? (_saving ? null : _saveProfile)
@@ -284,7 +335,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         style: const TextStyle(color: Colors.white),
                       ),
                     ),
-                  if (_editing)
+                  if (_editing && !widget.requireCompletion)
                     TextButton(
                       onPressed: () {
                         // Revert to saved values
@@ -501,6 +552,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   label: loc.t('district'),
                   controller: _districtCtrl,
                   enabled: _editing,
+                  validator: (v) {
+                    if (_isMandatoryRole(role) &&
+                        (v == null || v.trim().isEmpty)) {
+                      return 'District is required';
+                    }
+                    return null;
+                  },
                 ),
               ],
             ),
