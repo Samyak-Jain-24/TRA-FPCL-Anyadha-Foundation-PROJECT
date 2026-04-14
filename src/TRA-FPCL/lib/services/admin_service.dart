@@ -272,19 +272,18 @@ class AdminService {
     String? status,
     int? limit,
   }) async {
-    dynamic query = _supabase
-        .from('orders')
-        .select(selectFields)
-        .order('created_at', ascending: false);
+    // Important: in Supabase Dart, filters (.eq) must be applied BEFORE
+    // ordering (.order) and limiting (.limit) in the method chain.
+    var query = _supabase.from('orders').select(selectFields);
 
-    if (status != null) {
-      query = query.eq('status', status);
-    }
-    if (limit != null) {
-      query = query.limit(limit);
-    }
+    // Apply filter FIRST
+    var filteredQuery = status != null ? query.eq('status', status) : query;
 
-    final rows = await query;
+    // Then apply ordering and limit
+    var orderedQuery = filteredQuery.order('created_at', ascending: false);
+    dynamic finalQuery = limit != null ? orderedQuery.limit(limit) : orderedQuery;
+
+    final rows = await finalQuery;
     return rows as List<dynamic>;
   }
 
@@ -300,19 +299,19 @@ class AdminService {
       );
       return _enrichOrders(rows);
     } catch (e) {
-      if (_isOrdersSchemaCacheError(e)) {
-        debugPrint(
-          '⚠️ AdminService orders schema mismatch. Falling back to compatible select: $e',
-        );
+      debugPrint('⚠️ AdminService order fetch full fields error: $e');
+      debugPrint('⚠️ AdminService falling back to compatible select...');
+      try {
         final rows = await _queryOrders(
           selectFields: _orderSelectFieldsCompat,
           status: status,
           limit: limit,
         );
         return _enrichOrders(rows);
+      } catch (e2) {
+        debugPrint('⚠️ AdminService compatible order fetch error: $e2');
+        return [];
       }
-      debugPrint('⚠️ AdminService order fetch error: $e');
-      return [];
     }
   }
 
@@ -472,15 +471,16 @@ class AdminService {
         .toSet()
         .toList();
 
-    final profileRows = await _supabase
-        .from('profiles')
-        .select('uid, name, district')
-        .inFilter('uid', raeUids);
-
-    final Map<String, Map<String, dynamic>> profiles = {
-      for (final p in (profileRows as List))
-        p['uid'].toString(): Map<String, dynamic>.from(p),
-    };
+    final Map<String, Map<String, dynamic>> profiles = {};
+    if (raeUids.isNotEmpty) {
+      final profileRows = await _supabase
+          .from('profiles')
+          .select('uid, name, district')
+          .inFilter('uid', raeUids);
+      for (final p in (profileRows as List)) {
+        profiles[p['uid'].toString()] = Map<String, dynamic>.from(p);
+      }
+    }
 
     final supplierUids = rawOrders
         .map((o) => o['supplier_uid']?.toString() ?? '')
@@ -502,15 +502,16 @@ class AdminService {
 
     // Fetch item counts per order
     final orderIds = rawOrders.map((o) => o['id'].toString()).toList();
-    final itemRows = await _supabase
-        .from('order_items')
-        .select('order_id')
-        .inFilter('order_id', orderIds);
-
     final Map<String, int> itemCounts = {};
-    for (final item in (itemRows as List)) {
-      final oid = item['order_id'].toString();
-      itemCounts[oid] = (itemCounts[oid] ?? 0) + 1;
+    if (orderIds.isNotEmpty) {
+      final itemRows = await _supabase
+          .from('order_items')
+          .select('order_id')
+          .inFilter('order_id', orderIds);
+      for (final item in (itemRows as List)) {
+        final oid = item['order_id'].toString();
+        itemCounts[oid] = (itemCounts[oid] ?? 0) + 1;
+      }
     }
 
     int idx = 0;
