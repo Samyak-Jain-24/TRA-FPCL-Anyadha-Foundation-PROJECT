@@ -203,7 +203,10 @@ class _AdminDashboardState extends State<AdminDashboard> {
                   label,
                   maxLines: 1,
                   overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(fontSize: 11, color: Color(0xFF6B7280)),
+                  style: const TextStyle(
+                    fontSize: 11,
+                    color: Color(0xFF6B7280),
+                  ),
                 ),
               ],
             ),
@@ -352,17 +355,17 @@ class _AdminDashboardState extends State<AdminDashboard> {
           border: Border.all(color: const Color(0xFFE5E7EB)),
           borderRadius: BorderRadius.circular(8),
         ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
           children: [
             Icon(icon, size: 18, color: const Color(0xFF374151)),
-            const SizedBox(width: 8),
-            Flexible(
-              child: TextLocalized(
-                label,
-                style: const TextStyle(fontSize: 13, color: Color(0xFF374151)),
-                overflow: TextOverflow.ellipsis,
-              ),
+            const SizedBox(height: 6),
+            TextLocalized(
+              label,
+              textAlign: TextAlign.center,
+              maxLines: 2,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(fontSize: 13, color: Color(0xFF374151)),
             ),
           ],
         ),
@@ -377,36 +380,51 @@ class _AdminDashboardState extends State<AdminDashboard> {
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Row(
+          crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const TextLocalized(
-              'Pending Approvals',
-              style: TextStyle(
-                fontSize: 16,
-                fontWeight: FontWeight.bold,
-                color: Color(0xFF111827),
+            const Expanded(
+              child: TextLocalized(
+                'Pending Approvals',
+                maxLines: 2,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontSize: 16,
+                  fontWeight: FontWeight.bold,
+                  color: Color(0xFF111827),
+                ),
               ),
             ),
-            const Spacer(),
-            GestureDetector(
-              onTap: () => Navigator.push(
-                context,
-                MaterialPageRoute(builder: (_) => const OrderApprovalScreen()),
-              ),
-              child: Container(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 14,
-                  vertical: 6,
-                ),
-                decoration: BoxDecoration(
-                  color: const Color(0xFF111827),
-                  borderRadius: BorderRadius.circular(8),
-                ),
-                child: const TextLocalized(
-                  'View All',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
+            const SizedBox(width: 8),
+            Flexible(
+              child: FittedBox(
+                fit: BoxFit.scaleDown,
+                alignment: Alignment.centerRight,
+                child: GestureDetector(
+                  onTap: () => Navigator.push(
+                    context,
+                    MaterialPageRoute(
+                      builder: (_) => const OrderApprovalScreen(),
+                    ),
+                  ),
+                  child: Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 14,
+                      vertical: 6,
+                    ),
+                    decoration: BoxDecoration(
+                      color: const Color(0xFF111827),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: const TextLocalized(
+                      'View All',
+                      maxLines: 1,
+                      overflow: TextOverflow.ellipsis,
+                      style: TextStyle(
+                        color: Colors.white,
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
                   ),
                 ),
               ),
@@ -534,13 +552,8 @@ class _AdminDashboardState extends State<AdminDashboard> {
                 children: [
                   Expanded(
                     flex: 3,
-                    child: ElevatedButton.icon(
+                    child: ElevatedButton(
                       onPressed: () => _handleApproveDashboard(order),
-                      icon: const Icon(Icons.check_circle_outline, size: 16),
-                      label: const TextLocalized(
-                        'Approve',
-                        style: TextStyle(fontSize: 13),
-                      ),
                       style: ElevatedButton.styleFrom(
                         backgroundColor: _green,
                         foregroundColor: Colors.white,
@@ -549,24 +562,51 @@ class _AdminDashboardState extends State<AdminDashboard> {
                           borderRadius: BorderRadius.circular(8),
                         ),
                       ),
+                      child: const FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(Icons.check_circle_outline, size: 16),
+                            SizedBox(width: 6),
+                            TextLocalized(
+                              'Approve',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(fontSize: 13),
+                            ),
+                          ],
+                        ),
+                      ),
                     ),
                   ),
                   const SizedBox(width: 8),
                   Expanded(
                     flex: 2,
-                    child: OutlinedButton.icon(
+                    child: OutlinedButton(
                       onPressed: () => _handleRejectDashboard(order),
-                      icon: const Icon(Icons.cancel_outlined, size: 16),
-                      label: const TextLocalized(
-                        'Reject',
-                        style: TextStyle(fontSize: 13),
-                      ),
                       style: OutlinedButton.styleFrom(
                         foregroundColor: const Color(0xFF374151),
                         padding: const EdgeInsets.symmetric(vertical: 10),
                         side: const BorderSide(color: Color(0xFFD1D5DB)),
                         shape: RoundedRectangleBorder(
                           borderRadius: BorderRadius.circular(8),
+                        ),
+                      ),
+                      child: const FittedBox(
+                        fit: BoxFit.scaleDown,
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(Icons.cancel_outlined, size: 16),
+                            SizedBox(width: 6),
+                            TextLocalized(
+                              'Reject',
+                              maxLines: 1,
+                              overflow: TextOverflow.ellipsis,
+                              style: TextStyle(fontSize: 13),
+                            ),
+                          ],
                         ),
                       ),
                     ),
@@ -699,15 +739,23 @@ class _AdminDashboardState extends State<AdminDashboard> {
           Expanded(
             child: TextLocalized(
               stat.district,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
               style: const TextStyle(fontSize: 14, color: Color(0xFF374151)),
             ),
           ),
-          TextLocalized(
-            '${stat.orderCount} orders',
-            style: const TextStyle(
-              fontSize: 14,
-              fontWeight: FontWeight.bold,
-              color: Color(0xFF111827),
+          const SizedBox(width: 8),
+          Flexible(
+            child: TextLocalized(
+              '${stat.orderCount} orders',
+              textAlign: TextAlign.end,
+              maxLines: 1,
+              overflow: TextOverflow.ellipsis,
+              style: const TextStyle(
+                fontSize: 14,
+                fontWeight: FontWeight.bold,
+                color: Color(0xFF111827),
+              ),
             ),
           ),
         ],
@@ -757,7 +805,10 @@ class _AdminDashboardState extends State<AdminDashboard> {
                 shrinkWrap: true,
                 children: [
                   ListTile(
-                    leading: const Icon(Icons.check_circle_outline, color: _green),
+                    leading: const Icon(
+                      Icons.check_circle_outline,
+                      color: _green,
+                    ),
                     title: const TextLocalized('Approve Orders'),
                     onTap: () {
                       Navigator.pop(context);
@@ -789,7 +840,9 @@ class _AdminDashboardState extends State<AdminDashboard> {
                       Navigator.pop(context);
                       Navigator.push(
                         context,
-                        MaterialPageRoute(builder: (_) => const ReportsScreen()),
+                        MaterialPageRoute(
+                          builder: (_) => const ReportsScreen(),
+                        ),
                       );
                     },
                   ),
@@ -899,6 +952,7 @@ class _AdminDashboardState extends State<AdminDashboard> {
                   children: [
                     DropdownButtonFormField<String>(
                       initialValue: selectedRole,
+                      isExpanded: true,
                       decoration: const InputDecoration(
                         labelText: 'Role',
                         border: OutlineInputBorder(),
