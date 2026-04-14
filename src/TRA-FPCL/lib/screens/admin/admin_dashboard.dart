@@ -942,196 +942,21 @@ class _AdminDashboardState extends State<AdminDashboard> {
   }
 
   Future<void> _showOnboardUserDialog(BuildContext context) async {
-    final formKey = GlobalKey<FormState>();
-    final nameCtrl = TextEditingController();
-    final phoneCtrl = TextEditingController();
-    final districtCtrl = TextEditingController();
-    final emailCtrl = TextEditingController();
-    String selectedRole = 'SME';
-    bool submitting = false;
-
-    final roleLabels = {
-      'SME': 'SME / District Advisor',
-      'SUPPLIER': 'Input Supplier',
-      'DELIVERY_PARTNER': 'Delivery Partner',
-    };
-
-    await showDialog(
+    final result = await showDialog<String>(
       context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setDialogState) {
-          return AlertDialog(
-            title: const TextLocalized('Onboard Team Member'),
-            content: Form(
-              key: formKey,
-              child: SingleChildScrollView(
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    DropdownButtonFormField<String>(
-                      initialValue: selectedRole,
-                      isExpanded: true,
-                      decoration: const InputDecoration(
-                        labelText: 'Role',
-                        border: OutlineInputBorder(),
-                      ),
-                      items: roleLabels.entries
-                          .map(
-                            (entry) => DropdownMenuItem<String>(
-                              value: entry.key,
-                              child: TextLocalized(entry.value),
-                            ),
-                          )
-                          .toList(),
-                      onChanged: submitting
-                          ? null
-                          : (value) {
-                              if (value == null) return;
-                              setDialogState(() => selectedRole = value);
-                            },
-                    ),
-                    const SizedBox(height: 12),
-                    TextFormField(
-                      controller: nameCtrl,
-                      decoration: const InputDecoration(
-                        labelText: 'Full Name *',
-                        border: OutlineInputBorder(),
-                      ),
-                      validator: (value) {
-                        if (value == null || value.trim().isEmpty) {
-                          return 'Name is required';
-                        }
-                        return null;
-                      },
-                    ),
-                    const SizedBox(height: 12),
-                    TextFormField(
-                      controller: phoneCtrl,
-                      keyboardType: TextInputType.phone,
-                      decoration: const InputDecoration(
-                        labelText: 'Phone Number *',
-                        border: OutlineInputBorder(),
-                      ),
-                      validator: (value) {
-                        if (value == null || value.trim().isEmpty) {
-                          return 'Phone number is required';
-                        }
-                        if (value.trim().length < 10) {
-                          return 'Enter a valid phone number';
-                        }
-                        return null;
-                      },
-                    ),
-                    const SizedBox(height: 12),
-                    TextFormField(
-                      controller: districtCtrl,
-                      decoration: const InputDecoration(
-                        labelText: 'District *',
-                        border: OutlineInputBorder(),
-                      ),
-                      validator: (value) {
-                        if (value == null || value.trim().isEmpty) {
-                          return 'District is required';
-                        }
-                        return null;
-                      },
-                    ),
-                    const SizedBox(height: 12),
-                    TextFormField(
-                      controller: emailCtrl,
-                      keyboardType: TextInputType.emailAddress,
-                      decoration: const InputDecoration(
-                        labelText: 'Email (Optional)',
-                        border: OutlineInputBorder(),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-            actions: [
-              TextButton(
-                onPressed: submitting ? null : () => Navigator.pop(ctx),
-                child: const TextLocalized('Cancel'),
-              ),
-              ElevatedButton(
-                onPressed: submitting
-                    ? null
-                    : () async {
-                        if (!formKey.currentState!.validate()) return;
-                        if (_uid.isEmpty) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: TextLocalized(
-                                'Admin session missing. Sign in again.',
-                              ),
-                              backgroundColor: Colors.red,
-                            ),
-                          );
-                          return;
-                        }
-
-                        setDialogState(() => submitting = true);
-                        try {
-                          await _service.onboardRoleUser(
-                            adminUid: _uid,
-                            role: selectedRole,
-                            name: nameCtrl.text.trim(),
-                            phone: phoneCtrl.text.trim(),
-                            district: districtCtrl.text.trim(),
-                            email: emailCtrl.text.trim().isEmpty
-                                ? null
-                                : emailCtrl.text.trim(),
-                          );
-
-                          if (!mounted || !ctx.mounted) return;
-                          Navigator.pop(ctx);
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: TextLocalized(
-                                '${roleLabels[selectedRole]} onboarded successfully',
-                              ),
-                              backgroundColor: _green,
-                            ),
-                          );
-                        } catch (e) {
-                          if (!mounted || !ctx.mounted) return;
-                          setDialogState(() => submitting = false);
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: TextLocalized(
-                                'Failed to onboard user: $e',
-                              ),
-                              backgroundColor: Colors.red,
-                            ),
-                          );
-                        }
-                      },
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: _blue,
-                  foregroundColor: Colors.white,
-                ),
-                child: submitting
-                    ? const SizedBox(
-                        width: 16,
-                        height: 16,
-                        child: CircularProgressIndicator(
-                          strokeWidth: 2,
-                          color: Colors.white,
-                        ),
-                      )
-                    : const TextLocalized('Onboard'),
-              ),
-            ],
-          );
-        },
+      builder: (_) => _OnboardUserDialog(
+        service: _service,
+        adminUid: _uid,
       ),
     );
 
-    nameCtrl.dispose();
-    phoneCtrl.dispose();
-    districtCtrl.dispose();
-    emailCtrl.dispose();
+    if (!mounted || result == null) return;
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(result),
+        backgroundColor: _green,
+      ),
+    );
   }
 
   // --- Helpers ------------------------------------------------------------
@@ -1151,5 +976,209 @@ class _AdminDashboardState extends State<AdminDashboard> {
     if (textScale >= 1.3) return 2.0;
     if (textScale >= 1.15) return 2.2;
     return 2.45;
+  }
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
+// Onboard User Dialog — extracted StatefulWidget to avoid InheritedWidget
+// dependency-lifecycle issues that occur inside StatefulBuilder dialogs.
+// ─────────────────────────────────────────────────────────────────────────────
+
+class _OnboardUserDialog extends StatefulWidget {
+  const _OnboardUserDialog({
+    required this.service,
+    required this.adminUid,
+  });
+
+  final AdminService service;
+  final String adminUid;
+
+  @override
+  State<_OnboardUserDialog> createState() => _OnboardUserDialogState();
+}
+
+class _OnboardUserDialogState extends State<_OnboardUserDialog> {
+  static const _blue = Color(0xFF2563EB);
+
+  final _formKey = GlobalKey<FormState>();
+  final _nameCtrl = TextEditingController();
+  final _phoneCtrl = TextEditingController();
+  final _districtCtrl = TextEditingController();
+  final _emailCtrl = TextEditingController();
+
+  String _selectedRole = 'SME';
+  bool _submitting = false;
+
+  static const _roleLabels = {
+    'SME': 'SME / District Advisor',
+    'SUPPLIER': 'Input Supplier',
+    'DELIVERY_PARTNER': 'Delivery Partner',
+  };
+
+  @override
+  void dispose() {
+    _nameCtrl.dispose();
+    _phoneCtrl.dispose();
+    _districtCtrl.dispose();
+    _emailCtrl.dispose();
+    super.dispose();
+  }
+
+  Future<void> _submit() async {
+    if (!_formKey.currentState!.validate()) return;
+    if (widget.adminUid.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Admin session missing. Sign in again.'),
+          backgroundColor: Colors.red,
+        ),
+      );
+      return;
+    }
+
+    setState(() => _submitting = true);
+    try {
+      await widget.service.onboardRoleUser(
+        adminUid: widget.adminUid,
+        role: _selectedRole,
+        name: _nameCtrl.text.trim(),
+        phone: _phoneCtrl.text.trim(),
+        district: _districtCtrl.text.trim(),
+        email: _emailCtrl.text.trim().isEmpty ? null : _emailCtrl.text.trim(),
+      );
+
+      if (!mounted) return;
+      final successMessage =
+          '${_roleLabels[_selectedRole]} onboarded successfully';
+      Navigator.of(context, rootNavigator: true).pop(successMessage);
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _submitting = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text('Failed to onboard user: $e'),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const TextLocalized('Onboard Team Member'),
+      content: Form(
+        key: _formKey,
+        child: SingleChildScrollView(
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              DropdownButtonFormField<String>(
+                value: _selectedRole,
+                isExpanded: true,
+                decoration: const InputDecoration(
+                  labelText: 'Role',
+                  border: OutlineInputBorder(),
+                ),
+                items: _roleLabels.entries
+                    .map(
+                      (entry) => DropdownMenuItem<String>(
+                        value: entry.key,
+                        child: Text(entry.value),
+                      ),
+                    )
+                    .toList(),
+                onChanged: _submitting
+                    ? null
+                    : (value) {
+                        if (value == null) return;
+                        setState(() => _selectedRole = value);
+                      },
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _nameCtrl,
+                decoration: const InputDecoration(
+                  labelText: 'Full Name *',
+                  border: OutlineInputBorder(),
+                ),
+                validator: (value) {
+                  if (value == null || value.trim().isEmpty) {
+                    return 'Name is required';
+                  }
+                  return null;
+                },
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _phoneCtrl,
+                keyboardType: TextInputType.phone,
+                decoration: const InputDecoration(
+                  labelText: 'Phone Number *',
+                  border: OutlineInputBorder(),
+                ),
+                validator: (value) {
+                  if (value == null || value.trim().isEmpty) {
+                    return 'Phone number is required';
+                  }
+                  if (value.trim().length < 10) {
+                    return 'Enter a valid phone number';
+                  }
+                  return null;
+                },
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _districtCtrl,
+                decoration: const InputDecoration(
+                  labelText: 'District *',
+                  border: OutlineInputBorder(),
+                ),
+                validator: (value) {
+                  if (value == null || value.trim().isEmpty) {
+                    return 'District is required';
+                  }
+                  return null;
+                },
+              ),
+              const SizedBox(height: 12),
+              TextFormField(
+                controller: _emailCtrl,
+                keyboardType: TextInputType.emailAddress,
+                decoration: const InputDecoration(
+                  labelText: 'Email (Optional)',
+                  border: OutlineInputBorder(),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: _submitting
+              ? null
+              : () => Navigator.of(context, rootNavigator: true).pop(),
+          child: const Text('Cancel'),
+        ),
+        ElevatedButton(
+          onPressed: _submitting ? null : _submit,
+          style: ElevatedButton.styleFrom(
+            backgroundColor: _blue,
+            foregroundColor: Colors.white,
+          ),
+          child: _submitting
+              ? const SizedBox(
+                  width: 16,
+                  height: 16,
+                  child: CircularProgressIndicator(
+                    strokeWidth: 2,
+                    color: Colors.white,
+                  ),
+                )
+              : const Text('Onboard'),
+        ),
+      ],
+    );
   }
 }
