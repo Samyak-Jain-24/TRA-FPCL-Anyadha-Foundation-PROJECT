@@ -1020,12 +1020,18 @@ StreamBuilder<List<Map<String, dynamic>>>(
 )
 ```
 
+<<<<<<< Updated upstream
 #### **Monthly Breakdown (Partially Live)**
 ```dart
 // Monthly breakdown currently uses hardcoded demo data for display.
 // The summary cards (total earnings, order count, avg commission) DO calculate
 // from live Supabase orders. The monthly trend table uses static fallback.
 // TODO (BUG-010): Replace static _monthlyData with a real grouped query.
+=======
+#### **Monthly Breakdown (Sample Data)**
+```dart
+// Currently uses hardcoded monthly data for demo
+>>>>>>> Stashed changes
 static const _monthlyData = [
   {
     'month': 'June 2024',
@@ -1273,12 +1279,20 @@ A: Role checking on login. Production would need stronger authentication, sessio
 
 ### **Files Involved:**
 ```
+<<<<<<< Updated upstream
 lib/services/notification_service.dart       ← Receive notifications, token registration
 lib/services/fcm_sender_service.dart        ← Send notifications via Cloud Functions
 lib/main.dart                               ← FCM initialization (background handler + NotificationService)
 functions/src/index.ts                      ← Cloud Functions (written, NOT deployed)
 android/app/src/main/AndroidManifest.xml    ← Android config
 SUPABASE_MIGRATION_FCM.sql                  ← Adds fcm_token column to profiles
+=======
+lib/services/notification_service.dart       ← Receive notifications
+lib/services/fcm_sender_service.dart        ← Send notifications
+lib/main.dart                               ← FCM initialization
+functions/src/index.ts                      ← Cloud Functions
+android/app/src/main/AndroidManifest.xml    ← Android config
+>>>>>>> Stashed changes
 ```
 
 ### **Architecture:**
@@ -1442,6 +1456,7 @@ CREATE INDEX idx_profiles_fcm_token ON profiles(fcm_token);
 
 ### **Current Status:**
 ```
+<<<<<<< Updated upstream
 ✅ Flutter code complete (main.dart initializes FCM, tokens saved to Supabase)
 ✅ Cloud Functions written, compiled, ESLint passing (functions/src/index.ts)
 ✅ Android permissions configured (AndroidManifest.xml)
@@ -1460,6 +1475,19 @@ CREATE INDEX idx_profiles_fcm_token ON profiles(fcm_token);
 
 **What "wiring" means:** The service methods exist and are correct. They just need to be *called* at the right point in each screen. See `FCM_CHECKLIST.md` Steps 7-11 for the exact code to add in each file (each is 3-5 lines of Dart).
 
+=======
+✅ Flutter code complete
+✅ Cloud Functions written and validated
+✅ Android permissions configured
+✅ Database migration file ready
+✅ ESLint passing
+✅ TypeScript compiling
+
+⏳ Awaiting Firebase Blaze plan upgrade (requires credit card)
+⏳ Deployment pending (1-2 days)
+```
+
+>>>>>>> Stashed changes
 ### **Key Concepts:**
 
 **1. HTTP v1 API (Modern):**
@@ -1488,7 +1516,11 @@ CREATE INDEX idx_profiles_fcm_token ON profiles(fcm_token);
 ### **Potential Evaluator Questions:**
 
 **Q: Why not deployed yet?**
+<<<<<<< Updated upstream
 A: Two remaining steps: (1) Cloud Functions need to be deployed via `firebase deploy --only functions`. (2) Five places in the Flutter app (chat_screen, request_advisory_screen, sme_dashboard, order_approval_screen, auth_service) need 3-5 lines of Dart each to call the existing FCMSenderService methods. The code and Cloud Functions are correct — these are integration/wiring tasks, not design work.
+=======
+A: Firebase Cloud Functions require Blaze (pay-as-you-go) plan. Upgrade scheduled in 1-2 days.
+>>>>>>> Stashed changes
 
 **Q: Can't you send notifications directly from Flutter?**
 A: No. FCM HTTP v1 API requires service account credentials (private key). Must use backend for security.

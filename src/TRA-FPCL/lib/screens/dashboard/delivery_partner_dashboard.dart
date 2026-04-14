@@ -18,7 +18,18 @@ import 'package:tra_fpcl_app/widgets/language_picker_sheet.dart';
 ///   - Pending Deliveries list with OTP confirmation dialog
 ///   - Completed Deliveries history
 class DeliveryPartnerDashboard extends StatefulWidget {
-  const DeliveryPartnerDashboard({super.key});
+  final DeliveryService? deliveryService;
+  final LocationService? locationService;
+  final String? partnerUid;
+  final Map<String, dynamic>? initialProfileData;
+
+  const DeliveryPartnerDashboard({
+    super.key,
+    this.deliveryService,
+    this.locationService,
+    this.partnerUid,
+    this.initialProfileData,
+  });
 
   @override
   State<DeliveryPartnerDashboard> createState() =>
@@ -32,10 +43,9 @@ class _DeliveryPartnerDashboardState extends State<DeliveryPartnerDashboard>
   static const _amberLight = Color(0xFFF57C00);
   static const _greenConfirmed = Color(0xFF16A34A);
 
-  final _service = DeliveryService();
-  final _locationService = LocationService();
-  final _supabase = Supabase.instance.client;
-  final _fbUser = firebase_auth.FirebaseAuth.instance.currentUser;
+  late final DeliveryService _service;
+  late final LocationService _locationService;
+  late final String _partnerUid;
 
   String _partnerName = 'Delivery Partner';
   bool _isLoading = true;
@@ -48,18 +58,34 @@ class _DeliveryPartnerDashboardState extends State<DeliveryPartnerDashboard>
   @override
   void initState() {
     super.initState();
-    _loadProfile();
+    _service = widget.deliveryService ?? DeliveryService();
+    _locationService = widget.locationService ?? LocationService();
+
+    if (widget.initialProfileData != null) {
+      _partnerName = widget.initialProfileData!['name'] ?? 'Delivery Partner';
+    }
+
+    String fallbackUid = '';
+    if (widget.partnerUid == null) {
+      try {
+        fallbackUid = firebase_auth.FirebaseAuth.instance.currentUser?.uid ?? '';
+      } catch (_) {}
+    }
+    _partnerUid = widget.partnerUid ?? fallbackUid;
+
+    if (widget.initialProfileData == null && _partnerUid.isNotEmpty) {
+      _loadProfile();
+    }
     _loadData();
   }
 
   Future<void> _loadProfile() async {
-    final uid = _fbUser?.uid;
-    if (uid == null) return;
     try {
+      final _supabase = Supabase.instance.client;
       final row = await _supabase
           .from('profiles')
           .select('name')
-          .eq('uid', uid)
+          .eq('uid', _partnerUid)
           .maybeSingle();
       if (row != null && mounted) {
         setState(() => _partnerName = row['name']?.toString() ?? 'Delivery Partner');
@@ -542,7 +568,7 @@ class _DeliveryPartnerDashboardState extends State<DeliveryPartnerDashboard>
 
   Future<void> _handleStartTrip(Map<String, dynamic> order) async {
     final orderId = order['id']?.toString() ?? '';
-    final partnerId = _fbUser?.uid ?? '';
+    final partnerId = _partnerUid;
 
     if (orderId.isEmpty || partnerId.isEmpty) {
       if (mounted) {

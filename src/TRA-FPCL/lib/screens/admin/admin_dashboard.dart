@@ -22,20 +22,38 @@ import 'package:tra_fpcl_app/widgets/language_picker_sheet.dart';
 ///   – District Performance table
 ///   – Green FAB (menu)
 class AdminDashboard extends StatefulWidget {
-  const AdminDashboard({super.key});
+  final AdminService? adminService;
+  final String? adminUid;
+
+  const AdminDashboard({
+    super.key,
+    this.adminService,
+    this.adminUid,
+  });
 
   @override
   State<AdminDashboard> createState() => _AdminDashboardState();
 }
 
 class _AdminDashboardState extends State<AdminDashboard> {
+  late final AdminService _service;
+  late final String _uid;
+
   static const _blue = Color(0xFF2563EB);
   static const _green = Color(0xFF16A34A);
 
-  final _service = AdminService();
-  final _firebaseUser = firebase_auth.FirebaseAuth.instance.currentUser;
-
-  String get _uid => _firebaseUser?.uid ?? '';
+  @override
+  void initState() {
+    super.initState();
+    _service = widget.adminService ?? AdminService();
+    String fallbackUid = '';
+    if (widget.adminUid == null) {
+      try {
+        fallbackUid = firebase_auth.FirebaseAuth.instance.currentUser?.uid ?? '';
+      } catch (_) {}
+    }
+    _uid = widget.adminUid ?? fallbackUid;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -625,8 +643,8 @@ class _AdminDashboardState extends State<AdminDashboard> {
   void _handleApproveDashboard(OrderSummary order) async {
     try {
       final adminName =
-          _firebaseUser?.displayName ??
-          _firebaseUser?.phoneNumber ??
+          firebase_auth.FirebaseAuth.instance.currentUser?.displayName ??
+          firebase_auth.FirebaseAuth.instance.currentUser?.phoneNumber ??
           'Admin User';
       await _service.approveOrder(order.id, adminName);
       if (mounted) {

@@ -18,7 +18,24 @@ import 'package:tra_fpcl_app/widgets/text_localized.dart';
 import 'package:tra_fpcl_app/widgets/language_picker_sheet.dart';
 
 class RAEDashboard extends StatefulWidget {
-  const RAEDashboard({super.key});
+  final Stream<List<Map<String, dynamic>>>? ordersStream;
+  final Stream<List<Map<String, dynamic>>>? conversationsStream;
+  final Stream<List<Map<String, dynamic>>>? notificationsStream;
+  final FarmerService? farmerService;
+  final AdvisoryService? advisoryService;
+  final String? raeUid;
+  final Map<String, dynamic>? initialProfileData;
+
+  const RAEDashboard({
+    super.key,
+    this.ordersStream,
+    this.conversationsStream,
+    this.notificationsStream,
+    this.farmerService,
+    this.advisoryService,
+    this.raeUid,
+    this.initialProfileData,
+  });
 
   @override
   State<RAEDashboard> createState() => _RAEDashboardState();
@@ -37,8 +54,12 @@ class _RAEDashboardState extends State<RAEDashboard> {
     'shipped',
   };
 
-  final _supabase = Supabase.instance.client;
-  final _fbUser = firebase_auth.FirebaseAuth.instance.currentUser;
+  late final Stream<List<Map<String, dynamic>>> _ordersStream;
+  late final Stream<List<Map<String, dynamic>>> _conversationsStream;
+  late final Stream<List<Map<String, dynamic>>> _notificationsStream;
+  late final FarmerService _farmerService;
+  late final AdvisoryService _advisoryService;
+  late final String _raeUid;
 
   String _raeName = 'RAE User';
   bool _fabOpen = false;
@@ -46,17 +67,51 @@ class _RAEDashboardState extends State<RAEDashboard> {
   @override
   void initState() {
     super.initState();
-    _loadProfile();
+    _farmerService = widget.farmerService ?? FarmerService();
+    _advisoryService = widget.advisoryService ?? AdvisoryService();
+
+    if (widget.ordersStream != null) {
+      _ordersStream = widget.ordersStream!;
+    } else {
+      _ordersStream = Supabase.instance.client.from('orders').stream(primaryKey: ['id']);
+    }
+
+    if (widget.conversationsStream != null) {
+      _conversationsStream = widget.conversationsStream!;
+    } else {
+      _conversationsStream = Supabase.instance.client.from('conversations').stream(primaryKey: ['id']);
+    }
+
+    if (widget.notificationsStream != null) {
+      _notificationsStream = widget.notificationsStream!;
+    } else {
+      _notificationsStream = Supabase.instance.client.from('notifications').stream(primaryKey: ['id']);
+    }
+
+    if (widget.initialProfileData != null) {
+      _raeName = widget.initialProfileData!['name'] ?? 'RAE User';
+    }
+
+    String fallbackUid = '';
+    if (widget.raeUid == null) {
+      try {
+        fallbackUid = firebase_auth.FirebaseAuth.instance.currentUser?.uid ?? '';
+      } catch (_) {}
+    }
+    _raeUid = widget.raeUid ?? fallbackUid;
+
+    if (widget.initialProfileData == null && _raeUid.isNotEmpty) {
+      _loadProfile();
+    }
   }
 
   Future<void> _loadProfile() async {
-    final uid = _fbUser?.uid;
-    if (uid == null) return;
     try {
+      final _supabase = Supabase.instance.client;
       final row = await _supabase
           .from('profiles')
           .select('name')
-          .eq('uid', uid)
+          .eq('uid', _raeUid)
           .maybeSingle();
       if (row != null && mounted) {
         setState(() => _raeName = row['name']?.toString() ?? 'RAE User');
@@ -116,7 +171,7 @@ class _RAEDashboardState extends State<RAEDashboard> {
   // -- Header --------------------------------------------------------------
 
   Widget _buildHeader() {
-    final uid = _fbUser?.uid ?? '';
+    final uid = _raeUid;
     return Container(
       color: _green,
       child: Column(
@@ -202,7 +257,7 @@ class _RAEDashboardState extends State<RAEDashboard> {
           ),
           const SizedBox(height: 16),
           StreamBuilder<List<Map<String, dynamic>>>(
-            stream: _supabase.from('orders').stream(primaryKey: ['id']),
+            stream: _ordersStream,
             builder: (context, snapshot) {
               final all = snapshot.data ?? [];
               final mine = all.where((o) => o['rae_uid'] == uid).toList();
@@ -269,9 +324,9 @@ class _RAEDashboardState extends State<RAEDashboard> {
   // -- Action grid --------------------------------------------------------
 
   Widget _buildActionsGrid(BuildContext context) {
-    final uid = _fbUser?.uid ?? '';
+    final uid = _raeUid;
     return StreamBuilder<List<Map<String, dynamic>>>(
-      stream: _supabase.from('orders').stream(primaryKey: ['id']),
+      stream: _ordersStream,
       builder: (context, snapshot) {
         final all = snapshot.data ?? [];
         final mine = all.where((o) => o['rae_uid'] == uid).toList();
@@ -446,10 +501,10 @@ class _RAEDashboardState extends State<RAEDashboard> {
   // -- My Farmers section ------------------------------------------------
 
   Widget _buildMyFarmersSection() {
-    final uid = _fbUser?.uid ?? '';
+    final uid = _raeUid;
     debugPrint('🏠 RAE Dashboard: Building My Farmers section for UID: $uid');
     return StreamBuilder<List<Farmer>>(
-      stream: FarmerService().farmersStream(uid),
+      stream: _farmerService.farmersStream(uid),
       builder: (context, snapshot) {
         // Show loading state
         if (snapshot.connectionState == ConnectionState.waiting &&
@@ -664,10 +719,10 @@ class _RAEDashboardState extends State<RAEDashboard> {
   // -- My Advisory Conversations -----------------------------------------
 
   Widget _buildMyConversationsSection() {
-    final uid = _fbUser?.uid ?? '';
+    final uid = _raeUid;
 
     return StreamBuilder<List<Map<String, dynamic>>>(
-      stream: _supabase.from('conversations').stream(primaryKey: ['id']).map((
+      stream: _conversationsStream.map((
         rows,
       ) {
         // Filter conversations for this RAE
@@ -901,9 +956,9 @@ class _RAEDashboardState extends State<RAEDashboard> {
   // -- Dispatched Orders OTP Section ----------------------------------------
 
   Widget _buildDispatchedOtpSection() {
-    final uid = _fbUser?.uid ?? '';
+    final uid = _raeUid;
     return StreamBuilder<List<Map<String, dynamic>>>(
-      stream: _supabase.from('orders').stream(primaryKey: ['id']),
+      stream: _ordersStream,
       builder: (context, snapshot) {
         final all = snapshot.data ?? [];
         // Only show dispatched orders for this RAE that still have a delivery_otp
@@ -1065,7 +1120,7 @@ class _RAEDashboardState extends State<RAEDashboard> {
   // -- Recent Alerts -----------------------------------------------------
 
   Widget _buildRecentAlerts() {
-    final uid = _fbUser?.uid ?? '';
+    final uid = _raeUid;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -1097,7 +1152,7 @@ class _RAEDashboardState extends State<RAEDashboard> {
         ),
         const SizedBox(height: 10),
         StreamBuilder<List<Map<String, dynamic>>>(
-          stream: _supabase.from('notifications').stream(primaryKey: ['id']),
+          stream: _notificationsStream,
           builder: (context, snapshot) {
             final all = snapshot.data ?? [];
             final mine = all.where((n) => n['user_uid'] == uid).toList()
@@ -1172,19 +1227,23 @@ class _RAEDashboardState extends State<RAEDashboard> {
   // -- District Advisories ---------------------------------------------
 
   Widget _buildDistrictAdvisoriesSection() {
-    final uid = _fbUser?.uid ?? '';
+    final uid = _raeUid;
+    final fallbackDistrict = widget.initialProfileData?['district'];
+
     return FutureBuilder<Map<String, dynamic>?>(
-      future: _supabase
-          .from('profiles')
-          .select('district')
-          .eq('uid', uid)
-          .maybeSingle(),
+      future: fallbackDistrict != null
+          ? Future.value({'district': fallbackDistrict})
+          : Supabase.instance.client
+              .from('profiles')
+              .select('district')
+              .eq('uid', uid)
+              .maybeSingle(),
       builder: (context, profileSnap) {
         final district = profileSnap.data?['district']?.toString() ?? '';
         if (district.isEmpty) return const SizedBox.shrink();
 
         return StreamBuilder<List<Advisory>>(
-          stream: AdvisoryService().advisoriesForDistrictStream(district),
+          stream: _advisoryService.advisoriesForDistrictStream(district),
           builder: (context, snapshot) {
             final advisories = snapshot.data ?? [];
             if (advisories.isEmpty) return const SizedBox.shrink();

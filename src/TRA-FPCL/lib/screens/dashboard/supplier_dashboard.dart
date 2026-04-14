@@ -18,15 +18,22 @@ import 'package:tra_fpcl_app/widgets/language_picker_sheet.dart';
 ///   – Performance Summary section
 ///   – Green FAB
 class SupplierDashboard extends StatefulWidget {
-  const SupplierDashboard({super.key});
+  final SupplierService? supplierService;
+  final String? supplierUid;
+
+  const SupplierDashboard({
+    super.key,
+    this.supplierService,
+    this.supplierUid,
+  });
 
   @override
   State<SupplierDashboard> createState() => _SupplierDashboardState();
 }
 
 class _SupplierDashboardState extends State<SupplierDashboard> {
-  final _service = SupplierService();
-  final _firebaseUser = firebase_auth.FirebaseAuth.instance.currentUser;
+  late final SupplierService _service;
+  late final String _uid;
 
   // -- Colour palette --------------------------------------------------------
   static const _indigo = Color(0xFF4F46E5);
@@ -36,10 +43,21 @@ class _SupplierDashboardState extends State<SupplierDashboard> {
   static const _orangeBadge = Color(0xFFF97316);
   static const _blueBadge = Color(0xFF3B82F6);
 
-  String get _uid => _firebaseUser?.uid ?? '';
-
   // Track which bulk PO cards are expanded
   final Set<String> _expandedPos = {};
+
+  @override
+  void initState() {
+    super.initState();
+    _service = widget.supplierService ?? SupplierService();
+    String fallbackUid = '';
+    if (widget.supplierUid == null) {
+      try {
+        fallbackUid = firebase_auth.FirebaseAuth.instance.currentUser?.uid ?? '';
+      } catch (_) {}
+    }
+    _uid = widget.supplierUid ?? fallbackUid;
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -956,8 +974,7 @@ class _SupplierDashboardState extends State<SupplierDashboard> {
                       setDialogState(() => isSubmitting = true);
                       try {
                         final profile = await _service.getSupplierProfile(_uid);
-                        final supplierName =
-                            profile['name'] ?? (_firebaseUser?.phoneNumber ?? 'Supplier');
+                        final supplierName = profile['name'] ?? (firebase_auth.FirebaseAuth.instance.currentUser?.phoneNumber ?? 'Supplier');
 
                         await _service.reportStockUnavailable(
                           orderIds: po.raeOrders.map((e) => e.orderUuid).toList(),
