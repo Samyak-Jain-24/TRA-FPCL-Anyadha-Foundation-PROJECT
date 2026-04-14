@@ -88,7 +88,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   }
 
   bool _isMandatoryRole(String? role) {
-    return role == 'SME' || role == 'SUPPLIER';
+    return role == 'RAE';
   }
 
   bool _isRequiredProfileComplete(Map<String, dynamic>? profile) {
@@ -174,10 +174,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
         }
         _loading = false;
       });
-
-      if (widget.requireCompletion && _isRequiredProfileComplete(profile)) {
-        widget.onCompleted?.call();
-      }
     }
   }
 
@@ -206,6 +202,9 @@ class _ProfileScreenState extends State<ProfileScreen> {
       }
 
       if (mounted) {
+        final role = _profile?['role']?.toString();
+        final completedNow = !_isMandatoryRole(role) ||
+            _districtCtrl.text.trim().isNotEmpty;
         setState(() {
           _profile = {
             ..._profile!,
@@ -213,12 +212,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
             'email': _emailCtrl.text.trim(),
             'district': _districtCtrl.text.trim(),
           };
-          _editing = widget.requireCompletion ? true : false;
+          _editing = false;
           _saving = false;
         });
 
-        if (widget.requireCompletion && _isRequiredProfileComplete(_profile)) {
-          widget.onCompleted?.call();
+        if (widget.requireCompletion && completedNow) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            if (!mounted) return;
+            widget.onCompleted?.call();
+          });
+          return;
         }
 
         ScaffoldMessenger.of(context).showSnackBar(

@@ -152,7 +152,7 @@ class _AuthWrapperState extends State<AuthWrapper> {
 class DashboardRouter extends StatelessWidget {
   const DashboardRouter({super.key});
 
-  static const _profileGateSeenPrefix = 'profile_gate_seen_';
+  static const _raeProfileGateSeenPrefix = 'rae_profile_gate_seen_';
 
   @override
   Widget build(BuildContext context) {
@@ -208,29 +208,23 @@ class DashboardRouter extends StatelessWidget {
         }
 
         final role = profile['role']?.toString() ?? 'RAE';
-        final needsCompletion = profile['__needsProfileGate'] == true;
+        final needsCompletion = profile['__forceRaeProfileCompletion'] == true;
 
         // Route to role-specific dashboard
         switch (role) {
           case 'RAE':
-            return const RAEDashboard();
-          case 'SME':
             if (needsCompletion) {
               return _MandatoryProfileCompletionGate(
                 role: role,
-                dashboard: const SMEDashboard(),
+                dashboard: const RAEDashboard(),
               );
             }
+            return const RAEDashboard();
+          case 'SME':
             return const SMEDashboard();
           case 'ADMIN':
             return const AdminDashboard();
           case 'SUPPLIER':
-            if (needsCompletion) {
-              return _MandatoryProfileCompletionGate(
-                role: role,
-                dashboard: const SupplierDashboard(),
-              );
-            }
             return const SupplierDashboard();
           case 'DELIVERY_PARTNER':
             return const DeliveryPartnerDashboard();
@@ -241,19 +235,16 @@ class DashboardRouter extends StatelessWidget {
     );
   }
 
-  bool _isMandatoryRole(String role) {
-    return role == 'SME' || role == 'SUPPLIER';
-  }
-
-  Future<bool> _hasSeenProfileGate(String uid) async {
-    final prefs = await SharedPreferences.getInstance();
-    return prefs.getBool('$_profileGateSeenPrefix$uid') ?? false;
-  }
-
   Future<Map<String, dynamic>?> _getUserProfile() async {
     final firebaseUser = firebase_auth.FirebaseAuth.instance.currentUser;
     if (firebaseUser == null) return null;
     final uid = firebaseUser.uid;
+    final authService = AuthService();
+
+    Future<bool> hasSeenRaeGate() async {
+      final prefs = await SharedPreferences.getInstance();
+      return prefs.getBool('$_raeProfileGateSeenPrefix$uid') ?? false;
+    }
 
     // -- 1. Fast path: SharedPreferences (set during login, no network needed)
     final cachedRole = await AuthService().getCachedRole();
@@ -261,26 +252,34 @@ class DashboardRouter extends StatelessWidget {
       debugPrint('✅ Role loaded from cache: $cachedRole');
 
       bool needsProfileGate = false;
-      if (_isMandatoryRole(cachedRole) && !(await _hasSeenProfileGate(uid))) {
-        try {
-          final supabase = Supabase.instance.client;
-          final quickProfile = await supabase
-              .from('profiles')
-              .select('district')
-              .eq('uid', uid)
-              .maybeSingle()
-              .timeout(const Duration(seconds: 3));
-          final district = quickProfile?['district']?.toString().trim() ?? '';
-          needsProfileGate = district.isEmpty;
-        } catch (_) {
-          // Do not block routing if quick check fails (e.g., temporary offline).
-          needsProfileGate = false;
+      if (cachedRole == 'RAE' && !(await hasSeenRaeGate())) {
+        final forced = await authService.shouldForceRaeProfileCompletion(uid);
+        if (forced) {
+          needsProfileGate = true;
+        } else {
+          try {
+            final supabase = Supabase.instance.client;
+            final quickProfile = await supabase
+                .from('profiles')
+                .select('district')
+                .eq('uid', uid)
+                .maybeSingle()
+                .timeout(const Duration(seconds: 3));
+            final district = quickProfile?['district']?.toString().trim() ?? '';
+            needsProfileGate = district.isEmpty;
+          } catch (_) {
+            needsProfileGate = false;
+          }
         }
       }
 
       // Kick off background sync (doesn't block routing)
       OfflineSyncService().syncAll(uid).ignore();
-      return {'role': cachedRole, 'uid': uid, '__needsProfileGate': needsProfileGate};
+      return {
+        'role': cachedRole,
+        'uid': uid,
+        '__forceRaeProfileCompletion': needsProfileGate,
+      };
     }
 
     // -- 2. Fallback: fetch from Supabase (first install or cache cleared)
@@ -304,15 +303,20 @@ class DashboardRouter extends StatelessWidget {
       if (response == null) return null;
 
       final role = response['role']?.toString() ?? 'RAE';
-      var needsProfileGate = false;
-      if (_isMandatoryRole(role) && !(await _hasSeenProfileGate(uid))) {
-        final district = response['district']?.toString().trim() ?? '';
-        needsProfileGate = district.isEmpty;
+      bool needsProfileGate = false;
+      if (role == 'RAE' && !(await hasSeenRaeGate())) {
+        final forced = await authService.shouldForceRaeProfileCompletion(uid);
+        if (forced) {
+          needsProfileGate = true;
+        } else {
+          final district = response['district']?.toString().trim() ?? '';
+          needsProfileGate = district.isEmpty;
+        }
       }
 
       return {
         ...response,
-        '__needsProfileGate': needsProfileGate,
+        '__forceRaeProfileCompletion': needsProfileGate,
       };
     } catch (e) {
       debugPrint('⚠️ Error fetching profile from Supabase: $e');
@@ -339,26 +343,35 @@ class _MandatoryProfileCompletionGate extends StatefulWidget {
 
 class _MandatoryProfileCompletionGateState
     extends State<_MandatoryProfileCompletionGate> {
-  static const _profileGateSeenPrefix = 'profile_gate_seen_';
-  bool _completed = false;
+  static const _raeProfileGateSeenPrefix = 'rae_profile_gate_seen_';
+  bool _navigated = false;
 
-  Future<void> _markGateSeen() async {
+  Future<void> _markRaeGateSeen() async {
     final uid = firebase_auth.FirebaseAuth.instance.currentUser?.uid;
     if (uid == null || uid.isEmpty) return;
     final prefs = await SharedPreferences.getInstance();
-    await prefs.setBool('$_profileGateSeenPrefix$uid', true);
+    await prefs.setBool('$_raeProfileGateSeenPrefix$uid', true);
   }
 
   @override
   Widget build(BuildContext context) {
-    if (_completed) return widget.dashboard;
-
     return ProfileScreen(
       requireCompletion: true,
       onCompleted: () async {
-        await _markGateSeen();
+        if (_navigated) return;
+        _navigated = true;
+        final uid = firebase_auth.FirebaseAuth.instance.currentUser?.uid;
+        if (uid != null && uid.isNotEmpty) {
+          await AuthService().clearForceRaeProfileCompletion(uid);
+        }
+        await _markRaeGateSeen();
         if (!mounted) return;
-        setState(() => _completed = true);
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (!mounted) return;
+          Navigator.of(context).pushReplacement(
+            MaterialPageRoute(builder: (_) => widget.dashboard),
+          );
+        });
       },
     );
   }

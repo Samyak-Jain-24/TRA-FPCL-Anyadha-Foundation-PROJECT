@@ -37,6 +37,7 @@ class _ChatScreenState extends State<ChatScreen> {
   final _fbUser = firebase_auth.FirebaseAuth.instance.currentUser;
 
   bool _isSending = false;
+  bool _isClosingConversation = false;
   String _senderName = 'SME User';
   String _senderRole = 'SME';
 
@@ -100,7 +101,7 @@ class _ChatScreenState extends State<ChatScreen> {
 
   Future<void> _sendMessage() async {
     final text = _messageController.text.trim();
-    if (text.isEmpty || _isSending) return;
+    if (text.isEmpty || _isSending || _isClosingConversation) return;
 
     setState(() => _isSending = true);
 
@@ -181,6 +182,71 @@ class _ChatScreenState extends State<ChatScreen> {
     }
   }
 
+  Future<void> _closeConversation() async {
+    if (_isClosingConversation) return;
+
+    final uid = _fbUser?.uid;
+    if (uid == null || uid.isEmpty) return;
+
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (ctx) => AlertDialog(
+        title: const TextLocalized('Close Conversation'),
+        content: const TextLocalized(
+          'This will mark the advisory as resolved for both users. You can create/start a new conversation later.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx, false),
+            child: const TextLocalized('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.pop(ctx, true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.red,
+              foregroundColor: Colors.white,
+            ),
+            child: const TextLocalized('Close'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed != true) return;
+
+    setState(() => _isClosingConversation = true);
+    try {
+      await _supabase
+          .from('conversations')
+          .update({
+            'status': 'resolved',
+            'is_resolved': true,
+            'unread_count': 0,
+            'last_message_at': DateTime.now().toIso8601String(),
+          })
+          .eq('id', widget.conversationId)
+          .or('rae_uid.eq.$uid,sme_uid.eq.$uid');
+
+      if (!mounted) return;
+      Navigator.pop(context);
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: TextLocalized('Conversation closed successfully.'),
+          backgroundColor: Colors.green,
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      setState(() => _isClosingConversation = false);
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: TextLocalized('Failed to close conversation: $e'),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
@@ -201,6 +267,22 @@ class _ChatScreenState extends State<ChatScreen> {
         ),
         backgroundColor: const Color(0xFF7B2FDC), // SME purple
         elevation: 2,
+        actions: [
+          IconButton(
+            tooltip: 'Close Conversation',
+            onPressed: _isClosingConversation ? null : _closeConversation,
+            icon: _isClosingConversation
+                ? const SizedBox(
+                    width: 18,
+                    height: 18,
+                    child: CircularProgressIndicator(
+                      strokeWidth: 2,
+                      color: Colors.white,
+                    ),
+                  )
+                : const Icon(Icons.check_circle_outline),
+          ),
+        ],
       ),
       body: Column(
         children: [

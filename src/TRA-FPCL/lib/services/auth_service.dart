@@ -29,6 +29,8 @@ class AuthService {
 
   /// SharedPreferences key for persisting role across app restarts
   static const _roleKey = 'user_role';
+  static const _forceRaeProfileCompletionPrefix =
+      'force_rae_profile_completion_';
 
   // -----------------------------------------------------------------------
   // Role helpers
@@ -59,6 +61,21 @@ class AuthService {
     final prefs = await SharedPreferences.getInstance();
     await prefs.remove(_roleKey);
     debugPrint('🗑️ Cached role cleared');
+  }
+
+  Future<void> markForceRaeProfileCompletion(String uid) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.setBool('$_forceRaeProfileCompletionPrefix$uid', true);
+  }
+
+  Future<bool> shouldForceRaeProfileCompletion(String uid) async {
+    final prefs = await SharedPreferences.getInstance();
+    return prefs.getBool('$_forceRaeProfileCompletionPrefix$uid') ?? false;
+  }
+
+  Future<void> clearForceRaeProfileCompletion(String uid) async {
+    final prefs = await SharedPreferences.getInstance();
+    await prefs.remove('$_forceRaeProfileCompletionPrefix$uid');
   }
 
   /// Send OTP to phone number.
@@ -224,6 +241,7 @@ class AuthService {
     final normalizedPhone = (phoneNumber ?? '').trim();
     final now = DateTime.now().toIso8601String();
     String roleToPersist = selectedRole;
+    bool shouldForceRaeCompletion = false;
 
     try {
       debugPrint('📊 Checking profile for UID: $uid');
@@ -252,6 +270,10 @@ class AuthService {
               (preRegisteredRole != null && preRegisteredRole.isNotEmpty)
               ? preRegisteredRole
               : selectedRole;
+
+          if (roleToPersist == 'RAE') {
+            shouldForceRaeCompletion = true;
+          }
 
           // Found a pre-registered profile — update its uid to the Firebase uid
           final oldUid = preRegistered['uid']?.toString() ?? '';
@@ -295,6 +317,9 @@ class AuthService {
 
           // ── New user: create profile ──────────────────────────────
           roleToPersist = selectedRole;
+          if (roleToPersist == 'RAE') {
+            shouldForceRaeCompletion = true;
+          }
           debugPrint('📝 Creating new profile with role: $selectedRole');
           await _supabase.from('profiles').upsert({
             'uid': uid,
@@ -336,6 +361,11 @@ class AuthService {
 
       // ── Always cache the role locally so routing survives Supabase failures
       await cacheRole(verify['role']?.toString() ?? roleToPersist);
+
+      if (shouldForceRaeCompletion && roleToPersist == 'RAE') {
+        await markForceRaeProfileCompletion(uid);
+      }
+
       debugPrint('✅ Profile sync verified for UID: $uid');
     } on SocketException catch (e) {
       debugPrint('❌ Network error syncing profile: $e');
