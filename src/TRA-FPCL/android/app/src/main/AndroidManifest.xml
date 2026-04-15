@@ -9,7 +9,7 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS"/>
     
     <application
-        android:label="tra_fpcl_app"
+        android:label="TRA-FPCL"
         android:name="${applicationName}"
         android:icon="@mipmap/launcher_icon">
 
