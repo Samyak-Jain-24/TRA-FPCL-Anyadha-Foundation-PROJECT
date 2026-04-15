@@ -127,15 +127,17 @@ class _PhoneLoginScreenState extends State<PhoneLoginScreen> {
               ),
               const SizedBox(height: 12),
 
-              // Phone icon circle
+              // App Logo
               Container(
-                width: 70,
-                height: 70,
+                width: 80,
+                height: 80,
                 decoration: const BoxDecoration(
-                  color: Color(0xFF2E7D32),
+                  color: Colors.white,
                   shape: BoxShape.circle,
                 ),
-                child: const Icon(Icons.phone, color: Colors.white, size: 36),
+                child: ClipOval(
+                  child: Image.asset('assets/logo.png', fit: BoxFit.cover),
+                ),
               ),
               const SizedBox(height: 18),
               TextLocalized(

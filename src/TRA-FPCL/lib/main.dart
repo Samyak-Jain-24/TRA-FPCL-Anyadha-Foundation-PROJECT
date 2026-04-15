@@ -113,10 +113,17 @@ class _AuthWrapperState extends State<AuthWrapper> {
   /// Initialize auth state and set up listener
   void _initializeAuth() {
     // Get initial Firebase user
+    final initialUser = _firebaseAuth.currentUser;
     setState(() {
-      _currentUser = _firebaseAuth.currentUser;
+      _currentUser = initialUser;
       _isLoading = false;
     });
+
+    // If user is already signed in on app restart, refresh their FCM token
+    // so notifications continue to work even if the token was never saved.
+    if (initialUser != null) {
+      NotificationService().refreshAndSaveToken().ignore();
+    }
 
     // Listen to Firebase auth state changes (works offline!)
     _firebaseAuth.authStateChanges().listen((firebase_auth.User? user) {
@@ -543,17 +550,14 @@ class LoginScreen extends StatelessWidget {
                 children: [
                   // App Logo/Icon
                   Container(
-                    padding: const EdgeInsets.all(20),
+                    width: 100,
+                    height: 100,
                     decoration: BoxDecoration(
-                      color: Theme.of(
-                        context,
-                      ).colorScheme.primary.withValues(alpha: 0.1),
                       shape: BoxShape.circle,
+                      color: Colors.white,
                     ),
-                    child: Icon(
-                      Icons.phone_android,
-                      size: 80,
-                      color: Theme.of(context).colorScheme.primary,
+                    child: ClipOval(
+                      child: Image.asset('assets/logo.png', fit: BoxFit.cover),
                     ),
                   ),
                   const SizedBox(height: 32),

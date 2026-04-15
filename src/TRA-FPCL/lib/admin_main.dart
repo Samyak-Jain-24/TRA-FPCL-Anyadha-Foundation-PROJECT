@@ -274,11 +274,13 @@ class _AdminLoginScreenState extends State<AdminLoginScreen> {
                       width: 64,
                       height: 64,
                       decoration: BoxDecoration(
-                        color: _blue,
+                        color: Colors.white,
                         borderRadius: BorderRadius.circular(16),
                       ),
-                      child: const Icon(Icons.admin_panel_settings,
-                          color: Colors.white, size: 36),
+                      child: ClipRRect(
+                        borderRadius: BorderRadius.circular(16),
+                        child: Image.asset('assets/logo.png', fit: BoxFit.cover),
+                      ),
                     ),
                     const SizedBox(height: 20),
                     const TextLocalized(

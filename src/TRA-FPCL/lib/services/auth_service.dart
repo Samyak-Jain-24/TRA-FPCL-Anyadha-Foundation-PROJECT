@@ -218,6 +218,16 @@ class AuthService {
 
       // Check and create profile in Supabase
       await _ensureProfileExists(user.uid, user.phoneNumber);
+
+      // After successful sign-in, refresh and save the FCM token.
+      // This is the right place because the user's UID is now available.
+      // NotificationService.initialize() runs at app start before auth, so
+      // the token cannot be saved to the correct profile at that point.
+      try {
+        await NotificationService().refreshAndSaveToken();
+      } catch (e) {
+        debugPrint('⚠️ Could not save FCM token after sign-in: $e');
+      }
     } catch (e) {
       try {
         await _firebaseAuth.signOut();

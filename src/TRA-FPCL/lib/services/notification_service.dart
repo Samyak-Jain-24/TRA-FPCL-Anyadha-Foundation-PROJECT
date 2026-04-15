@@ -36,12 +36,14 @@ class NotificationService {
       _fcmToken = await _fcm.getToken();
       debugPrint('📱 FCM Token: $_fcmToken');
       
-      // Save token to Supabase
+      // Save token to Supabase if user is already signed in.
+      // (On first install the user isn't signed in yet — AuthService will
+      // call refreshAndSaveToken() after a successful sign-in.)
       if (_fcmToken != null) {
         await _saveFCMToken(_fcmToken!);
       }
       
-      // Listen for token refresh
+      // Refresh and save whenever the FCM token rotates.
       _fcm.onTokenRefresh.listen(_saveFCMToken);
       
       // Handle foreground messages
@@ -94,7 +96,10 @@ class NotificationService {
   Future<void> _saveFCMToken(String token) async {
     try {
       final uid = FirebaseAuth.instance.currentUser?.uid;
-      if (uid == null) return;
+      if (uid == null || uid.isEmpty) {
+        debugPrint('⚠️ FCM token not saved: no authenticated user yet');
+        return;
+      }
 
       await Supabase.instance.client
           .from('profiles')
@@ -102,9 +107,23 @@ class NotificationService {
           .eq('uid', uid);
       
       _fcmToken = token;
-      debugPrint('💾 FCM token saved to Supabase');
+      debugPrint('💾 FCM token saved to Supabase for uid=$uid');
     } catch (e) {
       debugPrint('❌ Error saving FCM token: $e');
+    }
+  }
+
+  /// Public method to refresh the FCM token and save it.
+  /// Call this after the user has successfully signed in so the UID is
+  /// available when writing to Supabase.
+  Future<void> refreshAndSaveToken() async {
+    try {
+      final token = await _fcm.getToken();
+      if (token != null) {
+        await _saveFCMToken(token);
+      }
+    } catch (e) {
+      debugPrint('❌ Error refreshing FCM token: $e');
     }
   }
 
