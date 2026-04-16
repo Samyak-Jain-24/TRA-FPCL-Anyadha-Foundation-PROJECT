@@ -1,3 +1,6 @@
+import 'dart:typed_data';
+
+import 'package:path/path.dart' as p;
 import 'package:supabase_flutter/supabase_flutter.dart';
 
 /// Payment Service - Handles payment operations and refunds
@@ -10,6 +13,30 @@ class PaymentService {
   PaymentService._internal();
 
   final SupabaseClient _supabase = Supabase.instance.client;
+  static const List<String> _receiptBucketCandidates = [
+    'payment-receipts',
+    'payment_receipts',
+  ];
+
+  String _contentTypeForExtension(String extension) {
+    switch (extension.toLowerCase()) {
+      case 'jpg':
+      case 'jpeg':
+        return 'image/jpeg';
+      case 'png':
+        return 'image/png';
+      case 'webp':
+        return 'image/webp';
+      default:
+        return 'application/octet-stream';
+    }
+  }
+
+  String _normalizeExtension(String extension) {
+    final trimmed = extension.trim().toLowerCase();
+    if (trimmed.isEmpty) return 'jpg';
+    return trimmed.startsWith('.') ? trimmed.substring(1) : trimmed;
+  }
 
   bool _isOrdersSchemaCacheError(Object error, {String? missingColumn}) {
     final msg = error.toString();
@@ -29,6 +56,62 @@ class PaymentService {
   Exception _approvalWorkflowMigrationException() => Exception(
     "Orders schema is outdated. Run SUPABASE_MIGRATION_APPROVAL_WORKFLOW.sql in Supabase SQL Editor, then execute: NOTIFY pgrst, 'reload schema';",
   );
+
+  Exception _paymentReceiptStorageSetupException() => Exception(
+    "Payment receipt storage is not configured. Create Supabase bucket 'payment-receipts' (public) and policies, or run SUPABASE_MIGRATION_APPROVAL_WORKFLOW.sql.",
+  );
+
+  Exception _paymentReceiptStoragePermissionException() => Exception(
+    "Payment receipt upload is blocked by Supabase storage policy. Allow INSERT on bucket 'payment-receipts' for current role (anon/authenticated).",
+  );
+
+  bool _isBucketNotFoundError(Object error) {
+    final msg = error.toString().toLowerCase();
+    return msg.contains('bucket not found') ||
+        (msg.contains('storageexception') && msg.contains('statuscode: 404'));
+  }
+
+  bool _isStoragePermissionError(Object error) {
+    final msg = error.toString().toLowerCase();
+    return msg.contains('row-level security') ||
+        msg.contains('new row violates row-level security policy') ||
+        (msg.contains('storageexception') && msg.contains('statuscode: 401')) ||
+        (msg.contains('storageexception') && msg.contains('statuscode: 403')) ||
+        msg.contains('permission denied');
+  }
+
+  Future<String> _uploadReceiptToFirstAvailableBucket({
+    required String objectPath,
+    required Uint8List receiptBytes,
+    required String normalizedExt,
+  }) async {
+    Object? lastBucketError;
+
+    for (final bucket in _receiptBucketCandidates) {
+      try {
+        await _supabase.storage.from(bucket).uploadBinary(
+          objectPath,
+          receiptBytes,
+          fileOptions: FileOptions(
+            contentType: _contentTypeForExtension(normalizedExt),
+            upsert: false,
+          ),
+        );
+        return bucket;
+      } catch (e) {
+        if (_isBucketNotFoundError(e)) {
+          lastBucketError = e;
+          continue;
+        }
+        rethrow;
+      }
+    }
+
+    if (lastBucketError != null) {
+      throw _paymentReceiptStorageSetupException();
+    }
+    throw Exception('Payment receipt upload failed: no storage bucket available.');
+  }
 
   /// Process payment for an order (Stage 2 - after SME approval)
   /// Returns payment reference on success
@@ -181,6 +264,56 @@ class PaymentService {
         throw _approvalWorkflowMigrationException();
       }
       rethrow;
+    }
+  }
+
+  /// Upload a payment receipt and mark payment as completed (RAE flow).
+  Future<void> markPaymentCompletedWithReceipt({
+    required String orderId,
+    required Uint8List receiptBytes,
+    required String fileExtension,
+  }) async {
+    final normalizedExt = _normalizeExtension(fileExtension);
+    final raeUid = _supabase.auth.currentUser?.id ?? 'unknown-user';
+    final fileName =
+        'receipt-${DateTime.now().millisecondsSinceEpoch}.$normalizedExt';
+    final objectPath = p.join(raeUid, orderId, fileName).replaceAll('\\', '/');
+
+    try {
+      final uploadBucket = await _uploadReceiptToFirstAvailableBucket(
+        objectPath: objectPath,
+        receiptBytes: receiptBytes,
+        normalizedExt: normalizedExt,
+      );
+
+      final paymentReference = 'PAY-${DateTime.now().millisecondsSinceEpoch}';
+      final receiptUrl = _supabase.storage
+          .from(uploadBucket)
+          .getPublicUrl(objectPath);
+
+      await _supabase.from('orders').update({
+        'status': 'payment_completed',
+        'payment_status': 'completed',
+        'payment_completed_at': DateTime.now().toIso8601String(),
+        'payment_reference': paymentReference,
+        'payment_receipt_url': receiptUrl,
+        'updated_at': DateTime.now().toIso8601String(),
+      }).eq('id', orderId);
+    } catch (e) {
+      if (_isOrdersSchemaCacheError(e, missingColumn: 'payment_completed_at') ||
+          _isOrdersSchemaCacheError(e, missingColumn: 'payment_reference') ||
+          _isOrdersSchemaCacheError(e, missingColumn: 'payment_receipt_url') ||
+          _isOrdersSchemaCacheError(e, missingColumn: 'payment_status') ||
+          _isStatusConstraintErrorFor(e, 'payment_completed')) {
+        throw _approvalWorkflowMigrationException();
+      }
+      if (_isBucketNotFoundError(e)) {
+        throw _paymentReceiptStorageSetupException();
+      }
+      if (_isStoragePermissionError(e)) {
+        throw _paymentReceiptStoragePermissionException();
+      }
+      throw Exception('Payment receipt upload failed: $e');
     }
   }
 

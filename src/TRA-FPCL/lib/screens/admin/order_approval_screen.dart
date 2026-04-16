@@ -443,15 +443,15 @@ class _OrderApprovalScreenState extends State<OrderApprovalScreen> {
                           color: Color(0xFF6B7280),
                         ),
                       ),
-                      if (order.paymentReference != null &&
-                          order.paymentReference!.isNotEmpty)
-                        TextLocalized(
-                          'Txn ID: ${order.paymentReference}',
-                          style: const TextStyle(
-                            fontSize: 12,
-                            color: Color(0xFF6B7280),
-                          ),
+                      TextLocalized(
+                        _hasPaymentReceipt(order)
+                            ? 'Payment receipt uploaded'
+                            : 'Payment received',
+                        style: const TextStyle(
+                          fontSize: 12,
+                          color: Color(0xFF6B7280),
                         ),
+                      ),
                     ],
                   ),
                 ),
@@ -462,26 +462,44 @@ class _OrderApprovalScreenState extends State<OrderApprovalScreen> {
           // View Details link
           Padding(
             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-            child: GestureDetector(
-              onTap: () => _showOrderDetails(order),
-              child: const Row(
-                children: [
-                  Icon(
-                    Icons.remove_red_eye_outlined,
-                    size: 16,
-                    color: Color(0xFF6B7280),
+            child: Row(
+              children: [
+                GestureDetector(
+                  onTap: () => _showOrderDetails(order),
+                  child: const Row(
+                    children: [
+                      Icon(
+                        Icons.remove_red_eye_outlined,
+                        size: 16,
+                        color: Color(0xFF6B7280),
+                      ),
+                      SizedBox(width: 6),
+                      TextLocalized(
+                        'View Details',
+                        style: TextStyle(
+                          fontSize: 13,
+                          color: Color(0xFF374151),
+                          decoration: TextDecoration.underline,
+                        ),
+                      ),
+                    ],
                   ),
-                  SizedBox(width: 6),
-                  TextLocalized(
-                    'View Details',
-                    style: TextStyle(
-                      fontSize: 13,
-                      color: Color(0xFF374151),
-                      decoration: TextDecoration.underline,
+                ),
+                const Spacer(),
+                if (_hasPaymentReceipt(order))
+                  TextButton.icon(
+                    onPressed: () => _showPaymentReceiptPreview(order),
+                    icon: const Icon(Icons.image_outlined, size: 16),
+                    label: const TextLocalized('View Receipt'),
+                    style: TextButton.styleFrom(
+                      foregroundColor: _blue,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 8,
+                        vertical: 2,
+                      ),
                     ),
                   ),
-                ],
-              ),
+              ],
             ),
           ),
           const Divider(height: 1, color: Color(0xFFF3F4F6)),
@@ -1287,7 +1305,23 @@ class _OrderApprovalScreenState extends State<OrderApprovalScreen> {
               _detailRow('Status:', order.status.toUpperCase()),
               if (order.paymentReference != null &&
                   order.paymentReference!.isNotEmpty)
-                _detailRow('Txn ID:', order.paymentReference!),
+                _detailRow('Payment Ref:', order.paymentReference!),
+              if (_hasPaymentReceipt(order))
+                Align(
+                  alignment: Alignment.centerLeft,
+                  child: TextButton.icon(
+                    onPressed: () => _showPaymentReceiptPreview(order),
+                    icon: const Icon(Icons.remove_red_eye_outlined, size: 18),
+                    label: const TextLocalized('Open Payment Receipt'),
+                    style: TextButton.styleFrom(
+                      foregroundColor: _blue,
+                      padding: const EdgeInsets.symmetric(
+                        horizontal: 0,
+                        vertical: 0,
+                      ),
+                    ),
+                  ),
+                ),
               const SizedBox(height: 12),
               const TextLocalized(
                 'Items',
@@ -1590,9 +1624,22 @@ class _OrderApprovalScreenState extends State<OrderApprovalScreen> {
               children: [
                 TextLocalized('${order.displayId} • ${order.raeName}'),
                 TextLocalized(order.district),
-                if (order.paymentReference != null &&
-                    order.paymentReference!.isNotEmpty)
-                  TextLocalized('Txn ID: ${order.paymentReference}'),
+                if (_hasPaymentReceipt(order))
+                  Align(
+                    alignment: Alignment.centerLeft,
+                    child: TextButton.icon(
+                      onPressed: () => _showPaymentReceiptPreview(order),
+                      icon: const Icon(Icons.remove_red_eye_outlined, size: 16),
+                      label: const TextLocalized('Open Payment Receipt'),
+                      style: TextButton.styleFrom(
+                        foregroundColor: _blue,
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 0,
+                          vertical: 0,
+                        ),
+                      ),
+                    ),
+                  ),
                 const SizedBox(height: 10),
                 DropdownButtonFormField<String>(
                   initialValue: suppliers.any((s) => s['uid'] == selectedUid)
@@ -2293,6 +2340,74 @@ class _OrderApprovalScreenState extends State<OrderApprovalScreen> {
   }
 
   // --- Helpers --------------------------------------------------------------
+
+  bool _hasPaymentReceipt(OrderSummary order) {
+    return order.paymentReceiptUrl?.trim().isNotEmpty == true;
+  }
+
+  void _showPaymentReceiptPreview(OrderSummary order) {
+    final receiptUrl = order.paymentReceiptUrl?.trim();
+    if (receiptUrl == null || receiptUrl.isEmpty) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: TextLocalized('No payment receipt uploaded for this order.'),
+          backgroundColor: Colors.red,
+        ),
+      );
+      return;
+    }
+
+    showDialog(
+      context: context,
+      builder: (_) => Dialog(
+        insetPadding: const EdgeInsets.all(16),
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                children: [
+                  Expanded(
+                    child: TextLocalized(
+                      'Payment Receipt • ${order.displayId}',
+                      style: const TextStyle(
+                        fontWeight: FontWeight.w600,
+                        fontSize: 16,
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.close),
+                    onPressed: () => Navigator.pop(context),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxHeight: MediaQuery.of(context).size.height * 0.7,
+                ),
+                child: InteractiveViewer(
+                  child: Image.network(
+                    receiptUrl,
+                    fit: BoxFit.contain,
+                    errorBuilder: (_, __, ___) => const Padding(
+                      padding: EdgeInsets.all(16),
+                      child: TextLocalized(
+                        'Unable to preview this receipt image.',
+                        textAlign: TextAlign.center,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
 
   Widget _pendingBadge() => Container(
     padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),

@@ -1,4 +1,6 @@
+import 'package:path/path.dart' as p;
 import 'package:flutter/material.dart';
+import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:tra_fpcl_app/widgets/text_localized.dart';
 import '../../services/payment_service.dart';
@@ -48,6 +50,8 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
   String? _driverName;
   String? _vehicleNumber;
   String? _paymentReference;
+  String? _paymentReceiptUrl;
+  bool _uploadingReceipt = false;
 
   List<Map<String, dynamic>> _items = [];
 
@@ -174,6 +178,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
           _driverName = driverName;
           _vehicleNumber = vehicleNumber;
           _paymentReference = order['payment_reference']?.toString();
+            _paymentReceiptUrl = order['payment_receipt_url']?.toString();
           _items = (itemRows as List)
               .map((r) => Map<String, dynamic>.from(r))
               .toList();
@@ -276,8 +281,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                       _buildAmountCard(),
                       if (!widget.isDemo &&
                           (_status == 'sme_approved' ||
-                              (_status == 'payment_completed' &&
-                                  _paymentReference != null))) ...[
+                            _status == 'payment_completed')) ...[
                         const SizedBox(height: 16),
                         _buildPaymentCard(),
                       ],
@@ -384,10 +388,10 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     }
 
     final paymentDetail = _status == 'payment_completed'
-      ? (_paymentReference?.trim().isNotEmpty == true
-        ? 'Payment completed (Txn: $_paymentReference)'
-        : 'Payment completed')
-      : null;
+        ? (_paymentReceiptUrl?.trim().isNotEmpty == true
+              ? 'Payment receipt uploaded'
+              : 'Payment completed')
+        : null;
     final steps = [
       _StepData(
         label: 'Placed',
@@ -530,16 +534,29 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
             ),
             const SizedBox(height: 8),
             const TextLocalized(
-              'Enter the transaction ID after payment to move this order to Payment Done.',
+              'Upload your payment receipt to move this order to Payment Done.',
               style: TextStyle(fontSize: 12, color: Color(0xFF6B7280)),
             ),
             const SizedBox(height: 12),
             SizedBox(
               width: double.infinity,
               child: ElevatedButton.icon(
-                onPressed: _promptTransactionId,
-                icon: const Icon(Icons.edit_outlined, size: 18),
-                label: const TextLocalized('Add Transaction ID'),
+                onPressed: _uploadingReceipt ? null : _uploadPaymentReceipt,
+                icon: _uploadingReceipt
+                    ? const SizedBox(
+                        width: 18,
+                        height: 18,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          color: Colors.white,
+                        ),
+                      )
+                    : const Icon(Icons.upload_file_outlined, size: 18),
+                label: TextLocalized(
+                  _uploadingReceipt
+                      ? 'Uploading Receipt...'
+                      : 'Upload Payment Receipt',
+                ),
                 style: ElevatedButton.styleFrom(
                   backgroundColor: _green,
                   foregroundColor: Colors.white,
@@ -555,7 +572,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
       );
     }
 
-    if (_status == 'payment_completed' && _paymentReference != null) {
+    if (_status == 'payment_completed') {
       return Container(
         padding: const EdgeInsets.all(16),
         decoration: BoxDecoration(
@@ -594,12 +611,32 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                     ),
                   ),
                   TextLocalized(
-                    'Transaction ID: ${_paymentReference ?? '-'}',
-                    style: const TextStyle(fontSize: 12, color: Color(0xFF374151)),
+                    _paymentReceiptUrl?.trim().isNotEmpty == true
+                        ? 'Receipt uploaded successfully.'
+                        : 'Payment completed.',
+                    style: const TextStyle(
+                      fontSize: 12,
+                      color: Color(0xFF374151),
+                    ),
                   ),
+                  if (_paymentReference?.trim().isNotEmpty == true)
+                    TextLocalized(
+                      'Ref: $_paymentReference',
+                      style: const TextStyle(
+                        fontSize: 12,
+                        color: Color(0xFF6B7280),
+                      ),
+                    ),
                 ],
               ),
             ),
+            if (_paymentReceiptUrl?.trim().isNotEmpty == true)
+              TextButton.icon(
+                onPressed: () => _showReceiptPreview(_paymentReceiptUrl!),
+                icon: const Icon(Icons.remove_red_eye_outlined, size: 18),
+                label: const TextLocalized('View Receipt'),
+                style: TextButton.styleFrom(foregroundColor: _green),
+              ),
           ],
         ),
       );
@@ -608,72 +645,118 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
     return const SizedBox.shrink();
   }
 
-  Future<void> _promptTransactionId() async {
-    final controller = TextEditingController();
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (_) => AlertDialog(
-        title: const TextLocalized('Enter Transaction ID'),
-        content: TextField(
-          controller: controller,
-          decoration: const InputDecoration(
-            labelText: 'Transaction ID',
-            border: OutlineInputBorder(),
-          ),
-          textInputAction: TextInputAction.done,
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(context, false),
-            child: const TextLocalized('Cancel'),
-          ),
-          ElevatedButton(
-            onPressed: () => Navigator.pop(context, true),
-            style: ElevatedButton.styleFrom(backgroundColor: _green),
-            child: const TextLocalized('Submit'),
-          ),
-        ],
-      ),
+  Future<void> _uploadPaymentReceipt() async {
+    final picker = ImagePicker();
+    final pickedFile = await picker.pickImage(
+      source: ImageSource.gallery,
+      imageQuality: 85,
+      maxWidth: 2048,
     );
 
-    if (confirmed != true) return;
+    if (pickedFile == null) return;
 
-    final reference = controller.text.trim();
-    if (reference.isEmpty) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: TextLocalized('Please enter a transaction ID.'),
-            backgroundColor: Colors.red,
-          ),
-        );
-      }
-      return;
-    }
+    if (!mounted) return;
+    setState(() => _uploadingReceipt = true);
 
     try {
-      await PaymentService().markPaymentCompleted(
-        widget.orderId,
-        customReference: reference,
+      final bytes = await pickedFile.readAsBytes();
+      final extFromName = p.extension(pickedFile.name);
+      final fileExtension = extFromName.isEmpty ? 'jpg' : extFromName;
+
+      await PaymentService().markPaymentCompletedWithReceipt(
+        orderId: widget.orderId,
+        receiptBytes: bytes,
+        fileExtension: fileExtension,
       );
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
-          content: TextLocalized('Payment marked as completed.'),
+          content: TextLocalized('Payment receipt uploaded successfully.'),
           backgroundColor: _green,
         ),
       );
       await _loadOrder();
     } catch (e) {
       if (mounted) {
+        final errorText = e.toString();
+        String message;
+        if (errorText.contains('Payment receipt storage is not configured')) {
+          message =
+              'Payment receipt storage is not configured in Supabase. Please contact admin to run storage setup migration.';
+        } else if (errorText.contains('Payment receipt upload is blocked by Supabase storage policy')) {
+          message =
+              'Receipt upload is blocked by Supabase policy. Please run the storage policy migration and try again.';
+        } else if (errorText.contains('Orders schema is outdated')) {
+          message =
+              'Orders schema is outdated. Please contact admin to run the approval workflow migration.';
+        } else {
+          message = 'Failed to upload receipt. Please try again.';
+        }
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
-            content: TextLocalized('Failed to update payment: $e'),
+            content: TextLocalized(message),
             backgroundColor: Colors.red,
           ),
         );
       }
+    } finally {
+      if (mounted) {
+        setState(() => _uploadingReceipt = false);
+      }
     }
+  }
+
+  void _showReceiptPreview(String receiptUrl) {
+    showDialog(
+      context: context,
+      builder: (_) => Dialog(
+        insetPadding: const EdgeInsets.all(16),
+        child: Padding(
+          padding: const EdgeInsets.all(12),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Row(
+                children: [
+                  const Expanded(
+                    child: TextLocalized(
+                      'Payment Receipt',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w600,
+                        fontSize: 16,
+                      ),
+                    ),
+                  ),
+                  IconButton(
+                    icon: const Icon(Icons.close),
+                    onPressed: () => Navigator.pop(context),
+                  ),
+                ],
+              ),
+              const SizedBox(height: 8),
+              ConstrainedBox(
+                constraints: BoxConstraints(
+                  maxHeight: MediaQuery.of(context).size.height * 0.65,
+                ),
+                child: InteractiveViewer(
+                  child: Image.network(
+                    receiptUrl,
+                    fit: BoxFit.contain,
+                    errorBuilder: (_, __, ___) => const Padding(
+                      padding: EdgeInsets.all(16),
+                      child: TextLocalized(
+                        'Unable to preview this receipt image.',
+                        textAlign: TextAlign.center,
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
+      ),
+    );
   }
 
   Widget _stepCircle(int index, _StepData step) {

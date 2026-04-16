@@ -43,6 +43,7 @@ class OrderSummary {
   final String paymentStatus; // pending | completed | failed
   final DateTime? paymentCompletedAt;
   final String? paymentReference;
+  final String? paymentReceiptUrl;
 
   // Admin Approval
   final String? adminApprovedBy;
@@ -83,6 +84,7 @@ class OrderSummary {
     this.paymentStatus = 'pending',
     this.paymentCompletedAt,
     this.paymentReference,
+    this.paymentReceiptUrl,
     this.adminApprovedBy,
     this.adminApprovedAt,
     this.supplierUid,
@@ -228,7 +230,7 @@ class AdminService {
   static const String _orderSelectFieldsFull = '''
     id, rae_uid, sme_uid, supplier_uid, status, total_amount, created_at,
     sme_approved_by, sme_approved_at,
-    payment_status, payment_completed_at, payment_reference,
+    payment_status, payment_completed_at, payment_reference, payment_receipt_url,
     admin_approved_by, admin_approved_at,
     supplier_approved_by, supplier_approved_at,
     dispatched_at,
@@ -549,6 +551,7 @@ class AdminService {
             ? DateTime.tryParse(o['payment_completed_at'].toString())
             : null,
         paymentReference: o['payment_reference']?.toString(),
+        paymentReceiptUrl: o['payment_receipt_url']?.toString(),
         // Admin Approval fields
         adminApprovedBy: o['admin_approved_by']?.toString(),
         adminApprovedAt: o['admin_approved_at'] != null
