@@ -4,6 +4,7 @@ import 'package:image_picker/image_picker.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
 import 'package:tra_fpcl_app/widgets/text_localized.dart';
 import '../../services/payment_service.dart';
+import 'live_tracking_screen.dart';
 
 /// Full order detail screen for RAE users.
 /// Shows 4-step progress stepper, item list, supplier info, and admin notes.
@@ -52,6 +53,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
   String? _paymentReference;
   String? _paymentReceiptUrl;
   bool _uploadingReceipt = false;
+  bool _hasActiveTracking = false;
 
   List<Map<String, dynamic>> _items = [];
 
@@ -162,6 +164,21 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
             ? null
             : _fmtIso(approvalTs);
 
+        // Check for active delivery tracking session when dispatched
+        bool activeTracking = false;
+        if ((order['status']?.toString() ?? '') == 'dispatched') {
+          try {
+            final trackingRow = await _supabase
+                .from('delivery_tracking_sessions')
+                .select('id')
+                .eq('order_id', widget.orderId)
+                .eq('status', 'in_transit')
+                .limit(1)
+                .maybeSingle();
+            activeTracking = trackingRow != null;
+          } catch (_) {}
+        }
+
         setState(() {
           _status = order['status']?.toString() ?? 'pending';
           _createdAt = _fmtIso(order['created_at']?.toString() ?? '');
@@ -182,6 +199,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
           _items = (itemRows as List)
               .map((r) => Map<String, dynamic>.from(r))
               .toList();
+          _hasActiveTracking = activeTracking;
           _loading = false;
         });
       }
@@ -284,6 +302,12 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                             _status == 'payment_completed')) ...[
                         const SizedBox(height: 16),
                         _buildPaymentCard(),
+                      ],
+                      if (!widget.isDemo &&
+                          _status == 'dispatched' &&
+                          _hasActiveTracking) ...[
+                        const SizedBox(height: 16),
+                        _buildLiveTrackingCard(),
                       ],
                       if (_approvedBy != null) ...[
                         const SizedBox(height: 16),
@@ -1039,6 +1063,77 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                     ),
                   ),
               ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  // --- Live Tracking Card ---------------------------------------------------
+
+  Widget _buildLiveTrackingCard() {
+    return Container(
+      padding: const EdgeInsets.all(16),
+      decoration: BoxDecoration(
+        gradient: const LinearGradient(
+          colors: [Color(0xFF1B5E20), Color(0xFF2E9B33)],
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+        ),
+        borderRadius: BorderRadius.circular(12),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF2E9B33).withValues(alpha: 0.3),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          const Row(
+            children: [
+              Icon(Icons.location_on, color: Colors.white, size: 20),
+              SizedBox(width: 8),
+              TextLocalized(
+                'Delivery Partner is on the way!',
+                style: TextStyle(
+                  color: Colors.white,
+                  fontSize: 15,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 6),
+          const TextLocalized(
+            'Your delivery partner has started the trip. Track them live on the map.',
+            style: TextStyle(color: Colors.white70, fontSize: 12),
+          ),
+          const SizedBox(height: 12),
+          SizedBox(
+            width: double.infinity,
+            child: ElevatedButton.icon(
+              onPressed: () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (_) =>
+                      LiveTrackingScreen(orderId: widget.orderId),
+                ),
+              ),
+              icon: const Icon(Icons.map_outlined, size: 18),
+              label: const TextLocalized('Watch Live on Map'),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.white,
+                foregroundColor: const Color(0xFF2E9B33),
+                padding: const EdgeInsets.symmetric(vertical: 12),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(10),
+                ),
+                elevation: 0,
+              ),
             ),
           ),
         ],

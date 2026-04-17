@@ -10,6 +10,7 @@ import '../rae/request_advisory_screen.dart';
 import '../rae/farmer_list_screen.dart';
 import '../rae/rae_advisories_screen.dart';
 import '../chat/chat_screen.dart';
+import '../rae/live_tracking_screen.dart';
 import '../profile/profile_screen.dart';
 import '../../services/auth_service.dart';
 import '../../services/farmer_service.dart';
@@ -1112,9 +1113,61 @@ class _RAEDashboardState extends State<RAEDashboard> {
             textAlign: TextAlign.center,
             style: TextStyle(color: Colors.white60, fontSize: 11),
           ),
+          // Live tracking button — shown only when delivery partner has started trip
+          if (orderId.isNotEmpty)
+            FutureBuilder<bool>(
+              future: _hasActiveTrackingSession(orderId),
+              builder: (ctx, snap) {
+                final isActive = snap.data == true;
+                if (!isActive) return const SizedBox.shrink();
+                return Column(
+                  children: [
+                    const SizedBox(height: 12),
+                    SizedBox(
+                      width: double.infinity,
+                      child: ElevatedButton.icon(
+                        onPressed: () => Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (_) =>
+                                LiveTrackingScreen(orderId: orderId),
+                          ),
+                        ),
+                        icon: const Icon(Icons.location_on, size: 18),
+                        label: const TextLocalized('Live Track Delivery Partner'),
+                        style: ElevatedButton.styleFrom(
+                          backgroundColor: Colors.white,
+                          foregroundColor: const Color(0xFFE65100),
+                          padding: const EdgeInsets.symmetric(vertical: 12),
+                          shape: RoundedRectangleBorder(
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          elevation: 0,
+                        ),
+                      ),
+                    ),
+                  ],
+                );
+              },
+            ),
         ],
       ),
     );
+  }
+
+  Future<bool> _hasActiveTrackingSession(String orderId) async {
+    try {
+      final row = await Supabase.instance.client
+          .from('delivery_tracking_sessions')
+          .select('id')
+          .eq('order_id', orderId)
+          .eq('status', 'in_transit')
+          .limit(1)
+          .maybeSingle();
+      return row != null;
+    } catch (_) {
+      return false;
+    }
   }
 
   // -- Recent Alerts -----------------------------------------------------
