@@ -1,6 +1,8 @@
 import 'package:flutter/foundation.dart';
 import 'package:cloud_functions/cloud_functions.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'package:http/http.dart' as http;
+import 'dart:convert';
 
 /// FCM Notification Service using Firebase Cloud Functions
 /// 
@@ -15,6 +17,7 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 /// 5. Enable "Firebase Cloud Messaging API" in Google Cloud Console
 class FCMSenderService {
   static final _functions = FirebaseFunctions.instance;
+  static const _supabaseUrl = 'https://hwlwxzyrcaxjjlnnokxk.supabase.co';
 
   static Future<String?> _resolveFcmToken(String receiverUid) async {
     // 1) Primary lookup by UID
@@ -71,16 +74,30 @@ class FCMSenderService {
         return;
       }
       
-      // Call Cloud Function to send notification
-      final callable = _functions.httpsCallable('sendChatNotification');
-      await callable.call({
-        'fcmToken': fcmToken,
-        'senderName': senderName,
-        'message': message.length > 100 ? '${message.substring(0, 100)}...' : message,
-        'conversationId': conversationId,
-      });
+      // Call Supabase Edge Function to send notification
+      final response = await http.post(
+        Uri.parse('$_supabaseUrl/functions/v1/send-fcm-notification'),
+        headers: {
+          'Authorization': 'Bearer ${Supabase.instance.client.auth.currentSession?.accessToken}',
+          'Content-Type': 'application/json',
+        },
+        body: jsonEncode({
+          'fcmToken': fcmToken,
+          'title': senderName,
+          'body': message.length > 100 ? '${message.substring(0, 100)}...' : message,
+          'data': {
+            'type': 'chat_message',
+            'conversation_id': conversationId,
+            'sender_name': senderName,
+          },
+        }),
+      );
       
-      debugPrint('✅ Chat notification sent via Cloud Functions to uid=$receiverUid');
+      if (response.statusCode == 200) {
+        debugPrint('✅ Chat notification sent via Supabase Edge Functions to uid=$receiverUid');
+      } else {
+        debugPrint('❌ Error sending chat notification: ${response.body}');
+      }
     } catch (e) {
       debugPrint('❌ Error sending chat notification: $e');
     }
@@ -107,15 +124,29 @@ class FCMSenderService {
         return;
       }
       
-      // Call Cloud Function
-      final callable = _functions.httpsCallable('sendOrderNotification');
-      await callable.call({
-        'fcmToken': fcmToken,
-        'orderId': orderId,
-        'productName': productName,
-      });
+      // Call Supabase Edge Function
+      final response = await http.post(
+        Uri.parse('$_supabaseUrl/functions/v1/send-fcm-notification'),
+        headers: {
+          'Authorization': 'Bearer ${Supabase.instance.client.auth.currentSession?.accessToken}',
+          'Content-Type': 'application/json',
+        },
+        body: jsonEncode({
+          'fcmToken': fcmToken,
+          'title': 'Order Dispatched! 📦',
+          'body': 'Your order for $productName has been dispatched.',
+          'data': {
+            'type': 'order_dispatched',
+            'order_id': orderId,
+          },
+        }),
+      );
       
-      debugPrint('✅ Order dispatch notification sent');
+      if (response.statusCode == 200) {
+        debugPrint('✅ Order dispatch notification sent via Supabase Edge Functions');
+      } else {
+        debugPrint('❌ Error sending order dispatch notification: ${response.body}');
+      }
     } catch (e) {
       debugPrint('❌ Error sending order dispatch notification: $e');
     }
@@ -153,17 +184,32 @@ class FCMSenderService {
         return;
       }
       
-      // Call Cloud Function to send to all SMEs
-      final callable = _functions.httpsCallable('sendAdvisoryNotification');
-      final result = await callable.call({
-        'smeTokens': tokens,
-        'raeName': raeName,
-        'topic': topic.length > 80 ? '${topic.substring(0, 80)}...' : topic,
-        'conversationId': conversationId,
-        'district': district,
-      });
+      int successCount = 0;
+      for (final token in tokens) {
+        final response = await http.post(
+          Uri.parse('$_supabaseUrl/functions/v1/send-fcm-notification'),
+          headers: {
+            'Authorization': 'Bearer ${Supabase.instance.client.auth.currentSession?.accessToken}',
+            'Content-Type': 'application/json',
+          },
+          body: jsonEncode({
+            'fcmToken': token,
+            'title': 'New Advisory Request 🔔',
+            'body': '$raeName needs help: ${topic.length > 80 ? '${topic.substring(0, 80)}...' : topic}',
+            'data': {
+              'type': 'advisory_request',
+              'conversation_id': conversationId,
+              'rae_name': raeName,
+              'district': district,
+            },
+          }),
+        );
+        if (response.statusCode == 200) {
+          successCount++;
+        }
+      }
       
-      debugPrint('✅ Advisory request sent to ${result.data['successCount']} SMEs');
+      debugPrint('✅ Advisory request sent to $successCount SMEs via Supabase Edge Functions');
     } catch (e) {
       debugPrint('❌ Error sending advisory request: $e');
     }
@@ -188,15 +234,30 @@ class FCMSenderService {
         return;
       }
       
-      // Call Cloud Function
-      final callable = _functions.httpsCallable('sendAdvisoryAcceptedNotification');
-      await callable.call({
-        'fcmToken': fcmToken,
-        'smeName': smeName,
-        'conversationId': conversationId,
-      });
+      // Call Supabase Edge Function
+      final response = await http.post(
+        Uri.parse('$_supabaseUrl/functions/v1/send-fcm-notification'),
+        headers: {
+          'Authorization': 'Bearer ${Supabase.instance.client.auth.currentSession?.accessToken}',
+          'Content-Type': 'application/json',
+        },
+        body: jsonEncode({
+          'fcmToken': fcmToken,
+          'title': 'Advisory Request Accepted! ✅',
+          'body': '$smeName has accepted your request and is ready to help.',
+          'data': {
+            'type': 'advisory_accepted',
+            'conversation_id': conversationId,
+            'sme_name': smeName,
+          },
+        }),
+      );
       
-      debugPrint('✅ Advisory accepted notification sent to RAE');
+      if (response.statusCode == 200) {
+        debugPrint('✅ Advisory accepted notification sent to RAE via Supabase Edge Function');
+      } else {
+        debugPrint('❌ Error sending advisory accepted notification: ${response.body}');
+      }
     } catch (e) {
       debugPrint('❌ Error sending advisory accepted notification: $e');
     }
