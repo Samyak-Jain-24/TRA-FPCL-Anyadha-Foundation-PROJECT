@@ -31,6 +31,72 @@ class AuthService {
   static const _roleKey = 'user_role';
   static const _forceRaeProfileCompletionPrefix =
       'force_rae_profile_completion_';
+  static const _raeNotOnboardedMessage =
+      'You are not onboarded by any SME or Admin.';
+
+  String _phoneDigits(String value) {
+    return value.replaceAll(RegExp(r'[^0-9]'), '');
+  }
+
+  Set<String> _phoneCandidates(String phoneNumber) {
+    final trimmed = phoneNumber.trim();
+    final digits = _phoneDigits(trimmed);
+    final candidates = <String>{};
+
+    if (trimmed.isNotEmpty) {
+      candidates.add(trimmed);
+    }
+
+    if (digits.isNotEmpty) {
+      candidates.add(digits);
+      candidates.add('+$digits');
+
+      if (digits.length == 10) {
+        candidates.add('91$digits');
+        candidates.add('+91$digits');
+      }
+
+      if (digits.length == 12 && digits.startsWith('91')) {
+        final local = digits.substring(2);
+        candidates.add(local);
+        candidates.add('+$digits');
+      }
+    }
+
+    return candidates;
+  }
+
+  Future<Map<String, dynamic>?> _findProfileByPhoneFlexible(
+    String phoneNumber, {
+    String? requiredRole,
+  }) async {
+    final candidates = _phoneCandidates(phoneNumber);
+    final requiredRoleUpper = requiredRole?.toUpperCase();
+
+    for (final candidate in candidates) {
+      final profile = await _supabase
+          .from('profiles')
+          .select()
+          .eq('phone', candidate)
+          .limit(1)
+          .maybeSingle();
+
+      if (profile == null) {
+        continue;
+      }
+
+      if (requiredRoleUpper == null) {
+        return profile;
+      }
+
+      final role = profile['role']?.toString().trim().toUpperCase();
+      if (role == requiredRoleUpper) {
+        return profile;
+      }
+    }
+
+    return null;
+  }
 
   // -----------------------------------------------------------------------
   // Role helpers
@@ -84,6 +150,19 @@ class AuthService {
   Future<bool> sendOTP(String phoneNumber) async {
     debugPrint('📱 Sending OTP to: $phoneNumber');
     debugPrint('ℹ️ Only Firebase test numbers work without billing enabled.');
+
+    final selectedRole = _selectedRole ?? 'RAE';
+    final normalizedPhone = phoneNumber.trim();
+    if (selectedRole == 'RAE') {
+      final existingProfile = await _findProfileByPhoneFlexible(
+        normalizedPhone,
+        requiredRole: 'RAE',
+      );
+
+      if (existingProfile == null) {
+        throw Exception(_raeNotOnboardedMessage);
+      }
+    }
 
     final completer = Completer<bool>();
 
@@ -179,6 +258,9 @@ class AuthService {
       throw Exception('Verification failed: ${e.message}');
     } catch (e) {
       debugPrint('❌ OTP verification error: $e');
+      if (e.toString().contains(_raeNotOnboardedMessage)) {
+        throw Exception(_raeNotOnboardedMessage);
+      }
       throw Exception('Failed to verify OTP: $e');
     }
   }
@@ -232,17 +314,22 @@ class AuthService {
       try {
         await _firebaseAuth.signOut();
       } catch (_) {}
+      if (e.toString().contains(_raeNotOnboardedMessage)) {
+        rethrow;
+      }
       throw Exception('Sign-in failed: $e');
     }
   }
 
   /// Check if profile exists in Supabase.
-  /// - If it doesn't exist: create it with the selected role.
+  /// - If it doesn't exist: create it with the selected role, except roles
+  ///   that must be pre-onboarded by SME/Admin.
   /// - If it exists AND the user selected a different role at login: update it.
   ///   This allows role switching during development / multi-role accounts.
   Future<void> _ensureProfileExists(String uid, String? phoneNumber) async {
     final selectedRole = _selectedRole ?? 'RAE';
     final rolesRequiringAdminOnboarding = {
+      'RAE',
       'SME',
       'SUPPLIER',
       'DELIVERY_PARTNER',
@@ -267,11 +354,10 @@ class AuthService {
         // ── Check for pre-registered profile (onboarded by SME/Admin) ───
         // Match by phone number to link the pre-registered profile
         if (normalizedPhone.isNotEmpty) {
-          preRegistered = await _supabase
-              .from('profiles')
-              .select()
-              .eq('phone', normalizedPhone)
-              .maybeSingle();
+          preRegistered = await _findProfileByPhoneFlexible(
+            normalizedPhone,
+            requiredRole: selectedRole,
+          );
         }
 
         if (preRegistered != null) {
@@ -320,6 +406,9 @@ class AuthService {
           }
         } else {
           if (rolesRequiringAdminOnboarding.contains(selectedRole)) {
+            if (selectedRole == 'RAE') {
+              throw Exception(_raeNotOnboardedMessage);
+            }
             throw Exception(
               'This role must be onboarded by FPCL Admin before login. Contact Admin to pre-register your phone number.',
             );
