@@ -1010,9 +1010,11 @@ class _OnboardUserDialogState extends State<_OnboardUserDialog> {
   bool _submitting = false;
 
   static const _roleLabels = {
+    'RAE': 'Rural Agripreneur (RAE)',
     'SME': 'SME / District Advisor',
     'SUPPLIER': 'Input Supplier',
     'DELIVERY_PARTNER': 'Delivery Partner',
+    'ADMIN': 'FPCL Admin',
   };
 
   @override

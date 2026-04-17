@@ -32,71 +32,20 @@ class AuthService {
   static const _forceRaeProfileCompletionPrefix =
       'force_rae_profile_completion_';
   static const _raeNotOnboardedMessage =
-      'You are not onboarded by any SME or Admin.';
-
-  String _phoneDigits(String value) {
-    return value.replaceAll(RegExp(r'[^0-9]'), '');
-  }
-
-  Set<String> _phoneCandidates(String phoneNumber) {
-    final trimmed = phoneNumber.trim();
-    final digits = _phoneDigits(trimmed);
-    final candidates = <String>{};
-
-    if (trimmed.isNotEmpty) {
-      candidates.add(trimmed);
-    }
-
-    if (digits.isNotEmpty) {
-      candidates.add(digits);
-      candidates.add('+$digits');
-
-      if (digits.length == 10) {
-        candidates.add('91$digits');
-        candidates.add('+91$digits');
-      }
-
-      if (digits.length == 12 && digits.startsWith('91')) {
-        final local = digits.substring(2);
-        candidates.add(local);
-        candidates.add('+$digits');
-      }
-    }
-
-    return candidates;
-  }
-
-  Future<Map<String, dynamic>?> _findProfileByPhoneFlexible(
-    String phoneNumber, {
-    String? requiredRole,
-  }) async {
-    final candidates = _phoneCandidates(phoneNumber);
-    final requiredRoleUpper = requiredRole?.toUpperCase();
-
-    for (final candidate in candidates) {
-      final profile = await _supabase
-          .from('profiles')
-          .select()
-          .eq('phone', candidate)
-          .limit(1)
-          .maybeSingle();
-
-      if (profile == null) {
-        continue;
-      }
-
-      if (requiredRoleUpper == null) {
-        return profile;
-      }
-
-      final role = profile['role']?.toString().trim().toUpperCase();
-      if (role == requiredRoleUpper) {
-        return profile;
-      }
-    }
-
-    return null;
-  }
+      'RAE login is only for onboarded users. Ask SME/Admin to onboard this phone number first.';
+  static const _configuredAdminPhones =
+      String.fromEnvironment('FPCL_ADMIN_PHONES');
+  static const _legacyConfiguredAdminPhone =
+      String.fromEnvironment('FPCL_ADMIN_PHONE');
+  static const _testingBypassPhones =
+      String.fromEnvironment('FPCL_TEST_BYPASS_PHONES');
+  static const _rolesRequiringPreOnboarding = {
+    'RAE',
+    'SME',
+    'SUPPLIER',
+    'DELIVERY_PARTNER',
+    'ADMIN',
+  };
 
   // -----------------------------------------------------------------------
   // Role helpers
@@ -144,25 +93,175 @@ class AuthService {
     await prefs.remove('$_forceRaeProfileCompletionPrefix$uid');
   }
 
+  String _normalizePhone(String phone) {
+    final trimmed = phone.trim();
+    if (trimmed.isEmpty) return '';
+
+    final hasPlusPrefix = trimmed.startsWith('+');
+    final digitsOnly = trimmed.replaceAll(RegExp(r'\D'), '');
+    if (digitsOnly.isEmpty) return '';
+
+    if (hasPlusPrefix) {
+      return '+$digitsOnly';
+    }
+
+    if (digitsOnly.length == 10) {
+      return '+91$digitsOnly';
+    }
+
+    if (digitsOnly.length == 12 && digitsOnly.startsWith('91')) {
+      return '+$digitsOnly';
+    }
+
+    return '+$digitsOnly';
+  }
+
+  List<String> _phoneVariants(String phone) {
+    final trimmed = phone.trim();
+    final normalized = _normalizePhone(trimmed);
+    final digitsOnly = trimmed.replaceAll(RegExp(r'\D'), '');
+
+    final variants = <String>{
+      if (trimmed.isNotEmpty) trimmed,
+      if (normalized.isNotEmpty) normalized,
+      if (digitsOnly.isNotEmpty) digitsOnly,
+      if (digitsOnly.length == 12 && digitsOnly.startsWith('91'))
+        digitsOnly.substring(2),
+      if (digitsOnly.length == 10) '+91$digitsOnly',
+    };
+
+    return variants.toList();
+  }
+
+  Future<Map<String, dynamic>?> _findProfileByPhone({
+    required String phone,
+    String? role,
+  }) async {
+    final variants = _phoneVariants(phone);
+    for (final variant in variants) {
+      final row = role == null
+          ? await _supabase
+                .from('profiles')
+                .select()
+                .eq('phone', variant)
+                .maybeSingle()
+          : await _supabase
+                .from('profiles')
+                .select()
+                .eq('phone', variant)
+                .eq('role', role)
+                .maybeSingle();
+
+      if (row != null) {
+        return Map<String, dynamic>.from(row as Map);
+      }
+    }
+    return null;
+  }
+
+  bool _isTestingBypassPhone(String normalizedPhone) {
+    if (!kDebugMode) return false;
+
+    final rawList = _testingBypassPhones.trim();
+    if (rawList.isEmpty) return false;
+
+    final configuredPhones = <String>{};
+    for (final entry in rawList.split(',')) {
+      final normalized = _normalizePhone(entry);
+      if (normalized.isNotEmpty) {
+        configuredPhones.add(normalized);
+      }
+    }
+
+    return configuredPhones.contains(normalizedPhone);
+  }
+
+  void _assertAdminPhonePolicy(String normalizedPhone) {
+    final configuredAdminPhones = <String>{};
+
+    final rawList = _configuredAdminPhones.trim();
+    if (rawList.isNotEmpty) {
+      final entries = rawList.split(',');
+      for (final entry in entries) {
+        final normalized = _normalizePhone(entry);
+        if (normalized.isNotEmpty) {
+          configuredAdminPhones.add(normalized);
+        }
+      }
+    }
+
+    // Backward compatibility for older single-value config.
+    final legacyPhone = _normalizePhone(_legacyConfiguredAdminPhone);
+    if (legacyPhone.isNotEmpty) {
+      configuredAdminPhones.add(legacyPhone);
+    }
+
+    if (configuredAdminPhones.isEmpty) {
+      throw Exception(
+        'Admin phones are not configured. Set --dart-define=FPCL_ADMIN_PHONES=+91XXXXXXXXXX,+91YYYYYYYYYY.',
+      );
+    }
+
+    if (!configuredAdminPhones.contains(normalizedPhone)) {
+      throw Exception(
+        'Only configured FPCL Admin phone numbers can request ADMIN login.',
+      );
+    }
+  }
+
+  Future<void> _assertOtpPolicyBeforeSend(String phoneNumber) async {
+    final selectedRole = _selectedRole ?? 'RAE';
+    final normalizedPhone = _normalizePhone(phoneNumber);
+
+    if (normalizedPhone.isEmpty) {
+      throw Exception('Invalid phone number. Use format: +91XXXXXXXXXX');
+    }
+
+    if (_isTestingBypassPhone(normalizedPhone)) {
+      debugPrint('🧪 Test bypass enabled for phone: $normalizedPhone');
+      return;
+    }
+
+    if (!_rolesRequiringPreOnboarding.contains(selectedRole)) {
+      return;
+    }
+
+    if (selectedRole == 'ADMIN') {
+      _assertAdminPhonePolicy(normalizedPhone);
+    }
+
+    final onboarded = await _findProfileByPhone(
+      phone: normalizedPhone,
+      role: selectedRole,
+    );
+
+    if (onboarded == null) {
+      if (selectedRole == 'RAE') {
+        throw Exception(
+          'RAE login is only for onboarded users. Ask SME/Admin to onboard this phone number first.',
+        );
+      }
+
+      if (selectedRole == 'ADMIN') {
+        throw Exception(
+          'This phone number is not onboarded as ADMIN. Contact system administrator.',
+        );
+      }
+
+      throw Exception(
+        'This role must be onboarded by FPCL Admin before login. Contact Admin to pre-register your phone number.',
+      );
+    }
+  }
+
   /// Send OTP to phone number.
   /// Uses a Completer so this method only returns AFTER codeSent fires,
   /// ensuring _verificationId is always set before the OTP screen is shown.
   Future<bool> sendOTP(String phoneNumber) async {
+    await _assertOtpPolicyBeforeSend(phoneNumber);
+
     debugPrint('📱 Sending OTP to: $phoneNumber');
     debugPrint('ℹ️ Only Firebase test numbers work without billing enabled.');
-
-    final selectedRole = _selectedRole ?? 'RAE';
-    final normalizedPhone = phoneNumber.trim();
-    if (selectedRole == 'RAE') {
-      final existingProfile = await _findProfileByPhoneFlexible(
-        normalizedPhone,
-        requiredRole: 'RAE',
-      );
-
-      if (existingProfile == null) {
-        throw Exception(_raeNotOnboardedMessage);
-      }
-    }
 
     final completer = Completer<bool>();
 
@@ -313,6 +412,7 @@ class AuthService {
     } catch (e) {
       try {
         await _firebaseAuth.signOut();
+        await clearCachedRole();
       } catch (_) {}
       if (e.toString().contains(_raeNotOnboardedMessage)) {
         rethrow;
@@ -321,24 +421,19 @@ class AuthService {
     }
   }
 
-  /// Check if profile exists in Supabase.
-  /// - If it doesn't exist: create it with the selected role, except roles
-  ///   that must be pre-onboarded by SME/Admin.
-  /// - If it exists AND the user selected a different role at login: update it.
-  ///   This allows role switching during development / multi-role accounts.
+  /// Ensures profile exists and enforces strict onboarding policy.
+  /// Role selection at login does not grant access unless onboarding rules pass.
   Future<void> _ensureProfileExists(String uid, String? phoneNumber) async {
     final selectedRole = _selectedRole ?? 'RAE';
-    final rolesRequiringAdminOnboarding = {
-      'RAE',
-      'SME',
-      'SUPPLIER',
-      'DELIVERY_PARTNER',
-      'ADMIN',
-    };
-    final normalizedPhone = (phoneNumber ?? '').trim();
+    final normalizedPhone = _normalizePhone(phoneNumber ?? '');
     final now = DateTime.now().toIso8601String();
     String roleToPersist = selectedRole;
     bool shouldForceRaeCompletion = false;
+    final isTestBypassPhone = _isTestingBypassPhone(normalizedPhone);
+
+    if (selectedRole == 'ADMIN' && !isTestBypassPhone) {
+      _assertAdminPhonePolicy(normalizedPhone);
+    }
 
     try {
       debugPrint('📊 Checking profile for UID: $uid');
@@ -354,9 +449,9 @@ class AuthService {
         // ── Check for pre-registered profile (onboarded by SME/Admin) ───
         // Match by phone number to link the pre-registered profile
         if (normalizedPhone.isNotEmpty) {
-          preRegistered = await _findProfileByPhoneFlexible(
-            normalizedPhone,
-            requiredRole: selectedRole,
+          preRegistered = await _findProfileByPhone(
+            phone: normalizedPhone,
+            role: selectedRole,
           );
         }
 
@@ -405,31 +500,32 @@ class AuthService {
             }
           }
         } else {
-          if (rolesRequiringAdminOnboarding.contains(selectedRole)) {
-            if (selectedRole == 'RAE') {
-              throw Exception(_raeNotOnboardedMessage);
+          if (isTestBypassPhone) {
+            roleToPersist = selectedRole;
+            if (roleToPersist == 'RAE') {
+              shouldForceRaeCompletion = true;
             }
+            debugPrint(
+              '🧪 Creating test bypass profile with role: $selectedRole',
+            );
+            await _supabase.from('profiles').upsert({
+              'uid': uid,
+              'phone': normalizedPhone,
+              'role': roleToPersist,
+              'created_at': now,
+              'updated_at': now,
+            }, onConflict: 'uid');
+          } else if (selectedRole == 'RAE') {
+            throw Exception(_raeNotOnboardedMessage);
+          } else if (selectedRole == 'ADMIN') {
+            throw Exception(
+              'This phone number is not onboarded as ADMIN. Contact system administrator.',
+            );
+          } else {
             throw Exception(
               'This role must be onboarded by FPCL Admin before login. Contact Admin to pre-register your phone number.',
             );
           }
-
-          // ── New user: create profile ──────────────────────────────
-          roleToPersist = selectedRole;
-          if (roleToPersist == 'RAE') {
-            shouldForceRaeCompletion = true;
-          }
-          debugPrint('📝 Creating new profile with role: $selectedRole');
-          await _supabase.from('profiles').upsert({
-            'uid': uid,
-            'phone': normalizedPhone,
-            'role': roleToPersist,
-            'created_at': now,
-            'updated_at': now,
-          }, onConflict: 'uid');
-          debugPrint(
-            '✅ New profile created for UID: $uid with role: $selectedRole',
-          );
         }
       } else {
         // ── Existing user: preserve stored role ────────────────────

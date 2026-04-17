@@ -346,7 +346,7 @@ class AdminService {
     required String district,
     String? email,
   }) async {
-    const allowedRoles = {'SME', 'SUPPLIER', 'DELIVERY_PARTNER'};
+    const allowedRoles = {'RAE', 'SME', 'SUPPLIER', 'DELIVERY_PARTNER', 'ADMIN'};
     if (!allowedRoles.contains(role)) {
       throw Exception('Unsupported onboarding role: $role');
     }
