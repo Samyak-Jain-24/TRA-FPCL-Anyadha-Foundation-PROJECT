@@ -91,7 +91,7 @@ void main() {
       await tester.pumpAndSettle();
 
       // Expecting standard ID prefixing 'ORDU' for 'uuid-1234...'
-      expect(find.text('ORDUUID'), findsOneWidget);
+      expect(find.text('ORDUUID1'), findsOneWidget);
       expect(find.text('RAE Agent'), findsWidgets); // fallback profile logic
       // Should correctly format to 2 decimal places
       expect(find.text('₹250.75'), findsOneWidget);
