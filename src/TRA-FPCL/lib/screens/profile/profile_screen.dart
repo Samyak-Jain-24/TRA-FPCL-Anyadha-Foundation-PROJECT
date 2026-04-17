@@ -6,6 +6,7 @@ import '../../l10n/app_localizations.dart';
 import '../../services/auth_service.dart';
 import '../../services/language_service.dart';
 import '../../services/offline_sync_service.dart';
+import '../../main.dart';
 import 'package:tra_fpcl_app/widgets/text_localized.dart';
 
 /// Universal Profile Screen — works for RAE, SME, SUPPLIER, and ADMIN.
@@ -601,6 +602,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   );
                   if (confirmed == true && mounted) {
                     await AuthService().signOut();
+                    // Use pushAndRemoveUntil instead of popUntil false
+                    // to avoid popping the root app frame and showing a black screen on modern Android.
+                    if (mounted) {
+                      Navigator.of(context).pushAndRemoveUntil(
+                        MaterialPageRoute(builder: (_) => const AuthWrapper()),
+                        (_) => false,
+                      );
+                    }
                   }
                 },
                 icon: const Icon(Icons.logout, color: Colors.red),

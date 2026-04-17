@@ -194,40 +194,6 @@ class _SMEDashboardState extends State<SMEDashboard> {
                 ),
               ),
 
-              // Notification bell with red dot badge
-              Stack(
-                clipBehavior: Clip.none,
-                children: [
-                  IconButton(
-                    icon: const Icon(
-                      Icons.notifications_outlined,
-                      color: Colors.white,
-                      size: 28,
-                    ),
-                    onPressed: () {
-                      ScaffoldMessenger.of(context).showSnackBar(
-                        const SnackBar(
-                          content: TextLocalized('Notifications – Coming Soon'),
-                        ),
-                      );
-                    },
-                  ),
-                  // Red dot
-                  Positioned(
-                    top: 8,
-                    right: 8,
-                    child: Container(
-                      width: 10,
-                      height: 10,
-                      decoration: BoxDecoration(
-                        color: Colors.red,
-                        shape: BoxShape.circle,
-                        border: Border.all(color: _purpleDeep, width: 1.5),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
             ],
           ),
         );
