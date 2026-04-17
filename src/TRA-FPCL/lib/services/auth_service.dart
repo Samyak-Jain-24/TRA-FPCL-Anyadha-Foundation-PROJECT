@@ -196,10 +196,13 @@ class AuthService {
       configuredAdminPhones.add(legacyPhone);
     }
 
+    // Allowlist is optional. When not configured, ADMIN access is still
+    // enforced by onboarding/profile role checks.
     if (configuredAdminPhones.isEmpty) {
-      throw Exception(
-        'Admin phones are not configured. Set --dart-define=FPCL_ADMIN_PHONES=+91XXXXXXXXXX,+91YYYYYYYYYY.',
+      debugPrint(
+        '⚠️ FPCL_ADMIN_PHONES is not configured; using onboarding-based ADMIN checks only.',
       );
+      return;
     }
 
     if (!configuredAdminPhones.contains(normalizedPhone)) {
