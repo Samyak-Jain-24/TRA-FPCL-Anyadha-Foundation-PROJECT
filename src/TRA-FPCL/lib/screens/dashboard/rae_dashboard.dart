@@ -65,6 +65,11 @@ class _RAEDashboardState extends State<RAEDashboard> {
   String _raeName = 'RAE User';
   bool _fabOpen = false;
 
+  // Cache last non-empty snapshots so sections don't vanish during
+  // transient Supabase stream reconnections that emit an empty list.
+  List<Map<String, dynamic>> _lastOrders = [];
+  List<Map<String, dynamic>> _lastConversations = [];
+
   @override
   void initState() {
     super.initState();
@@ -723,34 +728,39 @@ class _RAEDashboardState extends State<RAEDashboard> {
     final uid = _raeUid;
 
     return StreamBuilder<List<Map<String, dynamic>>>(
-      stream: _conversationsStream.map((
-        rows,
-      ) {
-        // Filter conversations for this RAE
-        final filtered = rows.where((r) {
-          return r['rae_uid'] == uid &&
-              r['status'] != null &&
-              (r['status'] == 'active' || r['status'] == 'pending');
-        }).toList();
-
-        // Sort by last message time
-        filtered.sort((a, b) {
-          final dateA =
-              DateTime.tryParse(a['last_message_at']?.toString() ?? '') ??
-              DateTime.now();
-          final dateB =
-              DateTime.tryParse(b['last_message_at']?.toString() ?? '') ??
-              DateTime.now();
-          return dateB.compareTo(dateA);
-        });
-
-        return filtered;
-      }),
+      stream: _conversationsStream,
       builder: (context, snapshot) {
-        final conversations = snapshot.data ?? [];
+        // Filter and sort raw rows
+        List<Map<String, dynamic>> filtered;
+        final raw = snapshot.data;
+        if (raw != null && raw.isNotEmpty) {
+          filtered = raw.where((r) {
+            return r['rae_uid'] == uid &&
+                r['status'] != null &&
+                (r['status'] == 'active' || r['status'] == 'pending');
+          }).toList();
+
+          filtered.sort((a, b) {
+            final dateA =
+                DateTime.tryParse(a['last_message_at']?.toString() ?? '') ??
+                DateTime(2000);
+            final dateB =
+                DateTime.tryParse(b['last_message_at']?.toString() ?? '') ??
+                DateTime(2000);
+            return dateB.compareTo(dateA);
+          });
+
+          // Update cache only when the filtered result is non-empty to avoid
+          // vanishing during transient Supabase reconnection empty emissions.
+          if (filtered.isNotEmpty) {
+            _lastConversations = filtered;
+          }
+        }
+
+        final conversations = _lastConversations;
 
         if (conversations.isEmpty) {
-          return const SizedBox.shrink(); // Hide when no conversations
+          return const SizedBox.shrink(); // Hide when genuinely no conversations
         }
 
         return Column(
@@ -961,7 +971,13 @@ class _RAEDashboardState extends State<RAEDashboard> {
     return StreamBuilder<List<Map<String, dynamic>>>(
       stream: _ordersStream,
       builder: (context, snapshot) {
-        final all = snapshot.data ?? [];
+        // Update cache only when stream emits a non-empty list to avoid
+        // vanishing during transient Supabase reconnection empty emissions.
+        final raw = snapshot.data;
+        if (raw != null && raw.isNotEmpty) {
+          _lastOrders = raw;
+        }
+        final all = _lastOrders;
         // Only show dispatched orders for this RAE that still have a delivery_otp
         final dispatched = all
             .where(

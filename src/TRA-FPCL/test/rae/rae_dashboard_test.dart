@@ -112,5 +112,107 @@ void main() {
       await pumpScreen(tester, buildScreen(farmers: []));
       expect(find.textContaining('Register Your First Farmer'), findsOneWidget);
     });
+
+    // -----------------------------------------------------------------------
+    // Regression: sections must NOT disappear on transient empty stream emit
+    // -----------------------------------------------------------------------
+
+    testWidgets(
+        'OTP section stays visible when stream transiently emits empty list',
+        (tester) async {
+      final controller = StreamController<List<Map<String, dynamic>>>.broadcast();
+
+      await tester.pumpWidget(MaterialApp(
+        localizationsDelegates: const [
+          AppLocalizations.delegate,
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+        ],
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: RAEDashboard(
+          raeUid: 'test-rae-uid',
+          initialProfileData: const {'name': 'Test RAE', 'district': 'Hyderabad'},
+          farmerService: FakeFarmerService([]),
+          advisoryService: FakeAdvisoryService(),
+          ordersStream: controller.stream,
+          conversationsStream: const Stream.empty(),
+          notificationsStream: const Stream.empty(),
+        ),
+      ));
+
+      // 1. Emit a dispatched order with OTP → section should appear.
+      controller.add([
+        {
+          'id': 'ord-abc123',
+          'rae_uid': 'test-rae-uid',
+          'status': 'dispatched',
+          'delivery_otp': '8421',
+          'total_amount': 1200,
+        },
+      ]);
+      await tester.pump();
+      await tester.pump();
+      expect(find.text('Share OTP with Delivery Partner'), findsOneWidget);
+      expect(find.text('8421'), findsOneWidget);
+
+      // 2. Stream transiently emits empty list (simulates Supabase reconnect).
+      controller.add([]);
+      await tester.pump();
+      await tester.pump();
+
+      // Section must still be visible thanks to the cached value.
+      expect(find.text('Share OTP with Delivery Partner'), findsOneWidget);
+      expect(find.text('8421'), findsOneWidget);
+
+      await controller.close();
+    });
+
+    testWidgets(
+        'Conversations section stays visible when stream transiently emits empty list',
+        (tester) async {
+      final controller = StreamController<List<Map<String, dynamic>>>.broadcast();
+
+      await tester.pumpWidget(MaterialApp(
+        localizationsDelegates: const [
+          AppLocalizations.delegate,
+          GlobalMaterialLocalizations.delegate,
+          GlobalWidgetsLocalizations.delegate,
+        ],
+        supportedLocales: AppLocalizations.supportedLocales,
+        home: RAEDashboard(
+          raeUid: 'test-rae-uid',
+          initialProfileData: const {'name': 'Test RAE', 'district': 'Hyderabad'},
+          farmerService: FakeFarmerService([]),
+          advisoryService: FakeAdvisoryService(),
+          ordersStream: const Stream.empty(),
+          conversationsStream: controller.stream,
+          notificationsStream: const Stream.empty(),
+        ),
+      ));
+
+      // 1. Emit an active conversation → section should appear.
+      controller.add([
+        {
+          'id': 'conv-xyz',
+          'rae_uid': 'test-rae-uid',
+          'status': 'active',
+          'last_message': 'Hello!',
+          'last_message_at': '2026-04-17T10:00:00Z',
+        },
+      ]);
+      await tester.pump();
+      await tester.pump();
+      expect(find.text('My Advisory Conversations'), findsOneWidget);
+
+      // 2. Stream transiently emits empty list (simulates Supabase reconnect).
+      controller.add([]);
+      await tester.pump();
+      await tester.pump();
+
+      // Section must still be visible thanks to the cached value.
+      expect(find.text('My Advisory Conversations'), findsOneWidget);
+
+      await controller.close();
+    });
   });
 }
