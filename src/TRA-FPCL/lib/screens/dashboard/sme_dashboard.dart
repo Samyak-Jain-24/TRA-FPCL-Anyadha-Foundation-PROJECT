@@ -44,6 +44,15 @@ class _SMEDashboardState extends State<SMEDashboard> {
   late final String _smeUid;
   late final AdvisoryService _advisoryService;
 
+  late final Stream<List<OnboardedRae>> _myRaesStream;
+  late final Stream<List<ConversationItem>> _conversationsStream;
+  late final Stream<List<IssueItem>> _issuesStream;
+  late final Stream<List<Advisory>> _advisoriesStream;
+
+  late final Future<Map<String, String>> _smeProfileFuture;
+  Stream<List<ConversationItem>>? _pendingRequestsStream;
+  String? _smeDistrict;
+
   @override
   void initState() {
     super.initState();
@@ -56,6 +65,23 @@ class _SMEDashboardState extends State<SMEDashboard> {
       } catch (_) {}
     }
     _smeUid = widget.smeUid ?? fallbackUid;
+
+    _myRaesStream = _smeService.myRaesStream(_smeUid);
+    _conversationsStream = _smeService.conversationsStream(_smeUid);
+    _issuesStream = _smeService.issuesStream(_smeUid);
+    _advisoriesStream = _advisoryService.advisoriesBySmeStream(_smeUid);
+
+    _smeProfileFuture = _smeService.getSmeProfile(_smeUid);
+    _smeProfileFuture.then((profile) {
+      if (mounted) {
+        setState(() {
+          _smeDistrict = profile['district'] ?? '';
+          if (_smeDistrict!.isNotEmpty) {
+            _pendingRequestsStream = _smeService.pendingRequestsStream(_smeDistrict!);
+          }
+        });
+      }
+    });
   }
 
   // -----------------------------------------------------------------
@@ -151,7 +177,7 @@ class _SMEDashboardState extends State<SMEDashboard> {
 
   Widget _buildHeader() {
     return FutureBuilder<Map<String, String>>(
-      future: _smeService.getSmeProfile(_smeUid),
+      future: _smeProfileFuture,
       builder: (context, snapshot) {
         final name = snapshot.data?['name'] ?? 'District Advisor';
         final district = snapshot.data?['district'] ?? 'Hyderabad';
@@ -315,19 +341,14 @@ class _SMEDashboardState extends State<SMEDashboard> {
   // -----------------------------------------------------------------
 
   Widget _buildPendingOrdersSection() {
-    return FutureBuilder<Map<String, dynamic>>(
-      future: _smeService.getSmeProfile(_smeUid),
-      builder: (context, profileSnap) {
-        if (!profileSnap.hasData) {
-          return const SizedBox.shrink();
-        }
+    if (_smeDistrict == null || _smeDistrict!.isEmpty) {
+      return const SizedBox.shrink();
+    }
 
-        final district = profileSnap.data?['district'] ?? '';
-
-        return FutureBuilder<int>(
-          future: _smeService.getPendingOrdersCount(district),
-          builder: (context, countSnap) {
-            final count = countSnap.data ?? 0;
+    return FutureBuilder<int>(
+      future: _smeService.getPendingOrdersCount(_smeDistrict!),
+      builder: (context, countSnap) {
+        final count = countSnap.data ?? 0;
 
             if (count == 0) {
               return Container(
@@ -451,7 +472,7 @@ class _SMEDashboardState extends State<SMEDashboard> {
                               ),
                               const SizedBox(height: 4),
                               TextLocalized(
-                                '$count order${count > 1 ? "s" : ""} from $district district',
+                                '$count order${count > 1 ? "s" : ""} from $_smeDistrict district',
                                 style: const TextStyle(
                                   color: Colors.white70,
                                   fontSize: 13,
@@ -492,8 +513,6 @@ class _SMEDashboardState extends State<SMEDashboard> {
             );
           },
         );
-      },
-    );
   }
 
   // -----------------------------------------------------------------
@@ -502,7 +521,7 @@ class _SMEDashboardState extends State<SMEDashboard> {
 
   Widget _buildMyRaesSection() {
     return StreamBuilder<List<OnboardedRae>>(
-      stream: _smeService.myRaesStream(_smeUid),
+      stream: _myRaesStream,
       builder: (context, snapshot) {
         final raes = snapshot.data ?? [];
 
@@ -748,7 +767,7 @@ class _SMEDashboardState extends State<SMEDashboard> {
 
   Widget _buildConversationsSection() {
     return StreamBuilder<List<ConversationItem>>(
-      stream: _smeService.conversationsStream(_smeUid),
+      stream: _conversationsStream,
       builder: (context, snapshot) {
         final conversations = snapshot.data ?? [];
         final newCount = _smeService.countUnread(conversations);
@@ -934,18 +953,13 @@ class _SMEDashboardState extends State<SMEDashboard> {
   // -----------------------------------------------------------------
 
   Widget _buildPendingRequestsSection() {
-    return FutureBuilder<String?>(
-      future: _smeService.getSmeProfile(_smeUid).then((p) => p['district']),
-      builder: (context, districtSnapshot) {
-        final smeDistrict = districtSnapshot.data ?? '';
+    if (_pendingRequestsStream == null || _smeDistrict == null || _smeDistrict!.isEmpty) {
+      return const SizedBox.shrink();
+    }
 
-        if (smeDistrict.isEmpty) {
-          return const SizedBox.shrink();
-        }
-
-        return StreamBuilder<List<ConversationItem>>(
-          stream: _smeService.pendingRequestsStream(smeDistrict),
-          builder: (context, snapshot) {
+    return StreamBuilder<List<ConversationItem>>(
+      stream: _pendingRequestsStream,
+      builder: (context, snapshot) {
             final pendingRequests = snapshot.data ?? [];
 
             if (pendingRequests.isEmpty) {
@@ -1019,8 +1033,6 @@ class _SMEDashboardState extends State<SMEDashboard> {
             );
           },
         );
-      },
-    );
   }
 
   Widget _buildPendingRequestTile(ConversationItem request) {
@@ -1178,7 +1190,7 @@ class _SMEDashboardState extends State<SMEDashboard> {
 
   Widget _buildIssuesSection() {
     return StreamBuilder<List<IssueItem>>(
-      stream: _smeService.issuesStream(_smeUid),
+      stream: _issuesStream,
       builder: (context, snapshot) {
         final issues = snapshot.data ?? [];
 
@@ -1552,7 +1564,7 @@ class _SMEDashboardState extends State<SMEDashboard> {
 
   Widget _buildAdvisoriesSection() {
     return StreamBuilder<List<Advisory>>(
-      stream: _advisoryService.advisoriesBySmeStream(_smeUid),
+      stream: _advisoriesStream,
       builder: (context, snapshot) {
         final advisories = snapshot.data ?? [];
 
