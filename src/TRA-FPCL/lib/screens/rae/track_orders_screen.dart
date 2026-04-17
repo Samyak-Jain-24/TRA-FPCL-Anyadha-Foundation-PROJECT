@@ -220,9 +220,10 @@ class _TrackOrdersScreenState extends State<TrackOrdersScreen>
 
   Widget _orderCard(Map<String, dynamic> order, {bool demo = false}) {
     final status = order['status']?.toString() ?? 'pending';
+    final rawId = order['id']?.toString() ?? '';
     final orderId = demo
         ? order['id'].toString()
-        : '#${order['id']?.toString().substring(0, 8).toUpperCase() ?? '--------'}';
+        : (rawId.length >= 6 ? 'ORD${rawId.substring(0, 6).toUpperCase().replaceAll('-', '')}' : 'ORDER');
     final createdAt = order['created_at'] != null
         ? _formatDate(order['created_at'].toString())
         : 'N/A';
@@ -397,7 +398,7 @@ class _TrackOrdersScreenState extends State<TrackOrdersScreen>
                 final isDemo = demo || rawId.isEmpty || rawId.startsWith('ORD');
                 final displayId = demo
                     ? orderId
-                    : '#${rawId.substring(0, 8).toUpperCase()}';
+                    : (rawId.length >= 6 ? 'ORD${rawId.substring(0, 6).toUpperCase().replaceAll('-', '')}' : 'ORDER');
                 Navigator.push(
                   context,
                   MaterialPageRoute(

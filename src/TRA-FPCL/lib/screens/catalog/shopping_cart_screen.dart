@@ -297,9 +297,9 @@ class _ShoppingCartScreenState extends State<ShoppingCartScreen> {
   }
 
   void _showOrderSuccess(String orderId) {
-    final shortId = orderId.length >= 8
-        ? '#${orderId.substring(0, 8).toUpperCase()}'
-        : '#$orderId';
+    final shortId = orderId.length >= 6
+        ? 'ORD${orderId.substring(0, 6).toUpperCase().replaceAll('-', '')}'
+        : 'ORDER';
     showModalBottomSheet(
       context: context,
       isDismissible: false,

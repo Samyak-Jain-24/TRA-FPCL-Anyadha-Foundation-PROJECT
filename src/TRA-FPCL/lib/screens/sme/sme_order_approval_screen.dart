@@ -66,7 +66,7 @@ class _SmeOrderApprovalScreenState extends State<SmeOrderApprovalScreen> {
 
         enrichedOrders.add(OrderSummary(
           id: order['id'].toString(),
-          displayId: 'ORD${order['id'].toString().substring(0, 4).toUpperCase()}',
+          displayId: order['id'].toString().length >= 6 ? 'ORD${order['id'].toString().substring(0, 6).toUpperCase().replaceAll('-', '')}' : 'ORDER',
           raeUid: raeUid,
           raeName: raeProfile?['name']?.toString() ?? 'RAE Agent',
           raeCode: 'RAE-${(_smeDistrict).substring(0, 3).toUpperCase()}-001',

@@ -527,7 +527,7 @@ class AdminService {
 
       return OrderSummary(
         id: oid,
-        displayId: 'ORD${1230 + idx}',
+        displayId: oid.length >= 6 ? 'ORD${oid.substring(0, 6).toUpperCase().replaceAll('-', '')}' : 'ORDER',
         raeUid: raeUid,
         raeName: profile?['name']?.toString() ?? 'RAE Agent',
         raeCode:
