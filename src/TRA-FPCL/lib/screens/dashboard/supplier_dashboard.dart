@@ -863,8 +863,7 @@ class _SupplierDashboardState extends State<SupplierDashboard> {
               title:
                   const TextLocalized('Sign Out', style: TextStyle(color: Colors.red)),
               onTap: () async {
-                Navigator.pop(context);
-                await AuthService().signOut();
+                await _quickSignOut(context);
               },
             ),
             const SizedBox(height: 8),
@@ -872,6 +871,23 @@ class _SupplierDashboardState extends State<SupplierDashboard> {
         ),
       ),
     );
+  }
+
+  Future<void> _quickSignOut(BuildContext context) async {
+    try {
+      Navigator.of(context, rootNavigator: true).popUntil(
+        (route) => route.isFirst,
+      );
+      await AuthService().signOut();
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(this.context).showSnackBar(
+        SnackBar(
+          content: TextLocalized('Failed to sign out: $e'),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
   }
 
   // -------------------------------------------------------------------------

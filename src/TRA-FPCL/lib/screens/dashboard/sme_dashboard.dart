@@ -1832,29 +1832,7 @@ class _SMEDashboardState extends State<SMEDashboard> {
                   style: TextStyle(color: Colors.red),
                 ),
                 onTap: () async {
-                  Navigator.pop(ctx);
-                  final confirmed = await showDialog<bool>(
-                    context: context,
-                    builder: (dCtx) => AlertDialog(
-                      title: const TextLocalized('Sign Out'),
-                      content: const TextLocalized(
-                        'Are you sure you want to sign out?',
-                      ),
-                      actions: [
-                        TextButton(
-                          onPressed: () => Navigator.pop(dCtx, false),
-                          child: const TextLocalized('Cancel'),
-                        ),
-                        TextButton(
-                          onPressed: () => Navigator.pop(dCtx, true),
-                          child: const TextLocalized('Sign Out'),
-                        ),
-                      ],
-                    ),
-                  );
-                  if (confirmed == true && context.mounted) {
-                    await AuthService().signOut();
-                  }
+                  await _quickSignOut(context);
                 },
               ),
             ],
@@ -1862,6 +1840,23 @@ class _SMEDashboardState extends State<SMEDashboard> {
         );
       },
     );
+  }
+
+  Future<void> _quickSignOut(BuildContext context) async {
+    try {
+      Navigator.of(context, rootNavigator: true).popUntil(
+        (route) => route.isFirst,
+      );
+      await AuthService().signOut();
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(this.context).showSnackBar(
+        SnackBar(
+          content: TextLocalized('Failed to sign out: $e'),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
   }
 
   // -----------------------------------------------------------------

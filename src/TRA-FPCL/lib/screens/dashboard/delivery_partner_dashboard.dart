@@ -1189,27 +1189,7 @@ class _DeliveryPartnerDashboardState extends State<DeliveryPartnerDashboard>
               title: const TextLocalized('Sign Out',
                   style: TextStyle(color: Colors.red)),
               onTap: () async {
-                Navigator.pop(context);
-                final confirmed = await showDialog<bool>(
-                  context: context,
-                  builder: (ctx) => AlertDialog(
-                    title: const TextLocalized('Sign Out'),
-                    content: const TextLocalized(
-                        'Are you sure you want to sign out?'),
-                    actions: [
-                      TextButton(
-                        onPressed: () => Navigator.pop(ctx, false),
-                        child: const TextLocalized('Cancel'),
-                      ),
-                      TextButton(
-                        onPressed: () => Navigator.pop(ctx, true),
-                        child: const TextLocalized('Sign Out',
-                            style: TextStyle(color: Colors.red)),
-                      ),
-                    ],
-                  ),
-                );
-                if (confirmed == true) await AuthService().signOut();
+                await _quickSignOut(context);
               },
             ),
             const SizedBox(height: 8),
@@ -1217,6 +1197,23 @@ class _DeliveryPartnerDashboardState extends State<DeliveryPartnerDashboard>
         ),
       ),
     );
+  }
+
+  Future<void> _quickSignOut(BuildContext context) async {
+    try {
+      Navigator.of(context, rootNavigator: true).popUntil(
+        (route) => route.isFirst,
+      );
+      await AuthService().signOut();
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(this.context).showSnackBar(
+        SnackBar(
+          content: TextLocalized('Failed to sign out: $e'),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
   }
 
   // -------------------------------------------------------------------------

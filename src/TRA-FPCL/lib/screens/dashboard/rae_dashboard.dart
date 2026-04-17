@@ -1417,7 +1417,7 @@ class _RAEDashboardState extends State<RAEDashboard> {
           const SizedBox(height: 8),
           _fabOption(context, Icons.logout, 'Sign Out', () async {
             setState(() => _fabOpen = false);
-            await AuthService().signOut();
+            await _quickSignOut(context);
           }),
           const SizedBox(height: 8),
         ],
@@ -1510,14 +1510,30 @@ class _RAEDashboardState extends State<RAEDashboard> {
                 style: TextStyle(color: Colors.red),
               ),
               onTap: () async {
-                Navigator.pop(context);
-                await AuthService().signOut();
+                await _quickSignOut(context);
               },
             ),
           ],
         ),
       ),
     );
+  }
+
+  Future<void> _quickSignOut(BuildContext context) async {
+    try {
+      Navigator.of(context, rootNavigator: true).popUntil(
+        (route) => route.isFirst,
+      );
+      await AuthService().signOut();
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(this.context).showSnackBar(
+        SnackBar(
+          content: TextLocalized('Failed to sign out: $e'),
+          backgroundColor: Colors.red,
+        ),
+      );
+    }
   }
 
   String _fmt(double v) {
