@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart' as firebase_auth;
 import 'package:supabase_flutter/supabase_flutter.dart';
@@ -35,24 +37,126 @@ class _ChatScreenState extends State<ChatScreen> {
   final _messageController = TextEditingController();
   final _scrollController = ScrollController();
   final _fbUser = firebase_auth.FirebaseAuth.instance.currentUser;
+  static const Duration _pollingInterval = Duration(seconds: 2);
 
   bool _isSending = false;
   bool _isClosingConversation = false;
+  bool _isLoadingMessages = true;
+  bool _isFetchingMessages = false;
   String _senderName = 'SME User';
   String _senderRole = 'SME';
+  String? _messagesError;
+
+  List<Map<String, dynamic>> _messages = const <Map<String, dynamic>>[];
+  RealtimeChannel? _messagesChannel;
+  Timer? _messagesPollingTimer;
 
   @override
   void initState() {
     super.initState();
     _loadSenderProfile();
     _markMessagesAsRead();
+    _initializeRealtimeMessages();
   }
 
   @override
   void dispose() {
+    _messagesPollingTimer?.cancel();
+    if (_messagesChannel != null) {
+      _supabase.removeChannel(_messagesChannel!);
+    }
     _messageController.dispose();
     _scrollController.dispose();
     super.dispose();
+  }
+
+  Future<void> _initializeRealtimeMessages() async {
+    await _fetchMessages();
+    _subscribeToRealtimeMessages();
+    _startMessagesPollingFallback();
+  }
+
+  void _subscribeToRealtimeMessages() {
+    _messagesChannel = _supabase
+        .channel('chat-messages-${widget.conversationId}')
+        .onPostgresChanges(
+          event: PostgresChangeEvent.all,
+          schema: 'public',
+          table: 'messages',
+          filter: PostgresChangeFilter(
+            type: PostgresChangeFilterType.eq,
+            column: 'conversation_id',
+            value: widget.conversationId,
+          ),
+          callback: (_) {
+            unawaited(_fetchMessages());
+          },
+        )
+        .subscribe();
+  }
+
+  void _startMessagesPollingFallback() {
+    _messagesPollingTimer = Timer.periodic(_pollingInterval, (_) {
+      unawaited(_fetchMessages());
+    });
+  }
+
+  Future<void> _fetchMessages() async {
+    if (_isFetchingMessages) return;
+    _isFetchingMessages = true;
+
+    try {
+      final response = await _supabase
+          .from('messages')
+          .select(
+            'id, conversation_id, sender_uid, sender_name, sender_role, content, is_read, created_at',
+          )
+          .eq('conversation_id', widget.conversationId)
+          .order('created_at', ascending: true);
+
+      final nextMessages = (response as List)
+          .map((row) => Map<String, dynamic>.from(row as Map))
+          .toList();
+
+      final uid = _fbUser?.uid;
+      final hasUnreadIncoming = uid != null &&
+          nextMessages.any((m) =>
+              m['sender_uid']?.toString() != uid && m['is_read'] != true);
+
+      if (hasUnreadIncoming) {
+        unawaited(_markMessagesAsRead());
+      }
+
+      if (!mounted) return;
+
+      final hadCount = _messages.length;
+
+      setState(() {
+        _messages = nextMessages;
+        _isLoadingMessages = false;
+        _messagesError = null;
+      });
+
+      if (nextMessages.length != hadCount) {
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (_scrollController.hasClients) {
+            _scrollController.animateTo(
+              _scrollController.position.maxScrollExtent,
+              duration: const Duration(milliseconds: 300),
+              curve: Curves.easeOut,
+            );
+          }
+        });
+      }
+    } catch (e) {
+      if (!mounted) return;
+      setState(() {
+        _isLoadingMessages = false;
+        _messagesError = e.toString();
+      });
+    } finally {
+      _isFetchingMessages = false;
+    }
   }
 
   Future<void> _loadSenderProfile() async {
@@ -155,6 +259,7 @@ class _ChatScreenState extends State<ChatScreen> {
       }
 
       _messageController.clear();
+      await _fetchMessages();
       
       // Scroll to bottom after sending
       Future.delayed(const Duration(milliseconds: 300), () {
@@ -287,83 +392,67 @@ class _ChatScreenState extends State<ChatScreen> {
       body: Column(
         children: [
           // Messages list
-          Expanded(
-            child: StreamBuilder<List<Map<String, dynamic>>>(
-              stream: _supabase
-                  .from('messages')
-                  .stream(primaryKey: ['id'])
-                  .eq('conversation_id', widget.conversationId)
-                  .order('created_at', ascending: true),
-              builder: (context, snapshot) {
-                if (snapshot.connectionState == ConnectionState.waiting) {
-                  return const Center(child: CircularProgressIndicator());
-                }
-
-                if (snapshot.hasError) {
-                  return Center(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        const Icon(Icons.error_outline, size: 48, color: Colors.red),
-                        const SizedBox(height: 16),
-                        TextLocalized('Error loading messages: ${snapshot.error}'),
-                      ],
-                    ),
-                  );
-                }
-
-                final messages = snapshot.data ?? [];
-
-                if (messages.isEmpty) {
-                  return Center(
-                    child: Column(
-                      mainAxisAlignment: MainAxisAlignment.center,
-                      children: [
-                        Icon(Icons.chat_bubble_outline,
-                            size: 64, color: Colors.grey[400]),
-                        const SizedBox(height: 16),
-                        TextLocalized(
-                          'No messages yet',
-                          style: TextStyle(fontSize: 16, color: Colors.grey[600]),
-                        ),
-                        const SizedBox(height: 8),
-                        TextLocalized(
-                          'Start the conversation!',
-                          style: TextStyle(fontSize: 14, color: Colors.grey[500]),
-                        ),
-                      ],
-                    ),
-                  );
-                }
-
-                // Auto-scroll to bottom when new messages arrive
-                WidgetsBinding.instance.addPostFrameCallback((_) {
-                  if (_scrollController.hasClients) {
-                    _scrollController.animateTo(
-                      _scrollController.position.maxScrollExtent,
-                      duration: const Duration(milliseconds: 300),
-                      curve: Curves.easeOut,
-                    );
-                  }
-                });
-
-                return ListView.builder(
-                  controller: _scrollController,
-                  padding: const EdgeInsets.all(16),
-                  itemCount: messages.length,
-                  itemBuilder: (context, index) {
-                    final message = messages[index];
-                    return _buildMessageBubble(message);
-                  },
-                );
-              },
-            ),
-          ),
+          Expanded(child: _buildMessagesList()),
 
           // Message input field
           _buildMessageInput(),
         ],
       ),
+    );
+  }
+
+  Widget _buildMessagesList() {
+    if (_isLoadingMessages) {
+      return const Center(child: CircularProgressIndicator());
+    }
+
+    if (_messagesError != null) {
+      return Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            const Icon(Icons.error_outline, size: 48, color: Colors.red),
+            const SizedBox(height: 16),
+            TextLocalized('Error loading messages: $_messagesError'),
+            const SizedBox(height: 12),
+            OutlinedButton(
+              onPressed: _fetchMessages,
+              child: const TextLocalized('Retry'),
+            ),
+          ],
+        ),
+      );
+    }
+
+    if (_messages.isEmpty) {
+      return Center(
+        child: Column(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(Icons.chat_bubble_outline, size: 64, color: Colors.grey[400]),
+            const SizedBox(height: 16),
+            TextLocalized(
+              'No messages yet',
+              style: TextStyle(fontSize: 16, color: Colors.grey[600]),
+            ),
+            const SizedBox(height: 8),
+            TextLocalized(
+              'Start the conversation!',
+              style: TextStyle(fontSize: 14, color: Colors.grey[500]),
+            ),
+          ],
+        ),
+      );
+    }
+
+    return ListView.builder(
+      controller: _scrollController,
+      padding: const EdgeInsets.all(16),
+      itemCount: _messages.length,
+      itemBuilder: (context, index) {
+        final message = _messages[index];
+        return _buildMessageBubble(message);
+      },
     );
   }
 
