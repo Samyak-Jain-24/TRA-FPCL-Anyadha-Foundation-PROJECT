@@ -1,6 +1,7 @@
 import 'package:flutter/foundation.dart';
 import 'dart:io';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'fcm_sender_service.dart';
 
 /// Model for a single conversation entry
 class ConversationItem {
@@ -541,6 +542,25 @@ class SmeService {
       'created_at': DateTime.now().toIso8601String(),
       'updated_at': DateTime.now().toIso8601String(),
     });
+
+    try {
+      final smeProfile = await _supabase
+          .from('profiles')
+          .select('name')
+          .eq('uid', smeUid)
+          .maybeSingle();
+
+      final smeName = smeProfile?['name']?.toString() ?? 'District Advisor';
+
+      await FCMSenderService.sendRaeOnboardingSms(
+        raePhone: phone,
+        raeName: name,
+        smeName: smeName,
+        district: district,
+      );
+    } catch (smsError) {
+      debugPrint('⚠️ SmeService.onboardRae SMS trigger error: $smsError');
+    }
   }
 
   /// Stream of RAEs onboarded by this SME (realtime).

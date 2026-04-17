@@ -6,8 +6,37 @@
 import {onCall} from "firebase-functions/v2/https";
 import * as admin from "firebase-admin";
 import * as logger from "firebase-functions/logger";
+import twilio from "twilio";
 
 admin.initializeApp();
+
+const normalizePhoneToE164 = (phone: string): string => {
+  const trimmed = phone.trim();
+  if (!trimmed) {
+    return "";
+  }
+
+  const hasPlusPrefix = trimmed.startsWith("+");
+  const digitsOnly = trimmed.replace(/\D/g, "");
+
+  if (!digitsOnly) {
+    return "";
+  }
+
+  if (hasPlusPrefix) {
+    return `+${digitsOnly}`;
+  }
+
+  if (digitsOnly.length === 10) {
+    return `+91${digitsOnly}`;
+  }
+
+  if (digitsOnly.length === 12 && digitsOnly.startsWith("91")) {
+    return `+${digitsOnly}`;
+  }
+
+  return `+${digitsOnly}`;
+};
 
 // ============================================================
 // Send Chat Message Notification
@@ -188,5 +217,58 @@ export const sendOrderNotification = onCall(async (request) => {
   } catch (error) {
     logger.error("Error sending order notification:", error);
     throw new Error("Failed to send notification");
+  }
+});
+
+// ============================================================
+// Send RAE Onboarding SMS
+// ============================================================
+export const sendRaeOnboardingSms = onCall(async (request) => {
+  const {raePhone, raeName, smeName, district} = request.data ?? {};
+
+  if (!raePhone || !raeName || !smeName) {
+    throw new Error("Missing required parameters");
+  }
+
+  const twilioAccountSid = process.env.TWILIO_ACCOUNT_SID;
+  const twilioAuthToken = process.env.TWILIO_AUTH_TOKEN;
+  const twilioFromNumber = process.env.TWILIO_FROM_NUMBER;
+
+  if (!twilioAccountSid || !twilioAuthToken || !twilioFromNumber) {
+    logger.error("Missing Twilio configuration for onboarding SMS");
+    throw new Error("SMS service is not configured");
+  }
+
+  const toPhone = normalizePhoneToE164(String(raePhone));
+  if (!toPhone) {
+    throw new Error("Invalid recipient phone number");
+  }
+
+  const districtText = String(district ?? "").trim();
+  const districtSuffix = districtText ? ` in ${districtText}` : "";
+  const smsBody =
+    `Hi ${raeName}, you have been onboarded as an RAE by ` +
+    `${smeName}${districtSuffix}. Use this phone number to sign in ` +
+    "to the TRA FPCL app and activate your account.";
+
+  logger.info("Sending RAE onboarding SMS", {
+    smeName,
+    raeName,
+    toPhone,
+  });
+
+  try {
+    const twilioClient = twilio(twilioAccountSid, twilioAuthToken);
+    const response = await twilioClient.messages.create({
+      to: toPhone,
+      from: twilioFromNumber,
+      body: smsBody,
+    });
+
+    logger.info("RAE onboarding SMS sent", {sid: response.sid, toPhone});
+    return {success: true, sid: response.sid};
+  } catch (error) {
+    logger.error("Error sending RAE onboarding SMS", error);
+    throw new Error("Failed to send onboarding SMS");
   }
 });

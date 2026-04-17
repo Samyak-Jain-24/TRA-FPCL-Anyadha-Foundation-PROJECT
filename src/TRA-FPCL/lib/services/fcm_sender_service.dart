@@ -167,4 +167,26 @@ class FCMSenderService {
       debugPrint('❌ Error sending advisory accepted notification: $e');
     }
   }
+
+  /// Send onboarding SMS to newly pre-registered RAE
+  static Future<void> sendRaeOnboardingSms({
+    required String raePhone,
+    required String raeName,
+    required String smeName,
+    required String district,
+  }) async {
+    try {
+      final callable = _functions.httpsCallable('sendRaeOnboardingSms');
+      await callable.call({
+        'raePhone': raePhone,
+        'raeName': raeName,
+        'smeName': smeName,
+        'district': district,
+      });
+
+      debugPrint('✅ Onboarding SMS sent to RAE');
+    } catch (e) {
+      debugPrint('❌ Error sending onboarding SMS: $e');
+    }
+  }
 }
