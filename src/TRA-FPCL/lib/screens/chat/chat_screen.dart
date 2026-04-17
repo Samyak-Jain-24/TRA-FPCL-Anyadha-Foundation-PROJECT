@@ -234,24 +234,18 @@ class _ChatScreenState extends State<ChatScreen> {
 
       // Send push notification to the other participant.
       try {
-        String? receiverUid;
-        if (uid == widget.raeUid) {
-          final convo = await _supabase
-              .from('conversations')
-              .select('sme_uid')
-              .eq('id', widget.conversationId)
-              .maybeSingle();
-          receiverUid = convo?['sme_uid']?.toString();
-        } else {
-          receiverUid = widget.raeUid;
-        }
+        final receiverUid = await _resolveReceiverUid(uid);
 
-        if (receiverUid != null && receiverUid.isNotEmpty) {
+        if (receiverUid != null && receiverUid.isNotEmpty && receiverUid != uid) {
           await FCMSenderService.sendChatNotification(
             receiverUid: receiverUid,
             senderName: _senderName,
             message: text,
             conversationId: widget.conversationId,
+          );
+        } else {
+          debugPrint(
+            '⚠️ Chat push skipped: could not resolve receiver for conversation ${widget.conversationId}',
           );
         }
       } catch (notifyErr) {
@@ -285,6 +279,36 @@ class _ChatScreenState extends State<ChatScreen> {
         setState(() => _isSending = false);
       }
     }
+  }
+
+  Future<String?> _resolveReceiverUid(String currentUid) async {
+    try {
+      final convo = await _supabase
+          .from('conversations')
+          .select('rae_uid, sme_uid')
+          .eq('id', widget.conversationId)
+          .maybeSingle();
+
+      final raeUid = convo?['rae_uid']?.toString();
+      final smeUid = convo?['sme_uid']?.toString();
+
+      if (raeUid != null && raeUid.isNotEmpty && raeUid != currentUid) {
+        return raeUid;
+      }
+
+      if (smeUid != null && smeUid.isNotEmpty && smeUid != currentUid) {
+        return smeUid;
+      }
+
+      // Fallback for older screens that may pass stale widget data.
+      if (widget.raeUid.isNotEmpty && widget.raeUid != currentUid) {
+        return widget.raeUid;
+      }
+    } catch (e) {
+      debugPrint('⚠️ Failed to resolve receiver UID: $e');
+    }
+
+    return null;
   }
 
   Future<void> _closeConversation() async {

@@ -15,6 +15,47 @@ import 'package:supabase_flutter/supabase_flutter.dart';
 /// 5. Enable "Firebase Cloud Messaging API" in Google Cloud Console
 class FCMSenderService {
   static final _functions = FirebaseFunctions.instance;
+
+  static Future<String?> _resolveFcmToken(String receiverUid) async {
+    // 1) Primary lookup by UID
+    final receiverProfile = await Supabase.instance.client
+        .from('profiles')
+        .select('uid, phone, fcm_token')
+        .eq('uid', receiverUid)
+        .maybeSingle();
+
+    final directToken = receiverProfile?['fcm_token'] as String?;
+    if (directToken != null && directToken.isNotEmpty) {
+      return directToken;
+    }
+
+    // 2) Fallback: for stale conversation IDs (e.g., pre-registration UID),
+    // find a newer profile with the same phone that has a valid token.
+    final phone = receiverProfile?['phone']?.toString().trim() ?? '';
+    if (phone.isNotEmpty) {
+      final samePhone = await Supabase.instance.client
+          .from('profiles')
+          .select('uid, fcm_token, updated_at')
+          .eq('phone', phone)
+          .not('fcm_token', 'is', null)
+          .order('updated_at', ascending: false)
+          .limit(1)
+          .maybeSingle();
+
+      final fallbackToken = samePhone?['fcm_token'] as String?;
+      if (fallbackToken != null && fallbackToken.isNotEmpty) {
+        final mappedUid = samePhone?['uid']?.toString() ?? '';
+        if (mappedUid.isNotEmpty && mappedUid != receiverUid) {
+          debugPrint(
+            'ℹ️ Chat token fallback used: conversation uid=$receiverUid mapped to uid=$mappedUid by phone',
+          );
+        }
+        return fallbackToken;
+      }
+    }
+
+    return null;
+  }
   
   /// Send chat notification to user via Cloud Function
   static Future<void> sendChatNotification({
@@ -24,14 +65,7 @@ class FCMSenderService {
     required String conversationId,
   }) async {
     try {
-      // Get receiver's FCM token from database
-      final profile = await Supabase.instance.client
-          .from('profiles')
-          .select('fcm_token')
-          .eq('uid', receiverUid)
-          .maybeSingle();
-      
-      final fcmToken = profile?['fcm_token'] as String?;
+      final fcmToken = await _resolveFcmToken(receiverUid);
       if (fcmToken == null || fcmToken.isEmpty) {
         debugPrint('⚠️ No FCM token found for user: $receiverUid');
         return;
@@ -46,7 +80,7 @@ class FCMSenderService {
         'conversationId': conversationId,
       });
       
-      debugPrint('✅ Chat notification sent via Cloud Functions');
+      debugPrint('✅ Chat notification sent via Cloud Functions to uid=$receiverUid');
     } catch (e) {
       debugPrint('❌ Error sending chat notification: $e');
     }
