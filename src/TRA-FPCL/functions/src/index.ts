@@ -41,45 +41,48 @@ const normalizePhoneToE164 = (phone: string): string => {
 // ============================================================
 // Send Chat Message Notification
 // ============================================================
-export const sendChatNotification = onCall(async (request) => {
-  const {fcmToken, senderName, message, conversationId} = request.data;
+export const sendChatNotification = onCall(
+  {invoker: "public"},
+  async (request) => {
+    const {fcmToken, senderName, message, conversationId} = request.data;
 
-  // Validate input
-  if (!fcmToken || !senderName || !message || !conversationId) {
-    throw new Error("Missing required parameters");
-  }
+    // Validate input
+    if (!fcmToken || !senderName || !message || !conversationId) {
+      throw new Error("Missing required parameters");
+    }
 
-  logger.info("Sending chat notification", {senderName, conversationId});
+    logger.info("Sending chat notification", {senderName, conversationId});
 
-  try {
-    const payload = {
-      token: fcmToken,
-      notification: {
-        title: senderName,
-        body: message,
-      },
-      data: {
-        type: "chat_message",
-        conversation_id: conversationId,
-        sender_name: senderName,
-      },
-      android: {
-        priority: "high" as const,
+    try {
+      const payload = {
+        token: fcmToken,
         notification: {
-          channelId: "high_importance_channel",
-          sound: "default",
+          title: senderName,
+          body: message,
         },
-      },
-    };
+        data: {
+          type: "chat_message",
+          conversation_id: conversationId,
+          sender_name: senderName,
+        },
+        android: {
+          priority: "high" as const,
+          notification: {
+            channelId: "high_importance_channel",
+            sound: "default",
+          },
+        },
+      };
 
-    const response = await admin.messaging().send(payload);
-    logger.info("Chat notification sent successfully", {messageId: response});
-    return {success: true, messageId: response};
-  } catch (error) {
-    logger.error("Error sending chat notification:", error);
-    throw new Error("Failed to send notification");
+      const response = await admin.messaging().send(payload);
+      logger.info("Chat notification sent successfully", {messageId: response});
+      return {success: true, messageId: response};
+    } catch (error) {
+      logger.error("Error sending chat notification:", error);
+      throw new Error("Failed to send notification");
+    }
   }
-});
+);
 
 // ============================================================
 // Send Advisory Request Notification to Multiple SMEs
