@@ -21,7 +21,6 @@ import 'package:tra_fpcl_app/widgets/language_picker_sheet.dart';
 class RAEDashboard extends StatefulWidget {
   final Stream<List<Map<String, dynamic>>>? ordersStream;
   final Stream<List<Map<String, dynamic>>>? conversationsStream;
-  final Stream<List<Map<String, dynamic>>>? notificationsStream;
   final FarmerService? farmerService;
   final AdvisoryService? advisoryService;
   final String? raeUid;
@@ -31,7 +30,6 @@ class RAEDashboard extends StatefulWidget {
     super.key,
     this.ordersStream,
     this.conversationsStream,
-    this.notificationsStream,
     this.farmerService,
     this.advisoryService,
     this.raeUid,
@@ -57,7 +55,6 @@ class _RAEDashboardState extends State<RAEDashboard> {
 
   late final Stream<List<Map<String, dynamic>>> _ordersStream;
   late final Stream<List<Map<String, dynamic>>> _conversationsStream;
-  late final Stream<List<Map<String, dynamic>>> _notificationsStream;
   late final FarmerService _farmerService;
   late final AdvisoryService _advisoryService;
   late final String _raeUid;
@@ -88,12 +85,6 @@ class _RAEDashboardState extends State<RAEDashboard> {
       _conversationsStream = Supabase.instance.client.from('conversations').stream(primaryKey: ['id']);
     }
 
-    if (widget.notificationsStream != null) {
-      _notificationsStream = widget.notificationsStream!;
-    } else {
-      _notificationsStream = Supabase.instance.client.from('notifications').stream(primaryKey: ['id']);
-    }
-
     if (widget.initialProfileData != null) {
       _raeName = widget.initialProfileData!['name'] ?? 'RAE User';
     }
@@ -113,8 +104,8 @@ class _RAEDashboardState extends State<RAEDashboard> {
 
   Future<void> _loadProfile() async {
     try {
-      final _supabase = Supabase.instance.client;
-      final row = await _supabase
+      final supabase = Supabase.instance.client;
+      final row = await supabase
           .from('profiles')
           .select('name')
           .eq('uid', _raeUid)
@@ -147,8 +138,6 @@ class _RAEDashboardState extends State<RAEDashboard> {
                         _buildMyFarmersSection(),
                         const SizedBox(height: 20),
                         _buildMyConversationsSection(),
-                        const SizedBox(height: 20),
-                        _buildRecentAlerts(),
                         const SizedBox(height: 20),
                         _buildDistrictAdvisoriesSection(),
                         const SizedBox(height: 20),
@@ -1153,113 +1142,6 @@ class _RAEDashboardState extends State<RAEDashboard> {
     } catch (_) {
       return false;
     }
-  }
-
-  // -- Recent Alerts -----------------------------------------------------
-
-  Widget _buildRecentAlerts() {
-    final uid = _raeUid;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.start,
-      children: [
-        Row(
-          mainAxisAlignment: MainAxisAlignment.spaceBetween,
-          children: [
-            const TextLocalized(
-              'Recent Alerts',
-              style: TextStyle(fontSize: 17, fontWeight: FontWeight.bold),
-            ),
-            Row(
-              children: [
-                const Icon(
-                  Icons.notifications_outlined,
-                  size: 18,
-                  color: Color(0xFF9E9E9E),
-                ),
-                const SizedBox(width: 4),
-                GestureDetector(
-                  onTap: () {},
-                  child: const TextLocalized(
-                    'View All',
-                    style: TextStyle(fontSize: 13, color: Color(0xFF2E9B33)),
-                  ),
-                ),
-              ],
-            ),
-          ],
-        ),
-        const SizedBox(height: 10),
-        StreamBuilder<List<Map<String, dynamic>>>(
-          stream: _notificationsStream,
-          builder: (context, snapshot) {
-            final all = snapshot.data ?? [];
-            final mine = all.where((n) => n['user_uid'] == uid).toList()
-              ..sort((a, b) {
-                final da =
-                    DateTime.tryParse(a['created_at'] ?? '') ?? DateTime.now();
-                final db =
-                    DateTime.tryParse(b['created_at'] ?? '') ?? DateTime.now();
-                return db.compareTo(da);
-              });
-            final items = mine.isEmpty
-                ? [
-                    {'message': 'Order #1234 has been approved'},
-                    {'message': 'New advisory message from District SME'},
-                    {'message': 'Payment received for Order #1230'},
-                  ]
-                : mine.take(3).toList();
-            return Column(
-              children: items
-                  .map(
-                    (n) => _alertRow(
-                      n['message']?.toString() ??
-                          n['title']?.toString() ??
-                          'Notification',
-                    ),
-                  )
-                  .toList(),
-            );
-          },
-        ),
-      ],
-    );
-  }
-
-  Widget _alertRow(String message) {
-    return Container(
-      margin: const EdgeInsets.only(bottom: 8),
-      padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 13),
-      decoration: BoxDecoration(
-        color: Colors.white,
-        borderRadius: BorderRadius.circular(10),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.04),
-            blurRadius: 6,
-            offset: const Offset(0, 2),
-          ),
-        ],
-      ),
-      child: Row(
-        children: [
-          Container(
-            width: 3,
-            height: 36,
-            decoration: BoxDecoration(
-              color: const Color(0xFF1565C0),
-              borderRadius: BorderRadius.circular(2),
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: TextLocalized(
-              message,
-              style: const TextStyle(fontSize: 13, color: Color(0xFF333333)),
-            ),
-          ),
-        ],
-      ),
-    );
   }
 
   // -- District Advisories ---------------------------------------------
