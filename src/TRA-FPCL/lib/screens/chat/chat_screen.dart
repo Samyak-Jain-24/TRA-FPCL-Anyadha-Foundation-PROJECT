@@ -41,6 +41,7 @@ class _ChatScreenState extends State<ChatScreen> {
 
   bool _isSending = false;
   bool _isClosingConversation = false;
+  bool _isConversationClosed = false;
   bool _isLoadingMessages = true;
   bool _isFetchingMessages = false;
   String _senderName = 'SME User';
@@ -134,8 +135,6 @@ class _ChatScreenState extends State<ChatScreen> {
   }
 
   Future<void> _checkConversationStatus() async {
-    if (_hasHandledRemoteClose) return;
-
     try {
       final conversation = await _supabase
           .from('conversations')
@@ -149,8 +148,11 @@ class _ChatScreenState extends State<ChatScreen> {
       final isResolved =
           conversation['is_resolved'] == true || status == 'resolved';
 
-      if (isResolved) {
-        _handleRemoteConversationClosed();
+      if (isResolved && mounted && !_isConversationClosed) {
+        setState(() => _isConversationClosed = true);
+        if (!_hasHandledRemoteClose) {
+          _handleRemoteConversationClosed();
+        }
       }
     } catch (_) {
       // Best effort; live message stream stays active regardless.
@@ -161,6 +163,7 @@ class _ChatScreenState extends State<ChatScreen> {
     if (_hasHandledRemoteClose || !mounted) return;
 
     _hasHandledRemoteClose = true;
+    if (!_isConversationClosed) setState(() => _isConversationClosed = true);
 
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(
@@ -276,7 +279,20 @@ class _ChatScreenState extends State<ChatScreen> {
 
   Future<void> _sendMessage() async {
     final text = _messageController.text.trim();
-    if (text.isEmpty || _isSending || _isClosingConversation) return;
+    if (text.isEmpty || _isSending || _isClosingConversation || _isConversationClosed) return;
+
+    // Double-check DB before inserting to prevent race conditions.
+    if (_isConversationClosed) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: TextLocalized('This conversation is closed. No new messages can be sent.'),
+            backgroundColor: Colors.orange,
+          ),
+        );
+      }
+      return;
+    }
 
     setState(() => _isSending = true);
 
@@ -661,6 +677,34 @@ class _ChatScreenState extends State<ChatScreen> {
   }
 
   Widget _buildMessageInput() {
+    // Show a locked banner when the conversation is closed.
+    if (_isConversationClosed) {
+      return Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        decoration: BoxDecoration(
+          color: Colors.grey[200],
+          border: Border(top: BorderSide(color: Colors.grey[300]!)),
+        ),
+        child: SafeArea(
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              Icon(Icons.lock_outline, size: 18, color: Colors.grey[600]),
+              const SizedBox(width: 8),
+              TextLocalized(
+                'This conversation is closed',
+                style: TextStyle(
+                  color: Colors.grey[600],
+                  fontSize: 14,
+                  fontStyle: FontStyle.italic,
+                ),
+              ),
+            ],
+          ),
+        ),
+      );
+    }
+
     return Container(
       padding: const EdgeInsets.all(12),
       decoration: BoxDecoration(
@@ -695,7 +739,7 @@ class _ChatScreenState extends State<ChatScreen> {
                 ),
                 maxLines: null,
                 textCapitalization: TextCapitalization.sentences,
-                enabled: !_isSending,
+                enabled: !_isSending && !_isConversationClosed,
               ),
             ),
             const SizedBox(width: 8),
@@ -713,7 +757,7 @@ class _ChatScreenState extends State<ChatScreen> {
                     )
                   : IconButton(
                       icon: const Icon(Icons.send, color: Colors.white, size: 20),
-                      onPressed: _sendMessage,
+                      onPressed: _isConversationClosed ? null : _sendMessage,
                     ),
             ),
           ],
