@@ -1780,30 +1780,7 @@ class _SMEDashboardState extends State<SMEDashboard> {
                   );
                 },
               ),
-              ListTile(
-                leading: const Icon(Icons.chat_bubble_outline),
-                title: const TextLocalized('All Conversations'),
-                onTap: () {
-                  Navigator.pop(ctx);
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: TextLocalized('All Conversations – Coming Soon'),
-                    ),
-                  );
-                },
-              ),
-              ListTile(
-                leading: const Icon(Icons.description_outlined),
-                title: const TextLocalized('All Issues'),
-                onTap: () {
-                  Navigator.pop(ctx);
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(
-                      content: TextLocalized('All Issues – Coming Soon'),
-                    ),
-                  );
-                },
-              ),
+
               ListTile(
                 leading: const Icon(Icons.campaign_outlined),
                 title: const TextLocalized('Advisories'),
