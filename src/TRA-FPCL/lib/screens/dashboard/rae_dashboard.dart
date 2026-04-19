@@ -708,11 +708,9 @@ class _RAEDashboardState extends State<RAEDashboard> {
             return dateB.compareTo(dateA);
           });
 
-          // Update cache only when the filtered result is non-empty to avoid
-          // vanishing during transient Supabase reconnection empty emissions.
-          if (filtered.isNotEmpty) {
-            _lastConversations = filtered;
-          }
+          // Keep cache in sync with latest stream so resolved chats disappear
+          // immediately for both participants.
+          _lastConversations = filtered;
         }
 
         final conversations = _lastConversations;

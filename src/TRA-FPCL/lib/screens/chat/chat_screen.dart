@@ -49,7 +49,9 @@ class _ChatScreenState extends State<ChatScreen> {
 
   List<Map<String, dynamic>> _messages = const <Map<String, dynamic>>[];
   RealtimeChannel? _messagesChannel;
+  RealtimeChannel? _conversationChannel;
   Timer? _messagesPollingTimer;
+  bool _hasHandledRemoteClose = false;
 
   @override
   void initState() {
@@ -65,14 +67,19 @@ class _ChatScreenState extends State<ChatScreen> {
     if (_messagesChannel != null) {
       _supabase.removeChannel(_messagesChannel!);
     }
+    if (_conversationChannel != null) {
+      _supabase.removeChannel(_conversationChannel!);
+    }
     _messageController.dispose();
     _scrollController.dispose();
     super.dispose();
   }
 
   Future<void> _initializeRealtimeMessages() async {
+    await _checkConversationStatus();
     await _fetchMessages();
     _subscribeToRealtimeMessages();
+    _subscribeToConversationStatus();
     _startMessagesPollingFallback();
   }
 
@@ -97,8 +104,72 @@ class _ChatScreenState extends State<ChatScreen> {
 
   void _startMessagesPollingFallback() {
     _messagesPollingTimer = Timer.periodic(_pollingInterval, (_) {
+      unawaited(_checkConversationStatus());
       unawaited(_fetchMessages());
     });
+  }
+
+  void _subscribeToConversationStatus() {
+    _conversationChannel = _supabase
+        .channel('chat-conversation-${widget.conversationId}')
+        .onPostgresChanges(
+          event: PostgresChangeEvent.update,
+          schema: 'public',
+          table: 'conversations',
+          filter: PostgresChangeFilter(
+            type: PostgresChangeFilterType.eq,
+            column: 'id',
+            value: widget.conversationId,
+          ),
+          callback: (payload) {
+            final row = payload.newRecord;
+            final status = row['status']?.toString().toLowerCase();
+            final isResolved = row['is_resolved'] == true || status == 'resolved';
+            if (isResolved) {
+              _handleRemoteConversationClosed();
+            }
+          },
+        )
+        .subscribe();
+  }
+
+  Future<void> _checkConversationStatus() async {
+    if (_hasHandledRemoteClose) return;
+
+    try {
+      final conversation = await _supabase
+          .from('conversations')
+          .select('status, is_resolved')
+          .eq('id', widget.conversationId)
+          .maybeSingle();
+
+      if (conversation == null) return;
+
+      final status = conversation['status']?.toString().toLowerCase();
+      final isResolved =
+          conversation['is_resolved'] == true || status == 'resolved';
+
+      if (isResolved) {
+        _handleRemoteConversationClosed();
+      }
+    } catch (_) {
+      // Best effort; live message stream stays active regardless.
+    }
+  }
+
+  void _handleRemoteConversationClosed() {
+    if (_hasHandledRemoteClose || !mounted) return;
+
+    _hasHandledRemoteClose = true;
+
+    ScaffoldMessenger.of(context).showSnackBar(
+      const SnackBar(
+        content: TextLocalized('Conversation was closed.'),
+        backgroundColor: Colors.orange,
+      ),
+    );
+
+    Navigator.of(context).maybePop();
   }
 
   Future<void> _fetchMessages() async {
@@ -357,6 +428,7 @@ class _ChatScreenState extends State<ChatScreen> {
           .or('rae_uid.eq.$uid,sme_uid.eq.$uid');
 
       if (!mounted) return;
+      _hasHandledRemoteClose = true;
       Navigator.pop(context);
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(

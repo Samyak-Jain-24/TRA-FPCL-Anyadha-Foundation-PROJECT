@@ -101,6 +101,20 @@ class _RequestAdvisoryScreenState extends State<RequestAdvisoryScreen> {
 
       final conversationId = createdConversation['id']?.toString() ?? '';
 
+      // Persist the advisory reason as the first chat message from RAE.
+      // This ensures SME sees it inside the chat thread right after accepting.
+      if (conversationId.isNotEmpty) {
+        await Supabase.instance.client.from('messages').insert({
+          'conversation_id': conversationId,
+          'sender_uid': user.uid,
+          'sender_name': raeName,
+          'sender_role': 'RAE',
+          'content': _topicController.text.trim(),
+          'is_read': false,
+          'created_at': DateTime.now().toIso8601String(),
+        });
+      }
+
       // Best effort: notify district SMEs that a new advisory request is available.
       if (conversationId.isNotEmpty) {
         try {
