@@ -213,9 +213,13 @@ class SmeService {
   /// Fetch all 4 stat card numbers for the dashboard header grid.
   Future<SmeDashboardStats> getDashboardStats(String smeUid) async {
     try {
-      // Fetch conversations, issues, and orders in parallel
+      // Fetch current profile-backed RAEs, conversations, issues, and orders in parallel.
       final results = await Future.wait([
-        _supabase.from('conversations').select('id').eq('sme_uid', smeUid),
+        _supabase
+            .from('profiles')
+            .select('uid')
+            .eq('onboarded_by', smeUid)
+            .ilike('role', 'rae'),
         _supabase
             .from('conversations')
             .select('id')
@@ -229,14 +233,15 @@ class SmeService {
         _supabase.from('orders').select('id').eq('sme_uid', smeUid),
       ]);
 
-      // Count unique RAE uids from conversations as "active RAEs"
-      final allConvos = results[0] as List;
+      final raeProfiles = results[0] as List;
       final openChats = (results[1] as List).length;
       final resolvedIssues = (results[2] as List).length;
       final districtOrders = (results[3] as List).length;
 
-      // Unique RAEs who have ever messaged this SME
-      final raeUids = allConvos.map((c) => c['id']).toSet();
+      final raeUids = raeProfiles
+          .map((p) => p['uid']?.toString() ?? '')
+          .where((u) => u.isNotEmpty)
+          .toSet();
       final activeRaes = raeUids.length;
 
       return SmeDashboardStats(

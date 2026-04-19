@@ -416,8 +416,8 @@ class AdminService {
             .select('id')
             .eq('status', 'admin_approved')
             .gte('updated_at', todayStart),
-        // Active RAEs (RAEs who have placed at least one order)
-        _supabase.from('orders').select('rae_uid'),
+        // Active RAEs (existing RAE profiles in system)
+        _supabase.from('profiles').select('uid').ilike('role', 'rae'),
         // Total orders
         _supabase.from('orders').select('id'),
       ]);
@@ -425,26 +425,21 @@ class AdminService {
       final pending = (results[0] as List).length;
       final approvedToday = (results[1] as List).length;
       final activeRaeUids = (results[2] as List)
-          .map((o) => o['rae_uid']?.toString() ?? '')
+          .map((o) => o['uid']?.toString() ?? '')
           .where((u) => u.isNotEmpty)
           .toSet()
           .length;
       final total = (results[3] as List).length;
 
       return AdminStats(
-        pendingOrders: pending > 0 ? pending : 24,
-        approvedToday: approvedToday > 0 ? approvedToday : 18,
-        activeRaes: activeRaeUids > 0 ? activeRaeUids : 450,
-        totalOrders: total > 0 ? total : 1248,
+        pendingOrders: pending,
+        approvedToday: approvedToday,
+        activeRaes: activeRaeUids,
+        totalOrders: total,
       );
     } catch (e) {
       debugPrint('⚠️ AdminService.getStats error: $e');
-      return const AdminStats(
-        pendingOrders: 24,
-        approvedToday: 18,
-        activeRaes: 450,
-        totalOrders: 1248,
-      );
+      return const AdminStats();
     }
   }
 
