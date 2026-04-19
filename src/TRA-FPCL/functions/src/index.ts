@@ -8,6 +8,8 @@ import * as admin from "firebase-admin";
 import * as logger from "firebase-functions/logger";
 import twilio from "twilio";
 import nodemailer from "nodemailer";
+import {readFile} from "fs/promises";
+import {isAbsolute, resolve} from "path";
 
 admin.initializeApp();
 
@@ -292,6 +294,10 @@ export const sendRaeOnboardingSms = onCall(async (request) => {
       throw new Error("Invalid recipient email address");
     }
 
+    const apkAttachmentUrl =
+      process.env.RAE_APP_APK_ATTACHMENT_URL?.trim() ?? "";
+    const apkLocalPath = process.env.RAE_APP_APK_LOCAL_PATH?.trim() ?? "";
+
     const smtpHost = process.env.SMTP_HOST?.trim();
     const smtpPortRaw = process.env.SMTP_PORT?.trim() ?? "587";
     const smtpPort = Number(smtpPortRaw);
@@ -308,6 +314,14 @@ export const sendRaeOnboardingSms = onCall(async (request) => {
         hasSmtpPass: Boolean(smtpPass),
       });
       throw new Error("Email service is not configured");
+    }
+
+    if (!apkAttachmentUrl && !apkLocalPath) {
+      logger.error("Missing APK attachment configuration", {
+        hasApkAttachmentUrl: false,
+        hasApkLocalPath: false,
+      });
+      throw new Error("APK attachment is not configured");
     }
 
     const textBody =
@@ -329,6 +343,39 @@ export const sendRaeOnboardingSms = onCall(async (request) => {
     });
 
     try {
+      const emailAttachments: Array<{
+        filename: string;
+        content: Buffer;
+        contentType: string;
+      }> = [];
+
+      if (apkAttachmentUrl) {
+        const apkResponse = await fetch(apkAttachmentUrl);
+        if (!apkResponse.ok) {
+          throw new Error(
+            `Failed to download APK attachment: ${apkResponse.status}`,
+          );
+        }
+
+        const apkBytes = Buffer.from(await apkResponse.arrayBuffer());
+        emailAttachments.push({
+          filename: "TRA-FPCL.apk",
+          content: apkBytes,
+          contentType: "application/vnd.android.package-archive",
+        });
+      } else {
+        let resolvedApkPath = apkLocalPath;
+        if (!isAbsolute(apkLocalPath)) {
+          resolvedApkPath = resolve(process.cwd(), apkLocalPath);
+        }
+        const apkBytes = await readFile(resolvedApkPath);
+        emailAttachments.push({
+          filename: "TRA-FPCL.apk",
+          content: apkBytes,
+          contentType: "application/vnd.android.package-archive",
+        });
+      }
+
       const transporter = nodemailer.createTransport({
         host: smtpHost,
         port: smtpPort,
@@ -345,6 +392,8 @@ export const sendRaeOnboardingSms = onCall(async (request) => {
         subject: "RAE Onboarding - TRA FPCL",
         text: textBody,
         html: htmlBody,
+        attachments:
+          emailAttachments.length > 0 ? emailAttachments : undefined,
       });
 
       logger.info("RAE onboarding email sent", {
