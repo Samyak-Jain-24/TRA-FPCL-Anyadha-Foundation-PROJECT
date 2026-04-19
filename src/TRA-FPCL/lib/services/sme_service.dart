@@ -557,14 +557,21 @@ class SmeService {
 
       final smeName = smeProfile?['name']?.toString() ?? 'District Advisor';
 
-      await FCMSenderService.sendRaeOnboardingSms(
-        raePhone: phone,
-        raeName: name,
-        smeName: smeName,
-        district: district,
-      );
-    } catch (smsError) {
-      debugPrint('⚠️ SmeService.onboardRae SMS trigger error: $smsError');
+      final raeEmail = email?.trim() ?? '';
+      if (raeEmail.isNotEmpty) {
+        await FCMSenderService.sendRaeOnboardingEmail(
+          raeEmail: raeEmail,
+          raeName: name,
+          smeName: smeName,
+          district: district,
+        );
+      } else {
+        debugPrint(
+          '⚠️ SmeService.onboardRae email not provided; onboarding email skipped.',
+        );
+      }
+    } catch (emailError) {
+      debugPrint('⚠️ SmeService.onboardRae email trigger error: $emailError');
     }
   }
 

@@ -263,25 +263,25 @@ class FCMSenderService {
     }
   }
 
-  /// Send onboarding SMS to newly pre-registered RAE
-  static Future<void> sendRaeOnboardingSms({
-    required String raePhone,
+  /// Send onboarding email to newly pre-registered RAE
+  static Future<void> sendRaeOnboardingEmail({
+    required String raeEmail,
     required String raeName,
     required String smeName,
     required String district,
   }) async {
     try {
-      final callable = _functions.httpsCallable('sendRaeOnboardingSms');
+      final callable = _functions.httpsCallable('sendRaeOnboardingEmail');
       await callable.call({
-        'raePhone': raePhone,
+        'raeEmail': raeEmail,
         'raeName': raeName,
         'smeName': smeName,
         'district': district,
       });
 
-      debugPrint('✅ Onboarding SMS sent to RAE');
+      debugPrint('✅ Onboarding email sent to RAE');
     } catch (e) {
-      debugPrint('❌ Error sending onboarding SMS: $e');
+      debugPrint('❌ Error sending onboarding email: $e');
     }
   }
 }

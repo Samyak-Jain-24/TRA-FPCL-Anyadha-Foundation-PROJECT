@@ -7,6 +7,7 @@ import {onCall} from "firebase-functions/v2/https";
 import * as admin from "firebase-admin";
 import * as logger from "firebase-functions/logger";
 import twilio from "twilio";
+import nodemailer from "nodemailer";
 
 admin.initializeApp();
 
@@ -36,6 +37,53 @@ const normalizePhoneToE164 = (phone: string): string => {
   }
 
   return `+${digitsOnly}`;
+};
+
+const normalizeEmail = (email: string): string => email.trim().toLowerCase();
+
+const isValidEmail = (email: string): boolean => {
+  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+};
+
+const sendViaAndroidSmsGateway = async ({
+  gatewayUrl,
+  apiKey,
+  toPhone,
+  smsBody,
+}: {
+  gatewayUrl: string;
+  apiKey?: string;
+  toPhone: string;
+  smsBody: string;
+}) => {
+  const headers: Record<string, string> = {
+    "Content-Type": "application/json",
+  };
+
+  if (apiKey) {
+    headers.Authorization = `Bearer ${apiKey}`;
+    headers["x-api-key"] = apiKey;
+  }
+
+  const response = await fetch(gatewayUrl, {
+    method: "POST",
+    headers,
+    body: JSON.stringify({
+      to: toPhone,
+      phone: toPhone,
+      message: smsBody,
+      body: smsBody,
+    }),
+  });
+
+  const responseText = await response.text();
+  if (!response.ok) {
+    throw new Error(
+      `Gateway request failed with status ${response.status}: ${responseText}`,
+    );
+  }
+
+  return responseText;
 };
 
 // ============================================================
@@ -224,6 +272,95 @@ export const sendOrderNotification = onCall(async (request) => {
 });
 
 // ============================================================
+// Send RAE Onboarding Email
+// ============================================================
+export const sendRaeOnboardingEmail = onCall(async (request) => {
+  const {raeEmail, raeName, smeName, district} = request.data ?? {};
+
+  if (!raeEmail || !raeName || !smeName) {
+    throw new Error("Missing required parameters");
+  }
+
+  const toEmail = normalizeEmail(String(raeEmail));
+  if (!isValidEmail(toEmail)) {
+    throw new Error("Invalid recipient email address");
+  }
+
+  const smtpHost = process.env.SMTP_HOST?.trim();
+  const smtpPortRaw = process.env.SMTP_PORT?.trim() ?? "587";
+  const smtpPort = Number(smtpPortRaw);
+  const smtpUser = process.env.SMTP_USER?.trim();
+  const smtpPass = process.env.SMTP_PASS?.trim();
+  const smtpFromEmail = process.env.SMTP_FROM_EMAIL?.trim();
+
+  if (!smtpHost || !Number.isFinite(smtpPort) || !smtpUser || !smtpPass) {
+    logger.error("Missing SMTP configuration for onboarding email", {
+      hasSmtpHost: Boolean(smtpHost),
+      hasSmtpPort: Number.isFinite(smtpPort),
+      hasSmtpUser: Boolean(smtpUser),
+      hasSmtpPass: Boolean(smtpPass),
+    });
+    throw new Error("Email service is not configured");
+  }
+
+  const districtText = String(district ?? "").trim();
+  const districtSuffix = districtText ? ` in ${districtText}` : "";
+  const textBody =
+    `Hi ${raeName}, you have been onboarded as an RAE by ` +
+    `${smeName}${districtSuffix}. Use your registered phone number ` +
+    "to sign in to the TRA FPCL app and activate your account.";
+
+  const htmlBody =
+    `<p>Hi ${raeName},</p>` +
+    `<p>You have been onboarded as an RAE by <strong>${smeName}</strong>${districtSuffix}.</p>` +
+    "<p>Use your registered phone number to sign in to the TRA FPCL app and activate your account.</p>";
+
+  logger.info("Sending RAE onboarding email", {
+    smeName,
+    raeName,
+    toEmail,
+  });
+
+  try {
+    const transporter = nodemailer.createTransport({
+      host: smtpHost,
+      port: smtpPort,
+      secure: smtpPort === 465,
+      auth: {
+        user: smtpUser,
+        pass: smtpPass,
+      },
+    });
+
+    const info = await transporter.sendMail({
+      from: smtpFromEmail || smtpUser,
+      to: toEmail,
+      subject: "RAE Onboarding - TRA FPCL",
+      text: textBody,
+      html: htmlBody,
+    });
+
+    logger.info("RAE onboarding email sent", {
+      toEmail,
+      messageId: info.messageId,
+    });
+
+    return {
+      success: true,
+      messageId: info.messageId,
+      provider: "smtp",
+    };
+  } catch (error) {
+    const emailError = error as {message?: string};
+    logger.error("Error sending RAE onboarding email", {
+      toEmail,
+      message: emailError.message,
+    });
+    throw new Error("Failed to send onboarding email");
+  }
+});
+
+// ============================================================
 // Send RAE Onboarding SMS
 // ============================================================
 export const sendRaeOnboardingSms = onCall(async (request) => {
@@ -233,18 +370,29 @@ export const sendRaeOnboardingSms = onCall(async (request) => {
     throw new Error("Missing required parameters");
   }
 
+  const androidGatewayUrl =
+    process.env.ANDROID_SMS_GATEWAY_URL?.trim() ?? "";
+  const androidGatewayApiKey =
+    process.env.ANDROID_SMS_GATEWAY_API_KEY?.trim() ?? "";
+
   const twilioAccountSid = process.env.TWILIO_ACCOUNT_SID;
   const twilioAuthToken = process.env.TWILIO_AUTH_TOKEN;
   const twilioMessagingServiceSid =
     process.env.TWILIO_MESSAGING_SERVICE_SID;
   const twilioFromNumber = process.env.TWILIO_FROM_NUMBER;
 
-  if (
-    !twilioAccountSid ||
-    !twilioAuthToken ||
-    (!twilioMessagingServiceSid && !twilioFromNumber)
-  ) {
-    logger.error("Missing Twilio configuration for onboarding SMS");
+  const hasAndroidGateway = Boolean(androidGatewayUrl);
+  const hasTwilioConfig = Boolean(
+    twilioAccountSid &&
+      twilioAuthToken &&
+      (twilioMessagingServiceSid || twilioFromNumber),
+  );
+
+  if (!hasAndroidGateway && !hasTwilioConfig) {
+    logger.error("Missing SMS configuration for onboarding SMS", {
+      hasAndroidGateway,
+      hasTwilioConfig,
+    });
     throw new Error("SMS service is not configured");
   }
 
@@ -264,9 +412,29 @@ export const sendRaeOnboardingSms = onCall(async (request) => {
     smeName,
     raeName,
     toPhone,
+    provider: hasAndroidGateway ? "android_gateway" : "twilio",
   });
 
   try {
+    if (hasAndroidGateway) {
+      const gatewayResponse = await sendViaAndroidSmsGateway({
+        gatewayUrl: androidGatewayUrl,
+        apiKey: androidGatewayApiKey || undefined,
+        toPhone,
+        smsBody,
+      });
+
+      logger.info("RAE onboarding SMS sent via Android gateway", {
+        toPhone,
+      });
+
+      return {
+        success: true,
+        provider: "android_gateway",
+        gatewayResponse,
+      };
+    }
+
     const twilioClient = twilio(twilioAccountSid, twilioAuthToken);
     const messagePayload = twilioMessagingServiceSid ? {
       to: toPhone,
@@ -281,7 +449,7 @@ export const sendRaeOnboardingSms = onCall(async (request) => {
     const response = await twilioClient.messages.create(messagePayload);
 
     logger.info("RAE onboarding SMS sent", {sid: response.sid, toPhone});
-    return {success: true, sid: response.sid};
+    return {success: true, sid: response.sid, provider: "twilio"};
   } catch (error) {
     const twilioError = error as {
       code?: number;
@@ -296,9 +464,16 @@ export const sendRaeOnboardingSms = onCall(async (request) => {
       message: twilioError.message,
       moreInfo: twilioError.moreInfo,
       toPhone,
+      hasAndroidGateway,
       hasMessagingServiceSid: Boolean(twilioMessagingServiceSid),
       hasFromNumber: Boolean(twilioFromNumber),
     });
+
+    if (hasAndroidGateway) {
+      throw new Error(
+        "Android SMS gateway failed. Check ANDROID_SMS_GATEWAY_URL/API_KEY and your gateway logs.",
+      );
+    }
 
     // Twilio 21659 = invalid sender for destination country / sender mismatch.
     if (twilioError.code === 21659 && !twilioMessagingServiceSid) {
