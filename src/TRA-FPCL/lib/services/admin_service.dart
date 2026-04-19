@@ -1236,8 +1236,12 @@ class AdminService {
       await _supabase
           .from('orders')
           .update({
-            'status': 'confirmed',
+            'status': 'supplier_approved',
             'supplier_uid': supplierUid,
+            'supplier_approved_by': supplierName,
+            'supplier_approved_at': now,
+            'admin_approved_by': adminName,
+            'admin_approved_at': now,
             'notes': notesJson,
             'updated_at': now,
           })
@@ -1247,9 +1251,9 @@ class AdminService {
     return bulkPoId;
   }
 
-  /// Get all confirmed orders grouped by bulk PO id.
+  /// Get all supplier_approved orders grouped by bulk PO id.
   Future<Map<String, List<OrderSummary>>> getBulkOrderGroups() async {
-    final orders = await getAllOrders(status: 'confirmed');
+    final orders = await getAllOrders(status: 'supplier_approved');
     final Map<String, List<OrderSummary>> groups = {};
 
     for (final order in orders) {

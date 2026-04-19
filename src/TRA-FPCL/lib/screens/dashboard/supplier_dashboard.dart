@@ -1079,6 +1079,7 @@ class _SupplierDashboardState extends State<SupplierDashboard> {
                 mainAxisSize: MainAxisSize.min,
                 children: [
                   DropdownButtonFormField<String>(
+                    isExpanded: true,
                     initialValue: selectedPartnerUid,
                     decoration: InputDecoration(
                       labelText: 'Assign Delivery Partner *',
