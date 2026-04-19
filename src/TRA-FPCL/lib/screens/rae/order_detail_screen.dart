@@ -766,7 +766,7 @@ class _OrderDetailScreenState extends State<OrderDetailScreen> {
                   child: Image.network(
                     receiptUrl,
                     fit: BoxFit.contain,
-                    errorBuilder: (_, __, ___) => const Padding(
+                    errorBuilder: (_, _, _) => const Padding(
                       padding: EdgeInsets.all(16),
                       child: TextLocalized(
                         'Unable to preview this receipt image.',

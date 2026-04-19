@@ -81,8 +81,8 @@ class _DeliveryPartnerDashboardState extends State<DeliveryPartnerDashboard>
 
   Future<void> _loadProfile() async {
     try {
-      final _supabase = Supabase.instance.client;
-      final row = await _supabase
+      final supabase = Supabase.instance.client;
+      final row = await supabase
           .from('profiles')
           .select('name')
           .eq('uid', _partnerUid)

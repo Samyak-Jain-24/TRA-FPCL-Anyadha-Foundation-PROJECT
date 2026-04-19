@@ -1,6 +1,5 @@
 import 'package:flutter/material.dart';
 import 'package:firebase_auth/firebase_auth.dart';
-import 'package:supabase_flutter/supabase_flutter.dart';
 import '../../services/sme_service.dart';
 import '../../services/admin_service.dart';
 import 'package:tra_fpcl_app/widgets/text_localized.dart';

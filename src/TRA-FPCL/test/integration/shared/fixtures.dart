@@ -182,7 +182,7 @@ class FakeAdminService extends Fake implements AdminService {
     dispatchCalled = true;
     store.updateStatus(orderId, 'dispatched', extra: {
       'dispatched_at': DateTime.now().toIso8601String(),
-      if (trackingNumber != null) 'tracking_number': trackingNumber,
+      'tracking_number': ?trackingNumber,
     });
   }
 

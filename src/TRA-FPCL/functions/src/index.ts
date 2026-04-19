@@ -235,9 +235,15 @@ export const sendRaeOnboardingSms = onCall(async (request) => {
 
   const twilioAccountSid = process.env.TWILIO_ACCOUNT_SID;
   const twilioAuthToken = process.env.TWILIO_AUTH_TOKEN;
+  const twilioMessagingServiceSid =
+    process.env.TWILIO_MESSAGING_SERVICE_SID;
   const twilioFromNumber = process.env.TWILIO_FROM_NUMBER;
 
-  if (!twilioAccountSid || !twilioAuthToken || !twilioFromNumber) {
+  if (
+    !twilioAccountSid ||
+    !twilioAuthToken ||
+    (!twilioMessagingServiceSid && !twilioFromNumber)
+  ) {
     logger.error("Missing Twilio configuration for onboarding SMS");
     throw new Error("SMS service is not configured");
   }
@@ -262,16 +268,45 @@ export const sendRaeOnboardingSms = onCall(async (request) => {
 
   try {
     const twilioClient = twilio(twilioAccountSid, twilioAuthToken);
-    const response = await twilioClient.messages.create({
+    const messagePayload = twilioMessagingServiceSid ? {
+      to: toPhone,
+      messagingServiceSid: twilioMessagingServiceSid,
+      body: smsBody,
+    } : {
       to: toPhone,
       from: twilioFromNumber,
       body: smsBody,
-    });
+    };
+
+    const response = await twilioClient.messages.create(messagePayload);
 
     logger.info("RAE onboarding SMS sent", {sid: response.sid, toPhone});
     return {success: true, sid: response.sid};
   } catch (error) {
-    logger.error("Error sending RAE onboarding SMS", error);
+    const twilioError = error as {
+      code?: number;
+      status?: number;
+      message?: string;
+      moreInfo?: string;
+    };
+
+    logger.error("Error sending RAE onboarding SMS", {
+      code: twilioError.code,
+      status: twilioError.status,
+      message: twilioError.message,
+      moreInfo: twilioError.moreInfo,
+      toPhone,
+      hasMessagingServiceSid: Boolean(twilioMessagingServiceSid),
+      hasFromNumber: Boolean(twilioFromNumber),
+    });
+
+    // Twilio 21659 = invalid sender for destination country / sender mismatch.
+    if (twilioError.code === 21659 && !twilioMessagingServiceSid) {
+      throw new Error(
+        "SMS sender is invalid for destination. Configure TWILIO_MESSAGING_SERVICE_SID with an approved Twilio sender for this country.",
+      );
+    }
+
     throw new Error("Failed to send onboarding SMS");
   }
 });

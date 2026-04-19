@@ -1092,7 +1092,7 @@ class _OnboardUserDialogState extends State<_OnboardUserDialog> {
             mainAxisSize: MainAxisSize.min,
             children: [
               DropdownButtonFormField<String>(
-                value: _selectedRole,
+                initialValue: _selectedRole,
                 isExpanded: true,
                 decoration: const InputDecoration(
                   labelText: 'Role',

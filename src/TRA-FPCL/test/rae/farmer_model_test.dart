@@ -39,7 +39,7 @@ void main() {
   // Farmer model tests
   // -------------------------------------------------------------------------
   group('Farmer', () {
-    Map<String, dynamic> _baseMap({List<Map<String, dynamic>>? crops}) => {
+    Map<String, dynamic> baseMap({List<Map<String, dynamic>>? crops}) => {
           'id': 'farmer-1',
           'rae_uid': 'rae-uid-abc',
           'name': 'Ravi Kumar',
@@ -50,7 +50,7 @@ void main() {
         };
 
     test('fromMap parses all basic fields correctly', () {
-      final f = Farmer.fromMap(_baseMap(crops: [
+      final f = Farmer.fromMap(baseMap(crops: [
         {'crop_type': 'Cotton', 'land_area': 2.0},
       ]));
       expect(f.id, 'farmer-1');
@@ -63,7 +63,7 @@ void main() {
     });
 
     test('fromMap parses multiple crops from JSON array', () {
-      final f = Farmer.fromMap(_baseMap(crops: [
+      final f = Farmer.fromMap(baseMap(crops: [
         {'crop_type': 'Cotton', 'land_area': 2.0},
         {'crop_type': 'Rice', 'land_area': 1.0},
       ]));
@@ -73,12 +73,12 @@ void main() {
     });
 
     test('fromMap with null crops produces empty list', () {
-      final f = Farmer.fromMap(_baseMap(crops: null));
+      final f = Farmer.fromMap(baseMap(crops: null));
       expect(f.crops, isEmpty);
     });
 
     test('fromMap with malformed crops JSON does not throw', () {
-      final map = _baseMap()..['crops'] = 'NOT_VALID_JSON';
+      final map = baseMap()..['crops'] = 'NOT_VALID_JSON';
       expect(() => Farmer.fromMap(map), returnsNormally);
     });
 
@@ -101,7 +101,7 @@ void main() {
     });
 
     test('fromMap with empty created_at uses a non-throwing date', () {
-      final map = _baseMap()..['created_at'] = '';
+      final map = baseMap()..['created_at'] = '';
       expect(() => Farmer.fromMap(map), returnsNormally);
     });
 
@@ -109,7 +109,7 @@ void main() {
       late Farmer farmer;
 
       setUp(() {
-        farmer = Farmer.fromMap(_baseMap(crops: [
+        farmer = Farmer.fromMap(baseMap(crops: [
           {'crop_type': 'Cotton', 'land_area': 2.5},
           {'crop_type': 'Rice', 'land_area': 1.5},
         ]));
@@ -124,12 +124,12 @@ void main() {
       });
 
       test('totalLandArea is 0 when crops list is empty', () {
-        final empty = Farmer.fromMap(_baseMap(crops: null));
+        final empty = Farmer.fromMap(baseMap(crops: null));
         expect(empty.totalLandArea, 0.0);
       });
 
       test('cropTypesString is empty string when crops list is empty', () {
-        final empty = Farmer.fromMap(_baseMap(crops: null));
+        final empty = Farmer.fromMap(baseMap(crops: null));
         expect(empty.cropTypesString, '');
       });
     });

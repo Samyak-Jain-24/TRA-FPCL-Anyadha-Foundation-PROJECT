@@ -73,41 +73,45 @@ class _OrderApprovalScreenState extends State<OrderApprovalScreen> {
   Future<void> _loadPaymentCompleted() async {
     setState(() => _loadingPaymentCompleted = true);
     final orders = await _service.getAllOrders(status: 'payment_completed');
-    if (mounted)
+    if (mounted) {
       setState(() {
         _paymentCompleted = orders;
         _loadingPaymentCompleted = false;
       });
+    }
   }
 
   Future<void> _loadAdminApproved() async {
     setState(() => _loadingAdminApproved = true);
     final orders = await _service.getAllOrders(status: 'admin_approved');
-    if (mounted)
+    if (mounted) {
       setState(() {
         _adminApproved = orders;
         _loadingAdminApproved = false;
       });
+    }
   }
 
   Future<void> _loadSupplierApproved() async {
     setState(() => _loadingSupplierApproved = true);
     final orders = await _service.getAllOrders(status: 'supplier_approved');
-    if (mounted)
+    if (mounted) {
       setState(() {
         _supplierApproved = orders;
         _loadingSupplierApproved = false;
       });
+    }
   }
 
   Future<void> _loadDispatched() async {
     setState(() => _loadingDispatched = true);
     final orders = await _service.getAllOrders(status: 'dispatched');
-    if (mounted)
+    if (mounted) {
       setState(() {
         _dispatched = orders;
         _loadingDispatched = false;
       });
+    }
   }
 
   @override
@@ -2392,7 +2396,7 @@ class _OrderApprovalScreenState extends State<OrderApprovalScreen> {
                   child: Image.network(
                     receiptUrl,
                     fit: BoxFit.contain,
-                    errorBuilder: (_, __, ___) => const Padding(
+                    errorBuilder: (_, _, _) => const Padding(
                       padding: EdgeInsets.all(16),
                       child: TextLocalized(
                         'Unable to preview this receipt image.',
