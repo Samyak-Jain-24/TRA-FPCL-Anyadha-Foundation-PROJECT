@@ -520,8 +520,16 @@ class SmeService {
     required String village,
     required String mandal,
     required String district,
-    String? email,
+    required String email,
   }) async {
+    final normalizedEmail = email.trim();
+    if (normalizedEmail.isEmpty) {
+      throw Exception('Email is required.');
+    }
+    if (!normalizedEmail.contains('@') || !normalizedEmail.contains('.')) {
+      throw Exception('Enter a valid email address.');
+    }
+
     // Check if a profile with this phone already exists
     final existing = await _supabase
         .from('profiles')
@@ -541,7 +549,7 @@ class SmeService {
       'village': village,
       'mandal': mandal,
       'district': district,
-      'email': email ?? '',
+      'email': normalizedEmail,
       'role': 'RAE',
       'onboarded_by': smeUid,
       'created_at': DateTime.now().toIso8601String(),
@@ -557,19 +565,12 @@ class SmeService {
 
       final smeName = smeProfile?['name']?.toString() ?? 'District Advisor';
 
-      final raeEmail = email?.trim() ?? '';
-      if (raeEmail.isNotEmpty) {
-        await FCMSenderService.sendRaeOnboardingEmail(
-          raeEmail: raeEmail,
-          raeName: name,
-          smeName: smeName,
-          district: district,
-        );
-      } else {
-        debugPrint(
-          '⚠️ SmeService.onboardRae email not provided; onboarding email skipped.',
-        );
-      }
+      await FCMSenderService.sendRaeOnboardingEmail(
+        raeEmail: normalizedEmail,
+        raeName: name,
+        smeName: smeName,
+        district: district,
+      );
     } catch (emailError) {
       debugPrint('⚠️ SmeService.onboardRae email trigger error: $emailError');
     }

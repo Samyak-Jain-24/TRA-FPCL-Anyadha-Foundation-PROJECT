@@ -271,7 +271,7 @@ class FCMSenderService {
     required String district,
   }) async {
     try {
-      final callable = _functions.httpsCallable('sendRaeOnboardingEmail');
+      final callable = _functions.httpsCallable('sendRaeOnboardingSms');
       await callable.call({
         'raeEmail': raeEmail,
         'raeName': raeName,

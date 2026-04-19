@@ -272,102 +272,103 @@ export const sendOrderNotification = onCall(async (request) => {
 });
 
 // ============================================================
-// Send RAE Onboarding Email
+// Send RAE Onboarding Notification
+// Email (SMTP) is used when raeEmail is provided, otherwise SMS fallback.
 // ============================================================
-export const sendRaeOnboardingEmail = onCall(async (request) => {
-  const {raeEmail, raeName, smeName, district} = request.data ?? {};
+export const sendRaeOnboardingSms = onCall(async (request) => {
+  const {raePhone, raeEmail, raeName, smeName, district} = request.data ?? {};
 
-  if (!raeEmail || !raeName || !smeName) {
+  if (!raeName || !smeName) {
     throw new Error("Missing required parameters");
-  }
-
-  const toEmail = normalizeEmail(String(raeEmail));
-  if (!isValidEmail(toEmail)) {
-    throw new Error("Invalid recipient email address");
-  }
-
-  const smtpHost = process.env.SMTP_HOST?.trim();
-  const smtpPortRaw = process.env.SMTP_PORT?.trim() ?? "587";
-  const smtpPort = Number(smtpPortRaw);
-  const smtpUser = process.env.SMTP_USER?.trim();
-  const smtpPass = process.env.SMTP_PASS?.trim();
-  const smtpFromEmail = process.env.SMTP_FROM_EMAIL?.trim();
-
-  if (!smtpHost || !Number.isFinite(smtpPort) || !smtpUser || !smtpPass) {
-    logger.error("Missing SMTP configuration for onboarding email", {
-      hasSmtpHost: Boolean(smtpHost),
-      hasSmtpPort: Number.isFinite(smtpPort),
-      hasSmtpUser: Boolean(smtpUser),
-      hasSmtpPass: Boolean(smtpPass),
-    });
-    throw new Error("Email service is not configured");
   }
 
   const districtText = String(district ?? "").trim();
   const districtSuffix = districtText ? ` in ${districtText}` : "";
-  const textBody =
-    `Hi ${raeName}, you have been onboarded as an RAE by ` +
-    `${smeName}${districtSuffix}. Use your registered phone number ` +
-    "to sign in to the TRA FPCL app and activate your account.";
 
-  const htmlBody =
-    `<p>Hi ${raeName},</p>` +
-    `<p>You have been onboarded as an RAE by <strong>${smeName}</strong>${districtSuffix}.</p>` +
-    "<p>Use your registered phone number to sign in to the TRA FPCL app and activate your account.</p>";
+  const rawEmail = String(raeEmail ?? "").trim();
+  if (rawEmail) {
+    const toEmail = normalizeEmail(rawEmail);
+    if (!isValidEmail(toEmail)) {
+      throw new Error("Invalid recipient email address");
+    }
 
-  logger.info("Sending RAE onboarding email", {
-    smeName,
-    raeName,
-    toEmail,
-  });
+    const smtpHost = process.env.SMTP_HOST?.trim();
+    const smtpPortRaw = process.env.SMTP_PORT?.trim() ?? "587";
+    const smtpPort = Number(smtpPortRaw);
+    const smtpUser = process.env.SMTP_USER?.trim();
+    const smtpPass =
+      process.env.SMTP_PASS?.trim().replace(/\s+/g, "") ?? "";
+    const smtpFromEmail = process.env.SMTP_FROM_EMAIL?.trim();
 
-  try {
-    const transporter = nodemailer.createTransport({
-      host: smtpHost,
-      port: smtpPort,
-      secure: smtpPort === 465,
-      auth: {
-        user: smtpUser,
-        pass: smtpPass,
-      },
-    });
+    if (!smtpHost || !Number.isFinite(smtpPort) || !smtpUser || !smtpPass) {
+      logger.error("Missing SMTP configuration for onboarding email", {
+        hasSmtpHost: Boolean(smtpHost),
+        hasSmtpPort: Number.isFinite(smtpPort),
+        hasSmtpUser: Boolean(smtpUser),
+        hasSmtpPass: Boolean(smtpPass),
+      });
+      throw new Error("Email service is not configured");
+    }
 
-    const info = await transporter.sendMail({
-      from: smtpFromEmail || smtpUser,
-      to: toEmail,
-      subject: "RAE Onboarding - TRA FPCL",
-      text: textBody,
-      html: htmlBody,
-    });
+    const textBody =
+      `Hi ${raeName}, you have been onboarded as an RAE by ` +
+      `${smeName}${districtSuffix}. Use your registered phone number ` +
+      "to sign in to the TRA FPCL app and activate your account.";
 
-    logger.info("RAE onboarding email sent", {
+    const htmlBody =
+      `<p>Hi ${raeName},</p>` +
+      `<p>You have been onboarded as an RAE by <strong>${smeName}</strong>` +
+      `${districtSuffix}.</p>` +
+      "<p>Use your registered phone number to sign in " +
+      "to the TRA FPCL app and activate your account.</p>";
+
+    logger.info("Sending RAE onboarding email", {
+      smeName,
+      raeName,
       toEmail,
-      messageId: info.messageId,
     });
 
-    return {
-      success: true,
-      messageId: info.messageId,
-      provider: "smtp",
-    };
-  } catch (error) {
-    const emailError = error as {message?: string};
-    logger.error("Error sending RAE onboarding email", {
-      toEmail,
-      message: emailError.message,
-    });
-    throw new Error("Failed to send onboarding email");
+    try {
+      const transporter = nodemailer.createTransport({
+        host: smtpHost,
+        port: smtpPort,
+        secure: smtpPort === 465,
+        auth: {
+          user: smtpUser,
+          pass: smtpPass,
+        },
+      });
+
+      const info = await transporter.sendMail({
+        from: smtpFromEmail || smtpUser,
+        to: toEmail,
+        subject: "RAE Onboarding - TRA FPCL",
+        text: textBody,
+        html: htmlBody,
+      });
+
+      logger.info("RAE onboarding email sent", {
+        toEmail,
+        messageId: info.messageId,
+      });
+
+      return {
+        success: true,
+        messageId: info.messageId,
+        provider: "smtp",
+      };
+    } catch (error) {
+      const emailError = error as {message?: string};
+      logger.error("Error sending RAE onboarding email", {
+        toEmail,
+        message: emailError.message,
+      });
+      throw new Error("Failed to send onboarding email");
+    }
   }
-});
 
-// ============================================================
-// Send RAE Onboarding SMS
-// ============================================================
-export const sendRaeOnboardingSms = onCall(async (request) => {
-  const {raePhone, raeName, smeName, district} = request.data ?? {};
-
-  if (!raePhone || !raeName || !smeName) {
-    throw new Error("Missing required parameters");
+  if (!raePhone) {
+    throw new Error("Missing recipient phone number");
   }
 
   const androidGatewayUrl =
@@ -401,8 +402,6 @@ export const sendRaeOnboardingSms = onCall(async (request) => {
     throw new Error("Invalid recipient phone number");
   }
 
-  const districtText = String(district ?? "").trim();
-  const districtSuffix = districtText ? ` in ${districtText}` : "";
   const smsBody =
     `Hi ${raeName}, you have been onboarded as an RAE by ` +
     `${smeName}${districtSuffix}. Use this phone number to sign in ` +
@@ -471,14 +470,17 @@ export const sendRaeOnboardingSms = onCall(async (request) => {
 
     if (hasAndroidGateway) {
       throw new Error(
-        "Android SMS gateway failed. Check ANDROID_SMS_GATEWAY_URL/API_KEY and your gateway logs.",
+        "Android SMS gateway failed. Check ANDROID_SMS_GATEWAY_URL/API_KEY " +
+        "and your gateway logs.",
       );
     }
 
     // Twilio 21659 = invalid sender for destination country / sender mismatch.
     if (twilioError.code === 21659 && !twilioMessagingServiceSid) {
       throw new Error(
-        "SMS sender is invalid for destination. Configure TWILIO_MESSAGING_SERVICE_SID with an approved Twilio sender for this country.",
+        "SMS sender is invalid for destination. Configure " +
+        "TWILIO_MESSAGING_SERVICE_SID with an approved Twilio sender " +
+        "for this country.",
       );
     }
 

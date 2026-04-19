@@ -4,7 +4,7 @@ import 'package:tra_fpcl_app/widgets/text_localized.dart';
 
 /// Screen for SME to onboard (pre-register) a new RAE.
 ///
-/// Form fields: Name, Phone, Village, Mandal, Email (optional), District.
+/// Form fields: Name, Phone, Village, Mandal, Email, District.
 /// On submit, creates a profile entry in the profiles table.
 class OnboardRaeScreen extends StatefulWidget {
   final String smeUid;
@@ -65,7 +65,7 @@ class _OnboardRaeScreenState extends State<OnboardRaeScreen> {
         village: _villageCtrl.text.trim(),
         mandal: _mandalCtrl.text.trim(),
         district: _districtCtrl.text.trim(),
-        email: _emailCtrl.text.trim().isEmpty ? null : _emailCtrl.text.trim(),
+        email: _emailCtrl.text.trim(),
       );
 
       if (!mounted) return;
@@ -196,7 +196,7 @@ class _OnboardRaeScreenState extends State<OnboardRaeScreen> {
                       const SizedBox(height: 20),
 
                       // Email
-                      _buildLabel('Email (Optional)'),
+                      _buildLabel('Email *'),
                       const SizedBox(height: 6),
                       TextFormField(
                         controller: _emailCtrl,
@@ -206,10 +206,11 @@ class _OnboardRaeScreenState extends State<OnboardRaeScreen> {
                           icon: Icons.email_outlined,
                         ),
                         validator: (v) {
-                          if (v != null && v.trim().isNotEmpty) {
-                            if (!v.contains('@') || !v.contains('.')) {
-                              return 'Enter a valid email';
-                            }
+                          if (v == null || v.trim().isEmpty) {
+                            return 'Email is required';
+                          }
+                          if (!v.contains('@') || !v.contains('.')) {
+                            return 'Enter a valid email';
                           }
                           return null;
                         },
