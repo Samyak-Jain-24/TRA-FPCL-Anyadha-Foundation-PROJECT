@@ -269,6 +269,97 @@ class AdminService {
     "Orders schema is outdated. Run SUPABASE_MIGRATION_APPROVAL_WORKFLOW.sql in Supabase SQL Editor, then execute: NOTIFY pgrst, 'reload schema';",
   );
 
+  String _normalizePhone(String phone) {
+    final trimmed = phone.trim();
+    if (trimmed.isEmpty) return '';
+
+    final hasPlusPrefix = trimmed.startsWith('+');
+    final digitsOnly = trimmed.replaceAll(RegExp(r'\D'), '');
+    if (digitsOnly.isEmpty) return '';
+
+    if (hasPlusPrefix) return '+$digitsOnly';
+    if (digitsOnly.length == 10) return '+91$digitsOnly';
+    if (digitsOnly.length == 12 && digitsOnly.startsWith('91')) {
+      return '+$digitsOnly';
+    }
+
+    return '+$digitsOnly';
+  }
+
+  List<String> _phoneVariants(String phone) {
+    final trimmed = phone.trim();
+    final normalized = _normalizePhone(trimmed);
+    final digitsOnly = trimmed.replaceAll(RegExp(r'\D'), '');
+
+    final variants = <String>{
+      if (trimmed.isNotEmpty) trimmed,
+      if (normalized.isNotEmpty) normalized,
+      if (digitsOnly.isNotEmpty) digitsOnly,
+      if (digitsOnly.length == 12 && digitsOnly.startsWith('91'))
+        digitsOnly.substring(2),
+      if (digitsOnly.length == 10) '+91$digitsOnly',
+    };
+
+    return variants.toList();
+  }
+
+  bool _isPreOnboardedUid(String uid) => uid.startsWith('pre_');
+
+  Map<String, dynamic> _selectCanonicalDeliveryPartner(
+    Map<String, dynamic> current,
+    Map<String, dynamic> candidate,
+  ) {
+    final currentUid = current['uid']?.toString() ?? '';
+    final candidateUid = candidate['uid']?.toString() ?? '';
+
+    final currentIsPre = _isPreOnboardedUid(currentUid);
+    final candidateIsPre = _isPreOnboardedUid(candidateUid);
+    if (currentIsPre != candidateIsPre) {
+      return candidateIsPre ? current : candidate;
+    }
+
+    final currentStamp = DateTime.tryParse(
+      current['updated_at']?.toString() ?? current['created_at']?.toString() ?? '',
+    );
+    final candidateStamp = DateTime.tryParse(
+      candidate['updated_at']?.toString() ?? candidate['created_at']?.toString() ?? '',
+    );
+
+    if (candidateStamp != null &&
+        (currentStamp == null || candidateStamp.isAfter(currentStamp))) {
+      return candidate;
+    }
+
+    return current;
+  }
+
+  List<Map<String, dynamic>> _dedupeDeliveryPartnerRows(List rows) {
+    final byKey = <String, Map<String, dynamic>>{};
+
+    for (final row in rows) {
+      final map = Map<String, dynamic>.from(row as Map);
+      final uid = map['uid']?.toString() ?? '';
+      if (uid.isEmpty) continue;
+
+      final keyPhone = _normalizePhone(map['phone']?.toString() ?? '');
+      final key = keyPhone.isNotEmpty ? keyPhone : 'uid:$uid';
+
+      if (!byKey.containsKey(key)) {
+        byKey[key] = map;
+      } else {
+        byKey[key] = _selectCanonicalDeliveryPartner(byKey[key]!, map);
+      }
+    }
+
+    final deduped = byKey.values.toList();
+    deduped.sort((a, b) {
+      final an = a['name']?.toString().toLowerCase() ?? '';
+      final bn = b['name']?.toString().toLowerCase() ?? '';
+      return an.compareTo(bn);
+    });
+    return deduped;
+  }
+
   Future<List<dynamic>> _queryOrders({
     required String selectFields,
     String? status,
@@ -352,17 +443,19 @@ class AdminService {
     }
 
     final cleanPhone = phone.trim();
-    if (cleanPhone.isEmpty) {
+    final normalizedPhone = _normalizePhone(cleanPhone);
+    if (normalizedPhone.isEmpty) {
       throw Exception('Phone number is required.');
     }
 
-    final existing = await _supabase
-        .from('profiles')
-        .select('uid')
-        .eq('phone', cleanPhone)
-        .maybeSingle();
+    final variants = _phoneVariants(cleanPhone);
 
-    if (existing != null) {
+    final existingRows = await _supabase
+        .from('profiles')
+        .select('uid, phone')
+        .inFilter('phone', variants);
+
+    if ((existingRows as List).isNotEmpty) {
       throw Exception('A user with this phone number already exists.');
     }
 
@@ -374,7 +467,7 @@ class AdminService {
     final payload = {
       'uid': generatedUid,
       'name': name.trim(),
-      'phone': cleanPhone,
+      'phone': normalizedPhone,
       'district': district.trim(),
       'email': email?.trim() ?? '',
       'role': role,
@@ -669,11 +762,13 @@ class AdminService {
     try {
       final rows = await _supabase
           .from('profiles')
-          .select('uid, name, district, phone')
+          .select('uid, name, district, phone, created_at, updated_at')
           .eq('role', 'DELIVERY_PARTNER')
           .order('name', ascending: true);
 
-      return (rows as List)
+      final dedupedRows = _dedupeDeliveryPartnerRows(rows as List);
+
+      return dedupedRows
           .map(
             (r) => {
               'uid': r['uid']?.toString() ?? '',
@@ -697,11 +792,11 @@ class AdminService {
     try {
       final profiles = await _supabase
           .from('profiles')
-          .select('uid, name, district, phone')
+          .select('uid, name, district, phone, created_at, updated_at')
           .eq('role', 'DELIVERY_PARTNER')
           .order('name', ascending: true);
 
-      final partnerRows = profiles as List;
+      final partnerRows = _dedupeDeliveryPartnerRows(profiles as List);
       if (partnerRows.isEmpty) return _demoDeliveryPartners();
 
       final partnerUids = partnerRows

@@ -478,6 +478,27 @@ class AuthService {
               '🔗 Found pre-registered profile ($oldUid). Linking to Firebase UID: $uid',
             );
             try {
+              if (roleToPersist == 'DELIVERY_PARTNER') {
+                // Migrate dependent references first so UID swap doesn't fail
+                // due to foreign key constraints.
+                await _supabase
+                    .from('orders')
+                    .update({
+                      'delivery_partner_uid': uid,
+                      'updated_at': now,
+                    })
+                    .eq('delivery_partner_uid', oldUid);
+
+                try {
+                  await _supabase
+                      .from('delivery_tracking_sessions')
+                      .update({'delivery_partner_id': uid})
+                      .eq('delivery_partner_id', oldUid);
+                } catch (_) {
+                  // Table may not exist in older environments.
+                }
+              }
+
               await _supabase
                   .from('profiles')
                   .update({
@@ -497,7 +518,10 @@ class AuthService {
               );
               await _supabase.from('profiles').upsert({
                 'uid': uid,
+                'name': preRegistered['name']?.toString() ?? '',
                 'phone': normalizedPhone,
+                'district': preRegistered['district']?.toString() ?? '',
+                'email': preRegistered['email']?.toString() ?? '',
                 'role': roleToPersist,
                 'created_at': now,
                 'updated_at': now,
@@ -563,6 +587,24 @@ class AuthService {
                 'updated_at': now,
               })
               .eq('delivery_partner_uid', legacyUidToMigrate!);
+
+          try {
+            await _supabase
+                .from('delivery_tracking_sessions')
+                .update({'delivery_partner_id': uid})
+                .eq('delivery_partner_id', legacyUidToMigrate!);
+          } catch (_) {
+            // Table may not exist in older environments.
+          }
+
+          try {
+            await _supabase
+                .from('profiles')
+                .delete()
+                .eq('uid', legacyUidToMigrate!);
+          } catch (_) {
+            // Keep the fallback row if cleanup is blocked by constraints/policies.
+          }
         } catch (migrationError) {
           debugPrint(
             '⚠️ Could not migrate delivery assignments from $legacyUidToMigrate to $uid: $migrationError',

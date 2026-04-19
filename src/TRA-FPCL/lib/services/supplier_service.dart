@@ -177,6 +177,80 @@ class SupplierService {
     r'^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[1-5][0-9a-fA-F]{3}-[89abAB][0-9a-fA-F]{3}-[0-9a-fA-F]{12}$',
   );
 
+  String _normalizePhone(String phone) {
+    final trimmed = phone.trim();
+    if (trimmed.isEmpty) return '';
+
+    final hasPlusPrefix = trimmed.startsWith('+');
+    final digitsOnly = trimmed.replaceAll(RegExp(r'\D'), '');
+    if (digitsOnly.isEmpty) return '';
+
+    if (hasPlusPrefix) return '+$digitsOnly';
+    if (digitsOnly.length == 10) return '+91$digitsOnly';
+    if (digitsOnly.length == 12 && digitsOnly.startsWith('91')) {
+      return '+$digitsOnly';
+    }
+
+    return '+$digitsOnly';
+  }
+
+  bool _isPreOnboardedUid(String uid) => uid.startsWith('pre_');
+
+  Map<String, dynamic> _selectCanonicalDeliveryPartner(
+    Map<String, dynamic> current,
+    Map<String, dynamic> candidate,
+  ) {
+    final currentUid = current['uid']?.toString() ?? '';
+    final candidateUid = candidate['uid']?.toString() ?? '';
+
+    final currentIsPre = _isPreOnboardedUid(currentUid);
+    final candidateIsPre = _isPreOnboardedUid(candidateUid);
+    if (currentIsPre != candidateIsPre) {
+      return candidateIsPre ? current : candidate;
+    }
+
+    final currentStamp = DateTime.tryParse(
+      current['updated_at']?.toString() ?? current['created_at']?.toString() ?? '',
+    );
+    final candidateStamp = DateTime.tryParse(
+      candidate['updated_at']?.toString() ?? candidate['created_at']?.toString() ?? '',
+    );
+
+    if (candidateStamp != null &&
+        (currentStamp == null || candidateStamp.isAfter(currentStamp))) {
+      return candidate;
+    }
+
+    return current;
+  }
+
+  List<Map<String, dynamic>> _dedupeDeliveryPartnerRows(List rows) {
+    final byKey = <String, Map<String, dynamic>>{};
+
+    for (final row in rows) {
+      final map = Map<String, dynamic>.from(row as Map);
+      final uid = map['uid']?.toString() ?? '';
+      if (uid.isEmpty) continue;
+
+      final keyPhone = _normalizePhone(map['phone']?.toString() ?? '');
+      final key = keyPhone.isNotEmpty ? keyPhone : 'uid:$uid';
+
+      if (!byKey.containsKey(key)) {
+        byKey[key] = map;
+      } else {
+        byKey[key] = _selectCanonicalDeliveryPartner(byKey[key]!, map);
+      }
+    }
+
+    final deduped = byKey.values.toList();
+    deduped.sort((a, b) {
+      final an = a['name']?.toString().toLowerCase() ?? '';
+      final bn = b['name']?.toString().toLowerCase() ?? '';
+      return an.compareTo(bn);
+    });
+    return deduped;
+  }
+
   Future<void> _assertDeliveryPartnerColumnExists() async {
     try {
       await _supabase
@@ -313,13 +387,30 @@ class SupplierService {
         itemsMap.putIfAbsent(oid, () => []).add(Map<String, dynamic>.from(item));
       }
 
-      // Group orders by district
-      final Map<String, List<Map<String, dynamic>>> byDistrict = {};
+      // Group orders by district + lifecycle bucket so already dispatched
+      // orders never get mixed back with new dispatch-ready orders.
+      final Map<String, List<Map<String, dynamic>>> byGroup = {};
       for (final o in rawOrders) {
         final raeUid = o['rae_uid']?.toString() ?? '';
         final district =
             profileMap[raeUid]?['district']?.toString() ?? 'Unknown District';
-        byDistrict.putIfAbsent(district, () => []).add(Map<String, dynamic>.from(o));
+
+        final status = o['status']?.toString() ?? '';
+        final String bucket;
+        if (status == 'dispatched' || status == 'shipped' || status == 'delivered') {
+          bucket = 'dispatched';
+        } else if (
+            status == 'confirmed' ||
+            status == 'processing' ||
+            status == 'admin_approved' ||
+            status == 'supplier_approved') {
+          bucket = 'ready_to_dispatch';
+        } else {
+          bucket = 'pending_invoices';
+        }
+
+        final groupKey = '$district|$bucket';
+        byGroup.putIfAbsent(groupKey, () => []).add(Map<String, dynamic>.from(o));
       }
 
       // Build BulkPurchaseOrder list
@@ -327,7 +418,11 @@ class SupplierService {
       int poIndex = 1;
       final year = DateTime.now().year;
 
-      byDistrict.forEach((district, orders) {
+      byGroup.forEach((groupKey, orders) {
+        final parts = groupKey.split('|');
+        final district = parts.isNotEmpty ? parts.first : 'Unknown District';
+        final bucketStatus = parts.length > 1 ? parts[1] : 'pending_invoices';
+
         final raeEntries = orders.map((o) {
           final oid = o['id'].toString();
           final raeUid = o['rae_uid']?.toString() ?? '';
@@ -363,20 +458,7 @@ class SupplierService {
         final totalAmount =
             raeEntries.fold<double>(0, (sum, e) => sum + e.totalAmount);
 
-        // Determine status from the most recent order's status in group
-        final statuses = orders.map((o) => o['status']?.toString() ?? '').toList();
-        final String bulkStatus;
-        if (statuses.every((s) => s == 'dispatched' || s == 'shipped' || s == 'delivered')) {
-          bulkStatus = 'dispatched';
-        } else if (statuses.any((s) =>
-            s == 'confirmed' ||
-            s == 'processing' ||
-            s == 'admin_approved' ||
-            s == 'supplier_approved')) {
-          bulkStatus = 'ready_to_dispatch';
-        } else {
-          bulkStatus = 'pending_invoices';
-        }
+        final bulkStatus = bucketStatus;
 
         final created =
             DateTime.tryParse(orders.first['created_at']?.toString() ?? '') ??
@@ -459,11 +541,13 @@ class SupplierService {
     try {
       final rows = await _supabase
           .from('profiles')
-          .select('uid, name, phone, district')
+        .select('uid, name, phone, district, created_at, updated_at')
           .eq('role', 'DELIVERY_PARTNER')
           .order('name', ascending: true);
 
-      return (rows as List)
+      final dedupedRows = _dedupeDeliveryPartnerRows(rows as List);
+
+      return dedupedRows
           .map((r) => DeliveryPartnerOption.fromMap(r as Map<String, dynamic>))
           .where((p) => p.uid.isNotEmpty)
           .toList();
@@ -492,6 +576,33 @@ class SupplierService {
     await _assertDeliveryPartnerColumnExists();
     _assertRealOrderUuids(orderIds, action: 'dispatch');
 
+    final statusRows = await _supabase
+        .from('orders')
+        .select('id, status')
+        .inFilter('id', orderIds);
+
+    final statusById = <String, String>{
+      for (final row in (statusRows as List))
+        row['id']?.toString() ?? '': row['status']?.toString() ?? '',
+    };
+
+    const dispatchableStatuses = {
+      'confirmed',
+      'processing',
+      'admin_approved',
+      'supplier_approved',
+    };
+
+    final dispatchableOrderIds = orderIds
+        .where((id) => dispatchableStatuses.contains(statusById[id] ?? ''))
+        .toList();
+
+    if (dispatchableOrderIds.isEmpty) {
+      throw Exception(
+        'No dispatchable orders selected. Already dispatched/delivered orders are excluded automatically.',
+      );
+    }
+
     final notesJson = jsonEncode({
       'invoice': true,
       'driver': driverName,
@@ -500,7 +611,7 @@ class SupplierService {
       'delivery_partner': deliveryPartnerName,
     });
     final now = DateTime.now().toIso8601String();
-    for (final oid in orderIds) {
+    for (final oid in dispatchableOrderIds) {
       final otp = (Random.secure().nextInt(900000) + 100000).toString();
       await _supabase.from('orders').update({
         'status': 'dispatched',
