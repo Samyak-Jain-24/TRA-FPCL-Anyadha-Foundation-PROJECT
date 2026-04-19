@@ -21,6 +21,90 @@ class DeliveryService {
 
   String? get _currentUid => firebase_auth.FirebaseAuth.instance.currentUser?.uid;
 
+  String _normalizePhone(String phone) {
+    final trimmed = phone.trim();
+    if (trimmed.isEmpty) return '';
+
+    final hasPlusPrefix = trimmed.startsWith('+');
+    final digitsOnly = trimmed.replaceAll(RegExp(r'\D'), '');
+    if (digitsOnly.isEmpty) return '';
+
+    if (hasPlusPrefix) {
+      return '+$digitsOnly';
+    }
+
+    if (digitsOnly.length == 10) {
+      return '+91$digitsOnly';
+    }
+
+    if (digitsOnly.length == 12 && digitsOnly.startsWith('91')) {
+      return '+$digitsOnly';
+    }
+
+    return '+$digitsOnly';
+  }
+
+  List<String> _phoneVariants(String phone) {
+    final trimmed = phone.trim();
+    final normalized = _normalizePhone(trimmed);
+    final digitsOnly = trimmed.replaceAll(RegExp(r'\D'), '');
+
+    final variants = <String>{
+      if (trimmed.isNotEmpty) trimmed,
+      if (normalized.isNotEmpty) normalized,
+      if (digitsOnly.isNotEmpty) digitsOnly,
+      if (digitsOnly.length == 12 && digitsOnly.startsWith('91'))
+        digitsOnly.substring(2),
+      if (digitsOnly.length == 10) '+91$digitsOnly',
+    };
+
+    return variants.toList();
+  }
+
+  Future<List<String>> _resolveDeliveryPartnerUids() async {
+    final partnerUid = _currentUid;
+    if (partnerUid == null || partnerUid.isEmpty) return const [];
+
+    final resolved = <String>{partnerUid};
+
+    try {
+      final currentProfile = await _supabase
+          .from('profiles')
+          .select('phone, role')
+          .eq('uid', partnerUid)
+          .maybeSingle();
+
+      final role =
+          currentProfile?['role']?.toString().trim().toUpperCase() ?? '';
+      if (role != 'DELIVERY_PARTNER') {
+        return resolved.toList();
+      }
+
+      final phone = currentProfile?['phone']?.toString() ?? '';
+      final variants = _phoneVariants(phone);
+      if (variants.isEmpty) {
+        return resolved.toList();
+      }
+
+      final samePhoneRows = await _supabase
+          .from('profiles')
+          .select('uid')
+          .eq('role', 'DELIVERY_PARTNER')
+          .inFilter('phone', variants);
+
+      for (final row in (samePhoneRows as List)) {
+        final uid = row['uid']?.toString() ?? '';
+        if (uid.isNotEmpty) {
+          resolved.add(uid);
+        }
+      }
+    } catch (_) {
+      // Fall back to current signed-in UID only.
+    }
+
+    return resolved.toList();
+  }
+
   // ─────────────────────────────────────────────────────────────────────────
   // OTP Generation (called by supplier when dispatching)
   // ─────────────────────────────────────────────────────────────────────────
@@ -39,15 +123,15 @@ class DeliveryService {
   /// Returns all orders with status = 'dispatched',
   /// enriched with RAE profile info (name, district).
   Future<List<Map<String, dynamic>>> getPendingDeliveries() async {
-    final partnerUid = _currentUid;
-    if (partnerUid == null || partnerUid.isEmpty) return [];
+    final partnerUids = await _resolveDeliveryPartnerUids();
+    if (partnerUids.isEmpty) return [];
 
     try {
       final rows = await _supabase
           .from('orders')
           .select()
           .eq('status', 'dispatched')
-          .eq('delivery_partner_uid', partnerUid)
+          .inFilter('delivery_partner_uid', partnerUids)
           .order('dispatched_at', ascending: true);
 
       final orderRows = (rows as List)
@@ -115,15 +199,15 @@ class DeliveryService {
 
   /// Returns recently delivered orders (status = 'delivered'), up to [limit].
   Future<List<Map<String, dynamic>>> getRecentDeliveries({int limit = 10}) async {
-    final partnerUid = _currentUid;
-    if (partnerUid == null || partnerUid.isEmpty) return [];
+    final partnerUids = await _resolveDeliveryPartnerUids();
+    if (partnerUids.isEmpty) return [];
 
     try {
       final rows = await _supabase
           .from('orders')
           .select()
           .eq('status', 'delivered')
-          .eq('delivery_partner_uid', partnerUid)
+          .inFilter('delivery_partner_uid', partnerUids)
           .order('updated_at', ascending: false)
           .limit(limit);
 
@@ -164,8 +248,8 @@ class DeliveryService {
     required String orderId,
     required String enteredOtp,
   }) async {
-    final partnerUid = _currentUid;
-    if (partnerUid == null || partnerUid.isEmpty) {
+    final partnerUids = await _resolveDeliveryPartnerUids();
+    if (partnerUids.isEmpty) {
       return DeliveryConfirmResult.failure('No signed-in delivery partner found.');
     }
 
@@ -196,7 +280,7 @@ class DeliveryService {
         return DeliveryConfirmResult.failure(
             'No delivery partner assigned to this order. Contact supplier/admin.');
       }
-      if (assignedPartnerUid != partnerUid) {
+      if (!partnerUids.contains(assignedPartnerUid)) {
         return DeliveryConfirmResult.failure(
             'This order is assigned to a different delivery partner.');
       }
@@ -248,8 +332,8 @@ class DeliveryService {
   // ─────────────────────────────────────────────────────────────────────────
 
   Future<DeliveryStats> getStats() async {
-    final partnerUid = _currentUid;
-    if (partnerUid == null || partnerUid.isEmpty) {
+    final partnerUids = await _resolveDeliveryPartnerUids();
+    if (partnerUids.isEmpty) {
       return const DeliveryStats(pendingDeliveries: 0, confirmedToday: 0);
     }
 
@@ -258,7 +342,7 @@ class DeliveryService {
           .from('orders')
           .select('id')
           .eq('status', 'dispatched')
-          .eq('delivery_partner_uid', partnerUid);
+          .inFilter('delivery_partner_uid', partnerUids);
 
       // Count delivered today
       final todayStart = DateTime.now().copyWith(
@@ -267,7 +351,7 @@ class DeliveryService {
           .from('orders')
           .select('id')
           .eq('status', 'delivered')
-          .eq('delivery_partner_uid', partnerUid)
+          .inFilter('delivery_partner_uid', partnerUids)
           .gte('updated_at', todayStart.toIso8601String());
 
       return DeliveryStats(

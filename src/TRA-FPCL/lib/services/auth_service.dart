@@ -433,6 +433,7 @@ class AuthService {
     String roleToPersist = selectedRole;
     bool shouldForceRaeCompletion = false;
     final isTestBypassPhone = _isTestingBypassPhone(normalizedPhone);
+    String? legacyUidToMigrate;
 
     if (selectedRole == 'ADMIN' && !isTestBypassPhone) {
       _assertAdminPhonePolicy(normalizedPhone);
@@ -472,6 +473,7 @@ class AuthService {
           // Found a pre-registered profile — update its uid to the Firebase uid
           final oldUid = preRegistered['uid']?.toString() ?? '';
           if (oldUid.isNotEmpty && oldUid != uid) {
+            legacyUidToMigrate = oldUid;
             debugPrint(
               '🔗 Found pre-registered profile ($oldUid). Linking to Firebase UID: $uid',
             );
@@ -547,6 +549,26 @@ class AuthService {
         'created_at': now,
         'updated_at': now,
       }, onConflict: 'uid');
+
+      // If DELIVERY_PARTNER had pre-registered UID, move legacy assignments
+      // so dispatched orders become visible immediately after first login.
+      if (roleToPersist == 'DELIVERY_PARTNER' &&
+          legacyUidToMigrate != null &&
+          legacyUidToMigrate != uid) {
+        try {
+          await _supabase
+              .from('orders')
+              .update({
+                'delivery_partner_uid': uid,
+                'updated_at': now,
+              })
+              .eq('delivery_partner_uid', legacyUidToMigrate!);
+        } catch (migrationError) {
+          debugPrint(
+            '⚠️ Could not migrate delivery assignments from $legacyUidToMigrate to $uid: $migrationError',
+          );
+        }
+      }
 
       final verify = await _supabase
           .from('profiles')
