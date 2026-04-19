@@ -9,7 +9,8 @@ import '../../services/offline_sync_service.dart';
 import '../../main.dart';
 import 'package:tra_fpcl_app/widgets/text_localized.dart';
 
-/// Universal Profile Screen — works for RAE, SME, SUPPLIER, and ADMIN.
+/// Universal Profile Screen — works for RAE, SME, SUPPLIER,
+/// DELIVERY_PARTNER, and ADMIN.
 ///
 /// - Loads profile from local SQLite cache first; falls back to Supabase.
 /// - Allows editing name, email, and district.
@@ -42,6 +43,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
   final _nameCtrl = TextEditingController();
   final _emailCtrl = TextEditingController();
   final _districtCtrl = TextEditingController();
+  final _villageCtrl = TextEditingController();
+  final _mandalCtrl = TextEditingController();
 
   // State
   Map<String, dynamic>? _profile;
@@ -92,6 +95,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
     return role == 'RAE';
   }
 
+  bool _isExtendedEditableRole(String? role) {
+    return role == 'ADMIN' || role == 'DELIVERY_PARTNER';
+  }
+
   bool _isRequiredProfileComplete(Map<String, dynamic>? profile) {
     final role = profile?['role']?.toString();
     if (!_isMandatoryRole(role)) return true;
@@ -108,6 +115,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
     _nameCtrl.dispose();
     _emailCtrl.dispose();
     _districtCtrl.dispose();
+    _villageCtrl.dispose();
+    _mandalCtrl.dispose();
     super.dispose();
   }
 
@@ -166,6 +175,8 @@ class _ProfileScreenState extends State<ProfileScreen> {
     _nameCtrl.text = profile['name']?.toString() ?? '';
     _emailCtrl.text = profile['email']?.toString() ?? '';
     _districtCtrl.text = profile['district']?.toString() ?? '';
+    _villageCtrl.text = profile['village']?.toString() ?? '';
+    _mandalCtrl.text = profile['mandal']?.toString() ?? '';
 
     if (mounted) {
       setState(() {
@@ -193,10 +204,39 @@ class _ProfileScreenState extends State<ProfileScreen> {
       // Also update district (not in AuthService.updateProfile — do it here)
       final uid = _fbUser?.uid;
       if (uid != null) {
-        await _supabase.from('profiles').update({
+        final role = _profile?['role']?.toString();
+        final profileUpdates = <String, dynamic>{
           'district': _districtCtrl.text.trim(),
           'updated_at': DateTime.now().toIso8601String(),
-        }).eq('uid', uid);
+        };
+
+        if (_isExtendedEditableRole(role)) {
+          profileUpdates['village'] = _villageCtrl.text.trim();
+          profileUpdates['mandal'] = _mandalCtrl.text.trim();
+        }
+
+        try {
+          await _supabase.from('profiles').update(profileUpdates).eq('uid', uid);
+        } catch (schemaError) {
+          final msg = schemaError.toString();
+          final fallbackUpdates = Map<String, dynamic>.from(profileUpdates);
+
+          if (msg.contains("'village'")) {
+            fallbackUpdates.remove('village');
+          }
+          if (msg.contains("'mandal'")) {
+            fallbackUpdates.remove('mandal');
+          }
+
+          if (fallbackUpdates.length == profileUpdates.length) {
+            rethrow;
+          }
+
+          await _supabase
+              .from('profiles')
+              .update(fallbackUpdates)
+              .eq('uid', uid);
+        }
 
         // Refresh local cache
         await _sync.syncProfile(uid);
@@ -212,6 +252,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
             'name': _nameCtrl.text.trim(),
             'email': _emailCtrl.text.trim(),
             'district': _districtCtrl.text.trim(),
+            if (_isExtendedEditableRole(role))
+              'village': _villageCtrl.text.trim(),
+            if (_isExtendedEditableRole(role))
+              'mandal': _mandalCtrl.text.trim(),
           };
           _editing = false;
           _saving = false;
@@ -311,19 +355,6 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   ),
                   if (!_loading && _profile != null)
                     TextButton.icon(
-                      onPressed: (_saving || !_editing) ? null : _saveProfile,
-                      icon: const Icon(
-                        Icons.check,
-                        color: Colors.white,
-                        size: 18,
-                      ),
-                      label: TextLocalized(
-                        _saving ? loc.t('saving') : loc.t('save'),
-                        style: const TextStyle(color: Colors.white),
-                      ),
-                    )
-                  else if (!_loading && _profile != null)
-                    TextButton.icon(
                       onPressed: _editing
                           ? (_saving ? null : _saveProfile)
                           : () => setState(() => _editing = true),
@@ -347,6 +378,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
                         _emailCtrl.text = _profile?['email']?.toString() ?? '';
                         _districtCtrl.text =
                             _profile?['district']?.toString() ?? '';
+                        _villageCtrl.text =
+                          _profile?['village']?.toString() ?? '';
+                        _mandalCtrl.text =
+                          _profile?['mandal']?.toString() ?? '';
                         setState(() => _editing = false);
                       },
                       child: TextLocalized(loc.t('cancel'),
@@ -564,6 +599,22 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     return null;
                   },
                 ),
+                if (_isExtendedEditableRole(role)) const Divider(height: 1),
+                if (_isExtendedEditableRole(role))
+                  _editableRow(
+                    icon: Icons.cottage_outlined,
+                    label: 'Village',
+                    controller: _villageCtrl,
+                    enabled: _editing,
+                  ),
+                if (_isExtendedEditableRole(role)) const Divider(height: 1),
+                if (_isExtendedEditableRole(role))
+                  _editableRow(
+                    icon: Icons.map_outlined,
+                    label: 'Mandal',
+                    controller: _mandalCtrl,
+                    enabled: _editing,
+                  ),
               ],
             ),
 
