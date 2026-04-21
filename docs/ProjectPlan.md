@@ -3,10 +3,11 @@
 Use this document to outline milestones, risks, and weekly goals.
 
 ## Team
-- **Naman Singhal**
-- **Samyak Jain**
-- **Samarth Singla**
-- **Shreyash Lohi**
+- **Naman Singhal (2024114013)**
+- **Samyak Jain (2024101062)**
+- **Samarth Singla (2024101020)**
+- **Shreyash Lohare (2024111026)**
+- **Ipsit Subuddhi (2024101003)**
 
 ## Milestones
 
@@ -74,7 +75,7 @@ Use this document to outline milestones, risks, and weekly goals.
   - **Mitigation:** Implemented robust Offline Sync capability with SQLite caching to stage outbound API writes until connectivity is restored.
 
 - **Risk:** High barrier to entry for end users due to language constraints.
-  - **Mitigation:** Built multi-language support (English and local language like Telugu) with a persistent locale-saving mechanism so the interface is accessible to rural workers.
+  - **Mitigation:** Built multi-language support (English and Telugu) with a persistent locale-saving mechanism so the interface is accessible to rural workers.
 
 - **Risk:** Fragmented workflows across 5 distinct portals leading to broken system state transitions.
   - **Mitigation:** Enforced a strict 6-stage formalized approval state machine (Pending -> SME -> Admin -> Supplier -> Dispatch -> Delivered) validated with extensive full-scale E2E automated tests.
