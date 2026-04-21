@@ -326,7 +326,7 @@ export const sendRaeOnboardingSms = onCall(async (request) => {
     }
 
     const defaultAppLink =
-      "https://drive.google.com/file/d/1czeJj_3NKfvgfTULvePLWjVC5aEsYJ2Z/view?usp=drivesdk";
+      "https://drive.google.com/file/d/1PWRWei9EhiXvCoRVHv0SeFUNeULWf0oW/view?usp=sharing";
     const appDownloadLink =
       process.env.ONBOARDING_APP_LINK_URL?.trim() || defaultAppLink;
 
