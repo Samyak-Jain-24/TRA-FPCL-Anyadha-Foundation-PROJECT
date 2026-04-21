@@ -45,6 +45,27 @@ const isValidEmail = (email: string): boolean => {
   return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
 };
 
+const normalizeOnboardedRole = (role: string): string => {
+  const normalized = role.trim().toUpperCase();
+  return normalized || "RAE";
+};
+
+const formatRoleLabel = (role: string): string => {
+  switch (normalizeOnboardedRole(role)) {
+  case "SME":
+    return "SME / District Advisor";
+  case "SUPPLIER":
+    return "Input Supplier";
+  case "DELIVERY_PARTNER":
+    return "Delivery Partner";
+  case "ADMIN":
+    return "FPCL Admin";
+  case "RAE":
+  default:
+    return "Rural Agripreneur (RAE)";
+  }
+};
+
 const sendViaAndroidSmsGateway = async ({
   gatewayUrl,
   apiKey,
@@ -276,9 +297,21 @@ export const sendOrderNotification = onCall(async (request) => {
 // Email (SMTP) is used when raeEmail is provided, otherwise SMS fallback.
 // ============================================================
 export const sendRaeOnboardingSms = onCall(async (request) => {
-  const {raePhone, raeEmail, raeName, smeName, district} = request.data ?? {};
+  const {
+    raePhone,
+    raeEmail,
+    raeName,
+    smeName,
+    district,
+    onboardedRole,
+  } = request.data ?? {};
 
-  if (!raeName || !smeName) {
+  const onboardedUserName = String(raeName ?? "").trim();
+  const onboardedByName = String(smeName ?? "").trim();
+  const normalizedRole = normalizeOnboardedRole(String(onboardedRole ?? "RAE"));
+  const roleLabel = formatRoleLabel(normalizedRole);
+
+  if (!onboardedUserName || !onboardedByName) {
     throw new Error("Missing required parameters");
   }
 
@@ -292,8 +325,10 @@ export const sendRaeOnboardingSms = onCall(async (request) => {
       throw new Error("Invalid recipient email address");
     }
 
-    const APK_DOWNLOAD_LINK =
+    const defaultAppLink =
       "https://drive.google.com/file/d/1czeJj_3NKfvgfTULvePLWjVC5aEsYJ2Z/view?usp=drivesdk";
+    const appDownloadLink =
+      process.env.ONBOARDING_APP_LINK_URL?.trim() || defaultAppLink;
 
     const smtpHost = process.env.SMTP_HOST?.trim();
     const smtpPortRaw = process.env.SMTP_PORT?.trim() ?? "587";
@@ -314,34 +349,36 @@ export const sendRaeOnboardingSms = onCall(async (request) => {
     }
 
     const textBody =
-      "Hi " + raeName + ",\n\n" +
-      "You have been onboarded as an RAE by " +
-      smeName + districtSuffix + ".\n\n" +
+      "Hi " + onboardedUserName + ",\n\n" +
+      "You have been onboarded as " + roleLabel + " by " +
+      onboardedByName + districtSuffix + ".\n\n" +
       "Use your registered phone number to sign in to the " +
       "TRA FPCL app and activate your account.\n\n" +
       "\ud83d\udcf2 Download the TRA FPCL app here:\n" +
-      APK_DOWNLOAD_LINK + "\n\n" +
+      appDownloadLink + "\n\n" +
       "Welcome aboard!\n\u2014 TRA FPCL Team";
 
     const htmlBody =
-      "<p>Hi <strong>" + raeName + "</strong>,</p>" +
-      "<p>You have been onboarded as an RAE by " +
-      "<strong>" + smeName + "</strong>" +
+      "<p>Hi <strong>" + onboardedUserName + "</strong>,</p>" +
+      "<p>You have been onboarded as <strong>" + roleLabel +
+      "</strong> by " +
+      "<strong>" + onboardedByName + "</strong>" +
       districtSuffix + ".</p>" +
       "<p>Use your registered phone number to sign in " +
       "to the TRA FPCL app and activate your account.</p>" +
       "<p>\ud83d\udcf2 <strong>Download the TRA FPCL app:</strong><br/>" +
-      "<a href=\"" + APK_DOWNLOAD_LINK + "\"" +
+      "<a href=\"" + appDownloadLink + "\"" +
       " style=\"color:#16A34A;font-weight:bold;\">" +
       "Click here to download the app</a></p>" +
       "<p style=\"color:#6B7280;font-size:12px;\">" +
       "If the button doesn't work, copy this link: " +
-      APK_DOWNLOAD_LINK + "</p>" +
+      appDownloadLink + "</p>" +
       "<p>Welcome aboard!<br/>\u2014 TRA FPCL Team</p>";
 
     logger.info("Sending RAE onboarding email", {
-      smeName,
-      raeName,
+      onboardedByName,
+      onboardedUserName,
+      onboardedRole: normalizedRole,
       toEmail,
     });
 
@@ -359,7 +396,7 @@ export const sendRaeOnboardingSms = onCall(async (request) => {
       const info = await transporter.sendMail({
         from: smtpFromEmail || smtpUser,
         to: toEmail,
-        subject: "Welcome to TRA FPCL — Download the App",
+        subject: `Welcome to TRA FPCL - ${roleLabel} Onboarding`,
         text: textBody,
         html: htmlBody,
       });
@@ -420,13 +457,14 @@ export const sendRaeOnboardingSms = onCall(async (request) => {
   }
 
   const smsBody =
-    `Hi ${raeName}, you have been onboarded as an RAE by ` +
-    `${smeName}${districtSuffix}. Use this phone number to sign in ` +
+    `Hi ${onboardedUserName}, you have been onboarded as ${roleLabel} by ` +
+    `${onboardedByName}${districtSuffix}. Use this phone number to sign in ` +
     "to the TRA FPCL app and activate your account.";
 
   logger.info("Sending RAE onboarding SMS", {
-    smeName,
-    raeName,
+    onboardedByName,
+    onboardedUserName,
+    onboardedRole: normalizedRole,
     toPhone,
     provider: hasAndroidGateway ? "android_gateway" : "twilio",
   });

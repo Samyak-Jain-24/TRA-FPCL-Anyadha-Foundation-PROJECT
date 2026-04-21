@@ -1167,6 +1167,19 @@ class _OnboardUserDialogState extends State<_OnboardUserDialog> {
                   labelText: 'Email (Optional)',
                   border: OutlineInputBorder(),
                 ),
+                validator: (value) {
+                  final email = value?.trim() ?? '';
+                  if (email.isEmpty) {
+                    return null;
+                  }
+                  final isValid = RegExp(
+                    r'^[^\s@]+@[^\s@]+\.[^\s@]+$',
+                  ).hasMatch(email);
+                  if (!isValid) {
+                    return 'Enter a valid email address';
+                  }
+                  return null;
+                },
               ),
             ],
           ),

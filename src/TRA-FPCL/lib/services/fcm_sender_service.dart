@@ -263,25 +263,43 @@ class FCMSenderService {
     }
   }
 
-  /// Send onboarding email to newly pre-registered RAE
+  /// Send onboarding email to newly pre-registered user roles.
+  static Future<void> sendRoleOnboardingEmail({
+    required String recipientEmail,
+    required String recipientName,
+    required String onboardedByName,
+    required String district,
+    required String onboardedRole,
+  }) async {
+    try {
+      final callable = _functions.httpsCallable('sendRaeOnboardingSms');
+      await callable.call({
+        'raeEmail': recipientEmail,
+        'raeName': recipientName,
+        'smeName': onboardedByName,
+        'district': district,
+        'onboardedRole': onboardedRole,
+      });
+
+      debugPrint('✅ Onboarding email sent for role: $onboardedRole');
+    } catch (e) {
+      debugPrint('❌ Error sending onboarding email: $e');
+    }
+  }
+
+  /// Send onboarding email to newly pre-registered RAE.
   static Future<void> sendRaeOnboardingEmail({
     required String raeEmail,
     required String raeName,
     required String smeName,
     required String district,
   }) async {
-    try {
-      final callable = _functions.httpsCallable('sendRaeOnboardingSms');
-      await callable.call({
-        'raeEmail': raeEmail,
-        'raeName': raeName,
-        'smeName': smeName,
-        'district': district,
-      });
-
-      debugPrint('✅ Onboarding email sent to RAE');
-    } catch (e) {
-      debugPrint('❌ Error sending onboarding email: $e');
-    }
+    await sendRoleOnboardingEmail(
+      recipientEmail: raeEmail,
+      recipientName: raeName,
+      onboardedByName: smeName,
+      district: district,
+      onboardedRole: 'RAE',
+    );
   }
 }

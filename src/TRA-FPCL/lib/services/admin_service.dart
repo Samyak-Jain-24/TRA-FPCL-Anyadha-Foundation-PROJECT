@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:math';
 import 'package:flutter/foundation.dart';
 import 'package:supabase_flutter/supabase_flutter.dart';
+import 'fcm_sender_service.dart';
 
 // ─────────────────────────────────────────────────────────────────────────────
 // Models
@@ -485,6 +486,34 @@ class AdminService {
         await _supabase.from('profiles').insert(fallback);
       } else {
         rethrow;
+      }
+    }
+
+    final cleanEmail = email?.trim() ?? '';
+    if (cleanEmail.isNotEmpty) {
+      try {
+        final adminProfile = await _supabase
+            .from('profiles')
+            .select('name')
+            .eq('uid', adminUid)
+            .maybeSingle();
+
+        final adminName = adminProfile?['name']?.toString().trim();
+
+        await FCMSenderService.sendRoleOnboardingEmail(
+          recipientEmail: cleanEmail,
+          recipientName: name.trim(),
+          onboardedByName:
+              (adminName != null && adminName.isNotEmpty)
+              ? adminName
+              : 'FPCL Admin',
+          district: district.trim(),
+          onboardedRole: role,
+        );
+      } catch (emailError) {
+        debugPrint(
+          '⚠️ AdminService.onboardRoleUser email trigger error: $emailError',
+        );
       }
     }
   }
