@@ -8,8 +8,6 @@ import * as admin from "firebase-admin";
 import * as logger from "firebase-functions/logger";
 import twilio from "twilio";
 import nodemailer from "nodemailer";
-import {readFile} from "fs/promises";
-import {isAbsolute, resolve} from "path";
 
 admin.initializeApp();
 
@@ -294,9 +292,8 @@ export const sendRaeOnboardingSms = onCall(async (request) => {
       throw new Error("Invalid recipient email address");
     }
 
-    const apkAttachmentUrl =
-      process.env.RAE_APP_APK_ATTACHMENT_URL?.trim() ?? "";
-    const apkLocalPath = process.env.RAE_APP_APK_LOCAL_PATH?.trim() ?? "";
+    const APK_DOWNLOAD_LINK =
+      "https://drive.google.com/file/d/1czeJj_3NKfvgfTULvePLWjVC5aEsYJ2Z/view?usp=drivesdk";
 
     const smtpHost = process.env.SMTP_HOST?.trim();
     const smtpPortRaw = process.env.SMTP_PORT?.trim() ?? "587";
@@ -316,25 +313,31 @@ export const sendRaeOnboardingSms = onCall(async (request) => {
       throw new Error("Email service is not configured");
     }
 
-    if (!apkAttachmentUrl && !apkLocalPath) {
-      logger.error("Missing APK attachment configuration", {
-        hasApkAttachmentUrl: false,
-        hasApkLocalPath: false,
-      });
-      throw new Error("APK attachment is not configured");
-    }
-
     const textBody =
-      `Hi ${raeName}, you have been onboarded as an RAE by ` +
-      `${smeName}${districtSuffix}. Use your registered phone number ` +
-      "to sign in to the TRA FPCL app and activate your account.";
+      "Hi " + raeName + ",\n\n" +
+      "You have been onboarded as an RAE by " +
+      smeName + districtSuffix + ".\n\n" +
+      "Use your registered phone number to sign in to the " +
+      "TRA FPCL app and activate your account.\n\n" +
+      "\ud83d\udcf2 Download the TRA FPCL app here:\n" +
+      APK_DOWNLOAD_LINK + "\n\n" +
+      "Welcome aboard!\n\u2014 TRA FPCL Team";
 
     const htmlBody =
-      `<p>Hi ${raeName},</p>` +
-      `<p>You have been onboarded as an RAE by <strong>${smeName}</strong>` +
-      `${districtSuffix}.</p>` +
+      "<p>Hi <strong>" + raeName + "</strong>,</p>" +
+      "<p>You have been onboarded as an RAE by " +
+      "<strong>" + smeName + "</strong>" +
+      districtSuffix + ".</p>" +
       "<p>Use your registered phone number to sign in " +
-      "to the TRA FPCL app and activate your account.</p>";
+      "to the TRA FPCL app and activate your account.</p>" +
+      "<p>\ud83d\udcf2 <strong>Download the TRA FPCL app:</strong><br/>" +
+      "<a href=\"" + APK_DOWNLOAD_LINK + "\"" +
+      " style=\"color:#16A34A;font-weight:bold;\">" +
+      "Click here to download the app</a></p>" +
+      "<p style=\"color:#6B7280;font-size:12px;\">" +
+      "If the button doesn't work, copy this link: " +
+      APK_DOWNLOAD_LINK + "</p>" +
+      "<p>Welcome aboard!<br/>\u2014 TRA FPCL Team</p>";
 
     logger.info("Sending RAE onboarding email", {
       smeName,
@@ -343,39 +346,6 @@ export const sendRaeOnboardingSms = onCall(async (request) => {
     });
 
     try {
-      const emailAttachments: Array<{
-        filename: string;
-        content: Buffer;
-        contentType: string;
-      }> = [];
-
-      if (apkAttachmentUrl) {
-        const apkResponse = await fetch(apkAttachmentUrl);
-        if (!apkResponse.ok) {
-          throw new Error(
-            `Failed to download APK attachment: ${apkResponse.status}`,
-          );
-        }
-
-        const apkBytes = Buffer.from(await apkResponse.arrayBuffer());
-        emailAttachments.push({
-          filename: "TRA-FPCL.apk",
-          content: apkBytes,
-          contentType: "application/vnd.android.package-archive",
-        });
-      } else {
-        let resolvedApkPath = apkLocalPath;
-        if (!isAbsolute(apkLocalPath)) {
-          resolvedApkPath = resolve(process.cwd(), apkLocalPath);
-        }
-        const apkBytes = await readFile(resolvedApkPath);
-        emailAttachments.push({
-          filename: "TRA-FPCL.apk",
-          content: apkBytes,
-          contentType: "application/vnd.android.package-archive",
-        });
-      }
-
       const transporter = nodemailer.createTransport({
         host: smtpHost,
         port: smtpPort,
@@ -389,11 +359,9 @@ export const sendRaeOnboardingSms = onCall(async (request) => {
       const info = await transporter.sendMail({
         from: smtpFromEmail || smtpUser,
         to: toEmail,
-        subject: "RAE Onboarding - TRA FPCL",
+        subject: "Welcome to TRA FPCL — Download the App",
         text: textBody,
         html: htmlBody,
-        attachments:
-          emailAttachments.length > 0 ? emailAttachments : undefined,
       });
 
       logger.info("RAE onboarding email sent", {
